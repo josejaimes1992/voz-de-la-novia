@@ -440,8 +440,8 @@ if (Bun.env.DESKTOP === "1") {
 
 /* Gráficos OBS: canal independiente; no modifica PROJ, STYLE ni la salida del templo. */
 const GFX_FONTS = new Set(["Segoe UI","Arial","Georgia","Montserrat","Oswald","Cinzel","Playfair Display","Merriweather Sans","Barlow Semi Condensed","Bebas Neue"]);
-const GFX_DESIGN = {"fontName":"Montserrat","fontSub":"Montserrat","nameSize":46,"subSize":23,"nameColor":"#ffffff","subColor":"#d8b66d","barColor":"#141a26","barOpacity":96,"fade":24,"barHeight":122,"letterSpace":1.2,"align":"center","weight":700,"upperSub":true};
-type Gfx = { fontName: string; fontSub: string; nameSize: number; subSize: number; nameColor: string; subColor: string; barColor: string; barOpacity: number; fade: number; barHeight: number; letterSpace: number; align: string; weight: number; upperSub: boolean; name: string; subtitle: string; logo: boolean; corner: boolean; title: boolean; logoUrl: string; color: string; size: number; width: number; position: string; duration: number; until: number; trigger: number; revision: number };
+const GFX_DESIGN = {"logoScale":100,"titleScale":100,"subScale":100,"cornerScale":100,"marginX":76,"marginY":72,"fontName":"Montserrat","fontSub":"Montserrat","nameSize":46,"subSize":23,"nameColor":"#ffffff","subColor":"#d8b66d","barColor":"#141a26","barOpacity":96,"fade":24,"barHeight":122,"letterSpace":1.2,"align":"center","weight":700,"upperSub":true};
+type Gfx = { logoScale: number; titleScale: number; subScale: number; cornerScale: number; marginX: number; marginY: number; fontName: string; fontSub: string; nameSize: number; subSize: number; nameColor: string; subColor: string; barColor: string; barOpacity: number; fade: number; barHeight: number; letterSpace: number; align: string; weight: number; upperSub: boolean; name: string; subtitle: string; logo: boolean; corner: boolean; title: boolean; logoUrl: string; color: string; size: number; width: number; position: string; duration: number; until: number; trigger: number; revision: number };
 const gfxDefault = (): Gfx => ({ ...GFX_DESIGN, name: "", subtitle: CFG.name, logo: true, corner: false, title: false, logoUrl: "", color: "#d8b66d", size: 100, width: 1100, position: "bottom-left", duration: 10, until: 0, trigger: 0, revision: 0 });
 const GFX_LIVE = gfxDefault(), GFX_TEST = gfxDefault();
 try { const r = await db`SELECT data FROM docs WHERE col = 'settings' AND id = 'obs-graphics'`; const v = r[0] && parseJ(r[0].data); if (typeof v?.logoUrl === "string" && /^\/marca\/logo-[a-f0-9]{12}\.png$/.test(v.logoUrl)) GFX_LIVE.logoUrl = GFX_TEST.logoUrl = v.logoUrl; } catch {}
@@ -455,10 +455,10 @@ function gfxUpdate(g: Gfx, b: any) {
   for (const k of ["logo", "corner"] as const) if (typeof b[k] === "boolean") g[k] = b[k];
   if (typeof b.color === "string" && /^#[0-9a-f]{6}$/i.test(b.color)) g.color = b.color;
   if (["bottom-left","bottom-right","top-left","top-right"].includes(b.position)) g.position = b.position;
-  for (const [k, min, max] of [["size",65,110],["width",950,1350],["duration",0,3600]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.max(min, Math.min(max,b[k])));
+  for (const [k, min, max] of [["size",25,200],["width",350,1750],["duration",0,3600]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.max(min, Math.min(max,b[k])));
   for (const k of ["fontName","fontSub"] as const) if (GFX_FONTS.has(b[k])) g[k] = b[k];
   for (const k of ["nameColor","subColor","barColor"] as const) if (typeof b[k] === "string" && /^#[0-9a-f]{6}$/i.test(b[k])) g[k] = b[k];
-  for (const [k,min,max] of [["nameSize",26,76],["subSize",14,38],["barOpacity",25,100],["fade",5,45],["barHeight",92,164],["letterSpace",0,4]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.min(max,Math.max(min,b[k]))*10)/10;
+  for (const [k,min,max] of [["nameSize",26,92],["subSize",14,46],["logoScale",25,200],["titleScale",25,200],["subScale",25,200],["cornerScale",25,200],["marginX",0,300],["marginY",0,300],["barOpacity",25,100],["fade",5,45],["barHeight",60,330],["letterSpace",0,4]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.min(max,Math.max(min,b[k]))*10)/10;
   if (["center","left","right"].includes(b.align)) g.align = b.align;
   if ([400,500,600,700,800].includes(b.weight)) g.weight = b.weight;
   if (typeof b.upperSub === "boolean") g.upperSub = b.upperSub;
