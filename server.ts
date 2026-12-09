@@ -437,6 +437,29 @@ if (Bun.env.DESKTOP === "1") {
   await DK.desktopInit({ db, json, publicUser, resetIndex, appDir: Bun.env.APP_DIR ?? ".", dataDir: AUDIO_DIR.replace(/\/audio\/?$/, ""), brandDir: BRAND_DIR, fondosDir: FONDOS_DIR,
     setRvr: (gz: Uint8Array | null) => { RVR1960 = gz; delete BIBLES.RVR1960; }, setCfg: (c: any) => { CFG = { ...CHURCH_DEFAULT, ...c }; }, setStyle: (st: any) => { STYLE = { ...STYLE_DEFAULT, ...st }; } });
 }
+
+/* Gráficos OBS: canal independiente; no modifica PROJ, STYLE ni la salida del templo. */
+type Gfx = { name: string; subtitle: string; logo: boolean; corner: boolean; title: boolean; logoUrl: string; color: string; size: number; width: number; position: string; duration: number; until: number; trigger: number; revision: number };
+const gfxDefault = (): Gfx => ({ name: "", subtitle: CFG.name, logo: false, corner: false, title: false, logoUrl: "", color: "#d8b66d", size: 100, width: 1100, position: "bottom-left", duration: 10, until: 0, trigger: 0, revision: 0 });
+const GFX_LIVE = gfxDefault(), GFX_TEST = gfxDefault();
+try { const r = await db`SELECT data FROM docs WHERE col = 'settings' AND id = 'obs-graphics'`; const v = r[0] && parseJ(r[0].data); if (typeof v?.logoUrl === "string" && /^\/marca\/logo-[a-f0-9]{12}\.png$/.test(v.logoUrl)) GFX_LIVE.logoUrl = GFX_TEST.logoUrl = v.logoUrl; } catch {}
+function gfxView(g: Gfx) {
+  if (g.title && g.until && Date.now() >= g.until) { g.title = false; g.until = 0; g.revision++; }
+  return { ...g, logoUrl: g.logoUrl || STYLE.logo || CFG.logo, church: CFG.name };
+}
+function gfxUpdate(g: Gfx, b: any) {
+  if (!b || typeof b !== "object") return;
+  for (const k of ["name", "subtitle"] as const) if (typeof b[k] === "string") g[k] = b[k].slice(0, 140);
+  for (const k of ["logo", "corner"] as const) if (typeof b[k] === "boolean") g[k] = b[k];
+  if (typeof b.color === "string" && /^#[0-9a-f]{6}$/i.test(b.color)) g.color = b.color;
+  if (["bottom-left","bottom-right","top-left","top-right"].includes(b.position)) g.position = b.position;
+  for (const [k, min, max] of [["size",65,110],["width",950,1350],["duration",0,60]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.max(min, Math.min(max,b[k])));
+  if (b.action === "show" && g.name.trim()) { g.title = true; g.trigger++; g.until = g.duration ? Date.now() + g.duration * 1000 : 0; }
+  if (b.action === "hide" || b.action === "clear") { g.title = false; g.until = 0; }
+  if (b.action === "clear") { g.logo = false; g.corner = false; }
+  g.revision++;
+}
+
 const SERVER = Bun.serve({
   maxRequestBodySize: (Bun.env.DESKTOP ? 2048 : 220) * 1024 * 1024,
   port: Number(Bun.env.PORT ?? 3000),
@@ -468,6 +491,8 @@ const SERVER = Bun.serve({
       /* La app del teléfono busca la PC de la iglesia en el Wi-Fi: responde quién es (sin datos privados) */
       if (p === "/api/diag" && req.method === "POST") { const b: any = await req.json().catch(() => ({})); console.log("DIAG", JSON.stringify({ k: String(b.k || "").slice(0, 20), types: Array.isArray(b.types) ? b.types.slice(0, 10) : [], html: String(b.html || "").slice(0, 6000), plain: String(b.plain || "").slice(0, 600) })); return json({ ok: true }); }
       if (p === "/api/hola") return new Response(JSON.stringify({ app: "voz-de-la-novia", church: CFG.name, desktop: !!DK }), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
+      if (p === "/obs/graficos") return new Response(Bun.file(appPath("./public/obs-graficos.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      if (p === "/api/obs/graficos" && req.method === "GET") return json(gfxView(url.searchParams.get("prueba") === "1" ? GFX_TEST : GFX_LIVE));
       if (p === "/obs") return new Response(Bun.file(appPath("./public/obs.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/proyector") return new Response(brandHtml(await PROJ_HTML.text()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/ws/equipo") {
@@ -529,6 +554,24 @@ const SERVER = Bun.serve({
         return json({ token, user: publicUser(rows[0]) });
       }
       const user = p.startsWith("/api/") ? await currentUser(req) : null;
+      if (p === "/api/obs/graficos" && req.method === "POST") {
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const g = url.searchParams.get("prueba") === "1" ? GFX_TEST : GFX_LIVE;
+        gfxUpdate(g, await req.json().catch(() => null)); return json(gfxView(g));
+      }
+      if (p === "/api/obs/graficos/logo" && req.method === "POST") {
+        if (!user) return json({ error: "unauthorized" }, 401);
+        const g = url.searchParams.get("prueba") === "1" ? GFX_TEST : GFX_LIVE;
+        const buf = new Uint8Array(await req.arrayBuffer());
+        if (buf.length > 6_000_000) return json({ error: "too_large" }, 413);
+        const sig = [137,80,78,71,13,10,26,10];
+        if (buf.length < 33 || !sig.every((v,i)=>buf[i]===v) || String.fromCharCode(...buf.slice(12,16)) !== "IHDR") return json({ error: "Solo PNG válido" }, 415);
+        const dims = new DataView(buf.buffer,buf.byteOffset,buf.byteLength); if (!dims.getUint32(16)||!dims.getUint32(20)||dims.getUint32(16)>8192||dims.getUint32(20)>8192) return json({error:"dimensiones inválidas"},400);
+        const id = randomBytes(6).toString("hex"), logoUrl = "/marca/logo-"+id+".png";
+        await Bun.write(BRAND_DIR + "/logo-"+id+".png", buf);
+        if (g === GFX_LIVE) await db`INSERT INTO docs (col,id,data,updated_at) VALUES ('settings','obs-graphics',${JSON.stringify({logoUrl})}::jsonb,${Date.now()}) ON CONFLICT (col,id) DO UPDATE SET data=EXCLUDED.data,updated_at=EXCLUDED.updated_at`;
+        g.logoUrl=logoUrl; g.revision++; return json(gfxView(g));
+      }
       if (p === "/api/voz" && req.method === "POST") {
         const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "x"; const now = Date.now();
         const lim = VOZ_LIMIT.get(ip); if (lim && now - lim.t < 3600_000 && lim.n >= (user ? 120 : 30)) return json({ error: "limit" }, 429);
