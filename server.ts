@@ -462,7 +462,7 @@ function gfxUpdate(g: Gfx, b: any) {
   if (["center","left","right"].includes(b.align)) g.align = b.align;
   if ([400,500,600,700,800].includes(b.weight)) g.weight = b.weight;
   if (typeof b.upperSub === "boolean") g.upperSub = b.upperSub;
-  if (b.action === "show" && g.name.trim()) { g.title = true; g.trigger++; g.until = g.duration ? Date.now() + g.duration * 1000 : 0; }
+  if (b.action === "show" && (g.name.trim() || g.subtitle.trim())) { g.title = true; g.trigger++; g.until = g.duration ? Date.now() + g.duration * 1000 : 0; }
   if (b.action === "hide" || b.action === "clear") { g.title = false; g.until = 0; }
   if (b.action === "clear") { g.logo = false; g.corner = false; }
   g.revision++;
