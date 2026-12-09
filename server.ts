@@ -442,7 +442,7 @@ if (Bun.env.DESKTOP === "1") {
 const GFX_FONTS = new Set(["Segoe UI","Arial","Georgia","Montserrat","Oswald","Cinzel","Playfair Display","Merriweather Sans","Barlow Semi Condensed","Bebas Neue"]);
 const GFX_DESIGN = {"fontName":"Montserrat","fontSub":"Montserrat","nameSize":46,"subSize":23,"nameColor":"#ffffff","subColor":"#d8b66d","barColor":"#141a26","barOpacity":96,"fade":24,"barHeight":122,"letterSpace":1.2,"align":"center","weight":700,"upperSub":true};
 type Gfx = { fontName: string; fontSub: string; nameSize: number; subSize: number; nameColor: string; subColor: string; barColor: string; barOpacity: number; fade: number; barHeight: number; letterSpace: number; align: string; weight: number; upperSub: boolean; name: string; subtitle: string; logo: boolean; corner: boolean; title: boolean; logoUrl: string; color: string; size: number; width: number; position: string; duration: number; until: number; trigger: number; revision: number };
-const gfxDefault = (): Gfx => ({ ...GFX_DESIGN, name: "", subtitle: CFG.name, logo: false, corner: false, title: false, logoUrl: "", color: "#d8b66d", size: 100, width: 1100, position: "bottom-left", duration: 10, until: 0, trigger: 0, revision: 0 });
+const gfxDefault = (): Gfx => ({ ...GFX_DESIGN, name: "", subtitle: CFG.name, logo: true, corner: false, title: false, logoUrl: "", color: "#d8b66d", size: 100, width: 1100, position: "bottom-left", duration: 10, until: 0, trigger: 0, revision: 0 });
 const GFX_LIVE = gfxDefault(), GFX_TEST = gfxDefault();
 try { const r = await db`SELECT data FROM docs WHERE col = 'settings' AND id = 'obs-graphics'`; const v = r[0] && parseJ(r[0].data); if (typeof v?.logoUrl === "string" && /^\/marca\/logo-[a-f0-9]{12}\.png$/.test(v.logoUrl)) GFX_LIVE.logoUrl = GFX_TEST.logoUrl = v.logoUrl; } catch {}
 function gfxView(g: Gfx) {
@@ -455,16 +455,17 @@ function gfxUpdate(g: Gfx, b: any) {
   for (const k of ["logo", "corner"] as const) if (typeof b[k] === "boolean") g[k] = b[k];
   if (typeof b.color === "string" && /^#[0-9a-f]{6}$/i.test(b.color)) g.color = b.color;
   if (["bottom-left","bottom-right","top-left","top-right"].includes(b.position)) g.position = b.position;
-  for (const [k, min, max] of [["size",65,110],["width",950,1350],["duration",0,60]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.max(min, Math.min(max,b[k])));
+  for (const [k, min, max] of [["size",65,110],["width",950,1350],["duration",0,3600]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.max(min, Math.min(max,b[k])));
   for (const k of ["fontName","fontSub"] as const) if (GFX_FONTS.has(b[k])) g[k] = b[k];
   for (const k of ["nameColor","subColor","barColor"] as const) if (typeof b[k] === "string" && /^#[0-9a-f]{6}$/i.test(b[k])) g[k] = b[k];
   for (const [k,min,max] of [["nameSize",26,76],["subSize",14,38],["barOpacity",25,100],["fade",5,45],["barHeight",92,164],["letterSpace",0,4]] as const) if (typeof b[k] === "number" && Number.isFinite(b[k])) g[k] = Math.round(Math.min(max,Math.max(min,b[k]))*10)/10;
   if (["center","left","right"].includes(b.align)) g.align = b.align;
   if ([400,500,600,700,800].includes(b.weight)) g.weight = b.weight;
   if (typeof b.upperSub === "boolean") g.upperSub = b.upperSub;
-  if (b.action === "show" && (g.name.trim() || g.subtitle.trim())) { g.title = true; g.trigger++; g.until = g.duration ? Date.now() + g.duration * 1000 : 0; }
+  if (b.action === "show" && (g.name.trim() || g.subtitle.trim())) { g.logo = true; g.title = true; g.trigger++; g.until = g.duration ? Date.now() + g.duration * 1000 : 0; }
   if (b.action === "hide" || b.action === "clear") { g.title = false; g.until = 0; }
   if (b.action === "clear") { g.logo = false; g.corner = false; }
+  if (b.action === "logo") { g.logo = b.logo !== false; if (!g.logo && !g.title) g.corner = false; }
   g.revision++;
 }
 
@@ -499,7 +500,7 @@ const SERVER = Bun.serve({
       /* La app del teléfono busca la PC de la iglesia en el Wi-Fi: responde quién es (sin datos privados) */
       if (p === "/api/diag" && req.method === "POST") { const b: any = await req.json().catch(() => ({})); console.log("DIAG", JSON.stringify({ k: String(b.k || "").slice(0, 20), types: Array.isArray(b.types) ? b.types.slice(0, 10) : [], html: String(b.html || "").slice(0, 6000), plain: String(b.plain || "").slice(0, 600) })); return json({ ok: true }); }
       if (p === "/api/hola") return new Response(JSON.stringify({ app: "voz-de-la-novia", church: CFG.name, desktop: !!DK }), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
-      if (p === "/obs/graficos") return new Response(Bun.file(appPath("./public/obs-graficos.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      if (p === "/obs/graficos") return new Response(Bun.file(appPath("./public/obs-graficos.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store, no-cache, must-revalidate" } });
       if (p === "/api/obs/graficos" && req.method === "GET") return json(gfxView(url.searchParams.get("prueba") === "1" ? GFX_TEST : GFX_LIVE));
       if (p === "/obs") return new Response(Bun.file(appPath("./public/obs.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/proyector") return new Response(brandHtml(await PROJ_HTML.text()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
