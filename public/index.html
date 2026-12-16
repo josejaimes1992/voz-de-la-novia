@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Voz de la Novia"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="description" content="Cancionero de alabanza: letras, acordes y programas."><meta property="og:title" content="Voz de la Novia"><meta property="og:description" content="Una fe. Un Mensaje. Una voz."><meta property="og:image" content="/icon-512.png"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><script>(function(){try{var t=localStorage.getItem("vdn-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})()</script><title>Voz de la Novia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=JetBrains+Mono:wght@500;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600;1,700&display=swap">
 <style>
 /* Layout: sticky header with two tabs; library grouped by key (tono); reader with chords above syllables; full-screen live mode */
 :root{
@@ -492,6 +492,60 @@ body.live-on .ch-fab,body.live-on .rp-bar,body.live-on #dk-sync{display:none!imp
   .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
 .ti-home{--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10.5 12 3l9 7.5'/><path d='M5.5 9v11h13V9'/><path d='M10 20v-6h4v6'/></svg>")}
+
+/* ===== Portada (pantalla principal) ===== */
+body.is-pt .top,body.is-pt .bnav,body.is-pt .foot{display:none!important}
+body.is-pt{background:#04121a}
+body.is-pt #view{max-width:none;padding:0;margin:0}
+.pt{--cy:#2fe0e0;--cy2:#13b8c2;--gd:#f0c75e;position:relative;min-height:100vh;min-height:100dvh;color:#eef6f7;font-family:var(--f-ui);display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+.pt-bg{position:absolute;inset:0;z-index:-1;background:#04121a url(/portada-fondo.jpg?v=1) center bottom/cover no-repeat}
+.pt-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 52% at 50% 40%,rgba(2,14,20,.55),transparent 75%),linear-gradient(180deg,rgba(2,12,18,.35),transparent 18%)}
+.pt-nav{display:flex;align-items:center;gap:14px;padding:10px clamp(14px,4vw,64px);background:rgba(3,18,26,.72);border-bottom:1px solid rgba(47,224,224,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.pt-brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;min-width:0;background:none;border:0;cursor:pointer;padding:0}
+.pt-brand img{width:52px;height:auto;flex:none}
+.pt-brand b{font:600 clamp(20px,2vw,28px)/1 "Cormorant Garamond",var(--f-display);font-style:normal;letter-spacing:-.01em;white-space:nowrap}
+.pt-brand span{font:500 14px/1.1 "Cormorant Garamond",var(--f-display);font-style:normal;color:#dfe9ea;padding-left:12px;border-left:1px solid rgba(255,255,255,.45);white-space:nowrap}
+.pt-links{display:flex;gap:clamp(10px,2vw,34px);margin-left:auto}
+.pt-links button{white-space:nowrap;background:none;border:0;color:#fff;font:500 15px var(--f-ui);cursor:pointer;padding:8px 2px;position:relative}
+.pt-links button:hover,.pt-links button:focus-visible{color:var(--cy)}
+.pt-links button:hover::after,.pt-links button:focus-visible::after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:3px;border-radius:3px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.pt-acts{display:flex;gap:10px;margin-left:clamp(8px,2vw,28px)}
+.pt-pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(47,224,224,.45);background:rgba(4,22,30,.55);color:#fff;font:500 15px var(--f-ui);cursor:pointer;text-decoration:none;white-space:nowrap}
+.pt-pill:hover{border-color:var(--cy);background:rgba(19,184,194,.15)}
+.pt-pill.pt-live{background:linear-gradient(180deg,#36ecec,#12b9c4);color:#032029;border-color:transparent;box-shadow:0 0 16px rgba(47,224,224,.55);font-weight:600}
+.pt svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pt-hero{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(10px,2vh,24px) 16px 0}
+.pt-emb{position:relative;width:clamp(170px,17vw,260px);aspect-ratio:1/.83;display:grid;place-items:end center}
+.pt-emb::before{content:"";position:absolute;left:-4%;right:-4%;top:6%;aspect-ratio:1;border-radius:50%;border:2px solid transparent;border-top-color:rgba(240,199,94,.9);border-left-color:rgba(240,199,94,.25);border-right-color:rgba(240,199,94,.25);filter:drop-shadow(0 0 8px rgba(240,199,94,.7));mask:linear-gradient(#000 55%,transparent 62%);-webkit-mask:linear-gradient(#000 55%,transparent 62%)}
+.pt-emb img{position:relative;width:100%;height:auto;filter:drop-shadow(0 4px 18px rgba(0,0,0,.6))}
+.pt h1{margin:clamp(4px,1vh,10px) 0 0;font:700 clamp(38px,6.3vw,104px)/1 Cinzel,"Trajan Pro",var(--f-display);letter-spacing:.01em;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.pt h1 em{font-style:normal;background:linear-gradient(180deg,#fff2bf 0%,#f0c75e 45%,#b8862a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(240,199,94,.35))}
+.pt-tag{display:flex;align-items:center;gap:clamp(10px,2vw,28px);margin:clamp(6px,1.2vh,14px) 0 0;font:italic 700 clamp(20px,2.4vw,38px)/1.1 "Cormorant Garamond",var(--f-display);color:#f3f6f7}
+.pt-tag::before,.pt-tag::after{content:"";width:clamp(30px,6vw,96px);height:2px;border-radius:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.pt-sub{margin:10px 0 0;font:400 clamp(15px,1.5vw,24px)/1.3 var(--f-ui);letter-spacing:.02em;color:#e8f0f1}
+.pt-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,1.8vw,26px);margin-top:clamp(16px,3vh,34px)}
+.pt-btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:clamp(150px,12vw,224px);height:clamp(50px,6vh,60px);padding:0 26px;border-radius:14px;border:1px solid rgba(47,224,224,.42);background:rgba(3,16,22,.6);color:#fff;font:500 clamp(17px,1.4vw,22px) var(--f-ui);cursor:pointer;text-decoration:none;backdrop-filter:blur(3px)}
+.pt-btn:hover{border-color:var(--cy);box-shadow:0 0 18px rgba(47,224,224,.35)}
+.pt-btn svg{width:26px;height:26px}
+.pt-btn.pt-live{min-width:clamp(220px,18vw,300px);background:linear-gradient(180deg,#3cf0ee,#10b6c2);color:#04232b;border-color:rgba(160,255,255,.6);font-weight:600;box-shadow:0 0 26px rgba(47,224,224,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.pt-btn.pt-live .play{width:0;height:0;border-left:16px solid currentColor;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:4px}
+.pt-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,1.7vw,28px);margin-top:clamp(16px,3.2vh,34px)}
+.pt-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:clamp(140px,11vw,200px);height:clamp(76px,10vh,94px);padding:0 22px;border-radius:14px;border:1px solid rgba(47,224,224,.35);background:rgba(3,18,24,.62);color:#fff;font:500 clamp(15px,1.25vw,19px) var(--f-ui);cursor:pointer;backdrop-filter:blur(3px);transition:transform .15s,border-color .15s,box-shadow .15s}
+.pt-tile svg{width:34px;height:34px;color:var(--cy);filter:drop-shadow(0 0 6px rgba(47,224,224,.6))}
+.pt-tile:hover,.pt-tile:focus-visible{transform:translateY(-3px);border-color:var(--cy);box-shadow:0 0 22px rgba(47,224,224,.35)}
+.pt-foot{display:flex;align-items:center;justify-content:center;gap:16px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));margin-top:auto;font:600 13px var(--f-ui);letter-spacing:.22em;color:var(--gd)}
+.pt-foot::before,.pt-foot::after{content:"";width:clamp(30px,8vw,120px);height:1px;background:linear-gradient(90deg,transparent,var(--gd))}
+.pt-foot::after{background:linear-gradient(90deg,var(--gd),transparent)}
+.pt-foot i{font:italic 700 clamp(17px,1.6vw,24px) "Cormorant Garamond",var(--f-display);letter-spacing:0;color:#fff;text-transform:none}
+.pt-space{flex:1;min-height:clamp(70px,16vh,230px)}
+@media (max-width:1560px){.pt-brand span{display:none}}
+@media (max-width:1240px){.pt-links{display:none}.pt-acts{margin-left:auto}}
+@media (max-width:720px){
+  .pt-brand span,.pt-acts .hide-s{display:none}.pt-brand img{width:40px}.pt-pill{height:36px;padding:0 12px;font-size:14px}
+  .pt-cta{flex-direction:column;align-items:stretch;width:min(340px,100%)}.pt-btn,.pt-btn.pt-live{min-width:0}
+  .pt-tiles{display:grid;grid-template-columns:1fr 1fr;width:min(420px,100%)}.pt-tile{min-width:0;padding:0 8px}.pt-tile:last-child{grid-column:1/-1}
+  .pt-space{min-height:150px}.pt-foot{flex-direction:column;letter-spacing:.2em;font-size:11px;gap:4px}.pt-foot::before,.pt-foot::after{display:none}
+}
 </style></head><body>
 
 <header class="top"><div class="top-in">
@@ -676,7 +730,7 @@ function openLogin(){
     try{ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#login-user').value.trim().toLowerCase(),password:$('#login-pw').value})});
       if(r.status===429){ err.textContent='Demasiados intentos. Espera unos minutos.'; err.hidden=false; return; }
       if(!r.ok){ err.textContent='Usuario o contraseña incorrectos.'; err.hidden=false; return; }
-      const d=await r.json(); S.token=d.token; lsSet('vdn-token',d.token); setUser(d.user); closeModal(); render(); toast(`Hola, ${d.user.name}.`);
+      const d=await r.json(); S.token=d.token; lsSet('vdn-token',d.token); setUser(d.user); closeModal(); render(); { const f=S.afterLogin; S.afterLogin=null; if(f) setTimeout(f,50); } toast(`Hola, ${d.user.name}.`);
     }catch{ err.textContent='No hay conexión con el servidor.'; err.hidden=false; } });
 }
 function authButton(){ const b=$('#auth'); if(!b) return; b.innerHTML=S.user?`${window.avatar?`<span style="display:inline-flex;margin:-4px 6px -4px -6px">${avatar(S.user,22)}</span>`:''}${esc(S.user.name)}${S.isAdmin&&S.unread?` <span class="badge">${S.unread>99?'99+':S.unread}</span>`:''}`:'Ingresar'; b.title=S.user?'Mi cuenta':'Ingresar para editar'; }
@@ -684,11 +738,48 @@ function authButton(){ const b=$('#auth'); if(!b) return; b.innerHTML=S.user?`${
 /* ============ Estado de vista ============ */
 const V={ver:lsGet('vdn-ver','basica'),missingOnly:false,audioOnly:false,inst:lsGet('vdn-inst','guitar'),strip:lsGet('vdn-strip',true),capo:0,metro:false,tab:'songs',view:'list',songId:null,programId:null,q:'',key:'all',group:true,shift:0,chords:lsGet('vdn-chords',true),size:lsGet('cancionero-size',1),latin:lsGet('cancionero-latin',false),confirm:null,draft:null,live:null};
 const IS_MOBILE=()=>matchMedia('(max-width:640px)').matches;
-if(IS_MOBILE()){ V.view='home'; V.tab='home'; }
+V.view='portada'; V.tab='home';
 const THEMES=[['dark','Oscuro','#141416'],['light','Día','#FFFFFF'],['sepia','Sepia','#EBDDBC']];
 function curTheme(){ const t=document.documentElement.getAttribute('data-theme'); return t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); }
 function setTheme(t){ document.documentElement.setAttribute('data-theme',t); try{ localStorage.setItem('vdn-theme',t); }catch{} const th=THEMES.find(x=>x[0]===t); const mc=document.querySelector('meta[name="theme-color"]'); if(mc&&th) mc.setAttribute('content',t==='dark'?'#000000':th[2]); render(); }
 (function(){ const mc=document.querySelector('meta[name="theme-color"]'); const t=document.documentElement.getAttribute('data-theme'); const th=THEMES.find(x=>x[0]===t); if(mc&&th&&t!=='dark') mc.setAttribute('content',th[2]); })();
+
+/* ===== Portada: pantalla principal ===== */
+const PT_I={
+ live:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>',
+ app:'<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg>',
+ user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.4-6 8-6s6.8 2 8 6"/></svg>',
+ songs:'<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+ programs:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>',
+ bible:'<svg viewBox="0 0 24 24"><path d="M2.5 5.5C5 4 8.5 4 12 6c3.5-2 7-2 9.5-.5V19c-2.5-1.5-6-1.5-9.5.5-3.5-2-7-2-9.5-.5z"/><path d="M12 6v13.5M5 8.5c1.6-.5 3.4-.3 5 .4M5 11.5c1.6-.5 3.4-.3 5 .4M14 8.9c1.6-.7 3.4-.9 5-.4M14 11.9c1.6-.7 3.4-.9 5-.4"/></svg>',
+ mensaje:'<svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
+ libros:'<svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="m2.5 12 9.5 5 9.5-5M2.5 16l9.5 5 9.5-5"/></svg>'
+};
+const PT_SEC=[['songs','Alabanzas'],['programs','Programas'],['bible','Biblia'],['mensaje','Mensaje'],['libros','Material de Interés']];
+function viewPortada(){
+  const who=S.user?esc(String(S.user.name||'Mi cuenta').split(' ')[0]):'Ingresar';
+  return `<section class="pt" aria-label="Voz de la Novia — inicio"><div class="pt-bg" aria-hidden="true"></div>
+  <nav class="pt-nav"><button class="pt-brand" data-act="pt-go" data-to="top" aria-label="Voz de la Novia"><img src="/portada-emblema.png?v=1" alt=""><b>Voz de la Novia</b><span>Tabernáculo Shalom Adonai</span></button>
+    <div class="pt-links">${PT_SEC.map(([k,t])=>`<button data-act="pt-go" data-to="${k}">${t}</button>`).join('')}</div>
+    <div class="pt-acts"><button class="pt-pill pt-live hide-s" data-act="pt-go" data-to="live">${PT_I.live}Culto en vivo</button><a class="pt-pill hide-s" href="/descargar">${PT_I.app}App</a><button class="pt-pill" data-act="auth">${PT_I.user}${who}</button></div></nav>
+  <div class="pt-hero">
+    <div class="pt-emb"><img src="/portada-emblema.png?v=1" alt="Emblema Voz de la Novia"></div>
+    <h1>VOZ DE LA <em>NOVIA</em></h1>
+    <p class="pt-tag">Una fe. Un Mensaje. Una voz.</p>
+    <p class="pt-sub">Adora, aprende y profundiza en la Palabra.</p>
+    <div class="pt-cta"><button class="pt-btn pt-live" data-act="pt-go" data-to="live">${PT_I.live}Culto en vivo<span class="play" aria-hidden="true"></span></button><a class="pt-btn" href="/descargar">${PT_I.app}App</a><button class="pt-btn" data-act="auth">${PT_I.user}${S.user?who:'Ingresar'}</button></div>
+    <div class="pt-tiles">${PT_SEC.map(([k,t])=>`<button class="pt-tile" data-act="pt-go" data-to="${k}">${PT_I[k]}<span>${t}</span></button>`).join('')}</div>
+    <div class="pt-space"></div>
+  </div>
+  <footer class="pt-foot">POWERED BY: <i>Tabernáculo Shalom Adonai</i></footer></section>`;
+}
+/* Abre una sección desde la portada. Programas y Culto en vivo piden ingresar primero. */
+function ptGo(to){
+  if(to==='top'){ window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if(to==='live'){ if(!S.canWrite){ S.afterLogin=()=>{ if(window.openProj) openProj({live:true}); }; toast('Ingresa con tu usuario para abrir Culto en vivo.'); return openLogin(); } if(window.openProj) openProj({live:true}); return; }
+  if(to==='programs'&&!S.user){ S.afterLogin=()=>ptGo('programs'); toast('Ingresa con tu usuario para ver los programas.'); return openLogin(); }
+  V.tab=to; go(to==='songs'?'list':to);
+}
 function viewHome(){
   const n=S.songs?sortedSongs().length:0;
   const tile=(tab,cls,ic,t,sub,wide)=>`<button class="htile ${cls}${wide?' wide':''}" data-act="tab" data-tab="${tab}"><span class="hic"><i class="ti ${ic}" aria-hidden="true"></i></span><span class="ht-t"><b>${t}</b><small>${sub}</small></span><span class="go" aria-hidden="true">→</span><i class="ti ${ic} wm" aria-hidden="true"></i></button>`;
@@ -745,7 +836,9 @@ function render(){
   const m=$('#view');
   if(S.mode==='loading'){ m.innerHTML='<div class="loading">Abriendo Voz de la Novia…</div>'; return; }
   let html='';
-  if(V.view==='home') html=viewHome();
+  document.body.classList.toggle('is-pt',V.view==='portada');
+  if(V.view==='portada') html=viewPortada();
+  else if(V.view==='home') html=viewHome();
   else if(V.view==='list') html=viewSongs();
   else if(V.view==='song') html=viewSong();
   else if(V.view==='edit') html=viewEdit();
@@ -1375,7 +1468,8 @@ document.addEventListener('click',async ev=>{
   const a=el.dataset.act, ds=el.dataset;
   switch(a){
     case 'auth': if(S.user) openUserMenu(); else openLogin(); break;
-    case 'tab': if(ds.tab==='home'){ closeModal(); V.tab='home'; go('home'); break; } V.tab=ds.tab; go(ds.tab==='songs'?'list':ds.tab==='bible'?'bible':ds.tab==='mensaje'?'mensaje':ds.tab==='libros'?'libros':'programs'); break;
+    case 'pt-go': ptGo(ds.to); break;
+    case 'tab': if(ds.tab==='home'){ closeModal(); V.tab='home'; go('portada'); break; } V.tab=ds.tab; go(ds.tab==='songs'?'list':ds.tab==='bible'?'bible':ds.tab==='mensaje'?'mensaje':ds.tab==='libros'?'libros':'programs'); break;
     case 'nota-set': V.latin=ds.v==='1'; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'nota': V.latin=!V.latin; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'group': V.group=ds.v==='1'; render(); break;
@@ -1391,7 +1485,7 @@ document.addEventListener('click',async ev=>{
     case 'save-shared': { const o=S.programs.get(V.programId); if(!o||!S.user) break; const np={id:newId('p'),title:o.title,date:o.date,service:o.service||'',notes:o.notes||'',items:JSON.parse(JSON.stringify(o.items||[]))};
       await writeDoc('programs',np); S.sharedProgs=(S.sharedProgs||[]).filter(x=>x.id!==o.id); S.programs.delete(o.id); V.programId=np.id; render(); toast('Guardado en tus programas. Ahora puedes cambiarlo a tu gusto.'); break; }
     case 'theme-next': { const i=THEMES.findIndex(x=>x[0]===curTheme()); setTheme(THEMES[(i+1)%THEMES.length][0]); toast('Tema: '+THEMES[(i+1)%THEMES.length][1]); break; }
-    case 'home': ev.preventDefault(); closeModal(); if(IS_MOBILE()){ V.tab='home'; go('home'); break; } V.tab='songs'; V.q=''; V.key='all'; V.missingOnly=false; V.audioOnly=false; V.lastSongId=null; V.listY=null; go('list'); window.scrollTo(0,0); break;
+    case 'home': ev.preventDefault(); closeModal(); { V.tab='home'; go('portada'); break; } V.tab='songs'; V.q=''; V.key='all'; V.missingOnly=false; V.audioOnly=false; V.lastSongId=null; V.listY=null; go('list'); window.scrollTo(0,0); break;
     case 'go-programs': V.tab='programs'; go('programs'); break;
     case 'open-song': { closeModal(); stopMetro(); V.tab='songs'; V.lastSongId=ds.id; const so=S.songs.get(ds.id); go('song',{songId:ds.id,shift:0,capo:Number(so&&so.capo)||0}); break; }
     case 'ver': V.ver=ds.v; lsSet('vdn-ver',V.ver); if(V.live) renderLive(); render(); break;
