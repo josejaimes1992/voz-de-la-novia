@@ -738,7 +738,7 @@ function authButton(){ const b=$('#auth'); if(!b) return; b.innerHTML=S.user?`${
 /* ============ Estado de vista ============ */
 const V={ver:lsGet('vdn-ver','basica'),missingOnly:false,audioOnly:false,inst:lsGet('vdn-inst','guitar'),strip:lsGet('vdn-strip',true),capo:0,metro:false,tab:'songs',view:'list',songId:null,programId:null,q:'',key:'all',group:true,shift:0,chords:lsGet('vdn-chords',true),size:lsGet('cancionero-size',1),latin:lsGet('cancionero-latin',false),confirm:null,draft:null,live:null};
 const IS_MOBILE=()=>matchMedia('(max-width:640px)').matches;
-V.view='portada'; V.tab='home'; /* la portada es solo la entrada */
+V.view='portada'; V.tab='home';
 const THEMES=[['dark','Oscuro','#141416'],['light','Día','#FFFFFF'],['sepia','Sepia','#EBDDBC']];
 function curTheme(){ const t=document.documentElement.getAttribute('data-theme'); return t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); }
 function setTheme(t){ document.documentElement.setAttribute('data-theme',t); try{ localStorage.setItem('vdn-theme',t); }catch{} const th=THEMES.find(x=>x[0]===t); const mc=document.querySelector('meta[name="theme-color"]'); if(mc&&th) mc.setAttribute('content',t==='dark'?'#000000':th[2]); render(); }
@@ -1469,7 +1469,7 @@ document.addEventListener('click',async ev=>{
   switch(a){
     case 'auth': if(S.user) openUserMenu(); else openLogin(); break;
     case 'pt-go': ptGo(ds.to); break;
-    case 'tab': if(ds.tab==='home'){ closeModal(); V.tab='home'; go('home'); break; } V.tab=ds.tab; go(ds.tab==='songs'?'list':ds.tab==='bible'?'bible':ds.tab==='mensaje'?'mensaje':ds.tab==='libros'?'libros':'programs'); break;
+    case 'tab': if(ds.tab==='home'){ closeModal(); V.tab='home'; go('portada'); break; } V.tab=ds.tab; go(ds.tab==='songs'?'list':ds.tab==='bible'?'bible':ds.tab==='mensaje'?'mensaje':ds.tab==='libros'?'libros':'programs'); break;
     case 'nota-set': V.latin=ds.v==='1'; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'nota': V.latin=!V.latin; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'group': V.group=ds.v==='1'; render(); break;
@@ -1485,7 +1485,7 @@ document.addEventListener('click',async ev=>{
     case 'save-shared': { const o=S.programs.get(V.programId); if(!o||!S.user) break; const np={id:newId('p'),title:o.title,date:o.date,service:o.service||'',notes:o.notes||'',items:JSON.parse(JSON.stringify(o.items||[]))};
       await writeDoc('programs',np); S.sharedProgs=(S.sharedProgs||[]).filter(x=>x.id!==o.id); S.programs.delete(o.id); V.programId=np.id; render(); toast('Guardado en tus programas. Ahora puedes cambiarlo a tu gusto.'); break; }
     case 'theme-next': { const i=THEMES.findIndex(x=>x[0]===curTheme()); setTheme(THEMES[(i+1)%THEMES.length][0]); toast('Tema: '+THEMES[(i+1)%THEMES.length][1]); break; }
-    case 'home': ev.preventDefault(); closeModal(); if(IS_MOBILE()){ V.tab='home'; go('home'); break; } V.tab='songs'; V.q=''; V.key='all'; V.missingOnly=false; V.audioOnly=false; V.lastSongId=null; V.listY=null; go('list'); window.scrollTo(0,0); break;
+    case 'home': ev.preventDefault(); closeModal(); { V.tab='home'; go('portada'); break; } V.tab='songs'; V.q=''; V.key='all'; V.missingOnly=false; V.audioOnly=false; V.lastSongId=null; V.listY=null; go('list'); window.scrollTo(0,0); break;
     case 'go-programs': V.tab='programs'; go('programs'); break;
     case 'open-song': { closeModal(); stopMetro(); V.tab='songs'; V.lastSongId=ds.id; const so=S.songs.get(ds.id); go('song',{songId:ds.id,shift:0,capo:Number(so&&so.capo)||0}); break; }
     case 'ver': V.ver=ds.v; lsSet('vdn-ver',V.ver); if(V.live) renderLive(); render(); break;

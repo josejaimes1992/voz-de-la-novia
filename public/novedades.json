@@ -1,7 +1,7 @@
 [
   { "v": "1.6.0", "fecha": "2026-12-16", "items": [
     "Nueva pantalla principal de Voz de la Novia: al abrir la app aparece la portada con Culto en vivo, App, Ingresar y accesos directos a Alabanzas, Programas, Biblia, Mensaje y Material de Interés.",
-    "La portada es solo la entrada: dentro de la app, el Inicio, los íconos y el logo funcionan igual que antes."
+    "Para volver a la portada desde cualquier sección, toca el logo de Voz de la Novia arriba a la izquierda."
   ] },
   { "v": "1.5.5", "fecha": "2026-11-15", "items": [
     "El resaltado vuelve a ser como antes: letras amarillas, sin cuadro detrás."
