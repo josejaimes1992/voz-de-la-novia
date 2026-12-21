@@ -112,6 +112,17 @@
     if(S.mode==='local'||(S.mode==='cloud'&&!S.needLogin)){ menu.innerHTML='';
       mi(S.mode==='local'?'↻ Buscar Mensajes nuevos':'↻ Sincronizar ahora',doSync);
       mi('📱 Conectar teléfonos (código QR)',phonesModal);
+      { const g=S.google||{}; const t=tok();
+        if(g.connected){ const ago=g.lastUp?Math.max(1,Math.round((Date.now()-g.lastUp)/60000)):0;
+          mi(`☁️ Google Drive: ${g.email}${g.busy?' · guardando…':g.error?' · ⚠ '+g.error:ago?' · guardado hace '+(ago<60?ago+' min':Math.round(ago/60)+' h'):''}`,async()=>{ await fetch('/api/desktop/google/sync',{method:'POST',headers:{authorization:'Bearer '+t}}); alert('Guardando en Google Drive. Puedes seguir trabajando.'); poll(); });
+          mi('⛔ Desconectar Google Drive',async()=>{ if(!confirm('¿Desconectar la cuenta '+g.email+'?\n\nLo que ya está en Google Drive no se borra, pero los cambios nuevos ya no se guardarán ahí.')) return; const r=await fetch('/api/desktop/google/disconnect',{method:'POST',headers:{authorization:'Bearer '+t}}); if(!r.ok) alert('Solo el administrador puede hacerlo.'); poll(); }); }
+        else if(g.available) mi('☁️ Conectar con Google Drive',async()=>{
+          const r=await fetch('/api/desktop/google/start',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({intent:'link'})}); const d=await r.json().catch(()=>({}));
+          if(!r.ok){ alert(d.error||'No se pudo abrir Google.'); return; }
+          alert('Se abrió Google en tu navegador.\n\nElige la cuenta de tu iglesia (o crea una) y acepta. Después vuelve aquí: se guardará todo en su Google Drive.');
+          const iv=setInterval(async()=>{ const x=await (await fetch('/api/desktop/google/poll?state='+encodeURIComponent(d.state))).json().catch(()=>({}));
+            if(x.status==='done'){ clearInterval(iv); poll(); alert('✔ Google Drive conectado'+(x.result&&x.result.email?' ('+x.result.email+')':'')+'.\n\nDesde ahora, cada cambio se guarda solo en el Drive de tu iglesia.'); }
+            else if(x.status==='error'){ clearInterval(iv); alert(x.error||'No se pudo conectar.'); } },1500); }); }
       mi('💾 Hacer copia de seguridad ahora',doBackup);
       mi('♻️ Restaurar una copia de seguridad…',doRestoreMenu);
       mi(S.mode==='local'?'☁ Conectar con la nube de mi iglesia (empezar de nuevo)':'⟲ Desconectar y empezar de nuevo',doReset);

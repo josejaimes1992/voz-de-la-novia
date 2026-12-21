@@ -514,6 +514,10 @@ const SERVER = Bun.serve({
       const DL: Record<string, string> = { windows: "VozDeLaNovia-Setup.exe", "windows-portatil": "VozDeLaNovia.exe", mac: "VozDeLaNovia-Mac-AppleSilicon.dmg", "mac-intel": "VozDeLaNovia-Mac-Intel.dmg", android: "VozDeLaNovia-Android.apk" };
       const dlm = p.match(/^\/dl\/([a-z-]+)$/); if (dlm && DL[dlm[1]]) return Response.redirect(`https://github.com/josejaimes1992/voz-de-la-novia/releases/latest/download/${DL[dlm[1]]}`, 302);
       if (p === "/mac" || p === "/android" || p === "/iphone" || p === "/descargas") return Response.redirect("/descargar", 302);
+      /* Google Drive de cada iglesia: IDs públicos de la app (el "secreto" de escritorio no es secreto para Google en apps instaladas) */
+      if (p === "/api/google/config") return json({ desktopId: Bun.env.GOOGLE_DESKTOP_ID || "", desktopSecret: Bun.env.GOOGLE_DESKTOP_SECRET || "", webId: Bun.env.GOOGLE_WEB_ID || "" });
+      if (p === "/mi-iglesia") return new Response(await Bun.file(appPath("./public/mi-iglesia.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      if (p === "/mi-iglesia.webmanifest") return new Response(Bun.file(appPath("./public/mi-iglesia.webmanifest")), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
       if (p === "/privacidad" || p === "/terminos") return new Response(await Bun.file(appPath(`./public${p}.html`)).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/bienvenida" || p === "/bienvenida.html") return new Response(await Bun.file(appPath("./public/bienvenida.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/descargar" || p === "/windows") return new Response(await Bun.file(appPath("./public/descargar.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });

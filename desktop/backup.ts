@@ -50,7 +50,7 @@ export function readZip(buf: Uint8Array): Map<string, () => Uint8Array> {
 /* ---------- Qué entra en la copia ---------- */
 type Dirs = { data: string; brand: string; fondos: string };
 const parseJ = (v: any) => typeof v === "string" ? JSON.parse(v) : v;
-function walk(dir: string, base = ""): string[] { if (!existsSync(dir)) return []; const out: string[] = [];
+export function walk(dir: string, base = ""): string[] { if (!existsSync(dir)) return []; const out: string[] = [];
   for (const f of readdirSync(dir)) { const full = `${dir}/${f}`; const rel = base ? `${base}/${f}` : f; try { if (statSync(full).isDirectory()) out.push(...walk(full, rel)); else out.push(rel); } catch {} } return out; }
 
 export function backupFolder() {
@@ -64,7 +64,7 @@ export async function lastChange(db: any) {
   const b = await db`SELECT max(coalesce(updated_at, created_at)) AS m FROM users`; return Math.max(Number(a[0]?.m) || 0, Number(b[0]?.m) || 0);
 }
 
-export async function makeBackup(db: any, D: Dirs, state: any, out: string, meta: any) {
+export async function makeBackup(db: any, D: Dirs, state: any, out: string, meta: any, light = false) {
   const local = state?.mode !== "cloud";
   const fromSrc = new Set<string>([...(state?.srcIds || [])]); const srcLibros = new Set<string>([...(state?.srcLibros || [])]);
   const rows = await db`SELECT col, id, data, updated_at FROM docs`;
@@ -77,8 +77,8 @@ export async function makeBackup(db: any, D: Dirs, state: any, out: string, meta
     const counts: Record<string, number> = {}; for (const d of docs) counts[d.col] = (counts[d.col] || 0) + 1;
     z.add("copia.json", new TextEncoder().encode(JSON.stringify({ app: "voz-de-la-novia-copia", v: 1, at: Date.now(), ...meta, counts, docs, users })));
     const addDir = (label: string, dir: string, filter?: (rel: string) => boolean) => { for (const rel of walk(dir)) { if (filter && !filter(rel)) continue; if (/\.part$|\.tmp$/i.test(rel)) continue; try { z.add(`${label}/${rel}`, new Uint8Array(readFileSync(`${dir}/${rel}`))); } catch {} } };
-    addDir("marca", D.brand); addDir("fondos", D.fondos);
-    if (local) {
+    addDir("marca", D.brand); if (!light) addDir("fondos", D.fondos);
+    if (local && !light) {
       addDir("medios", `${D.data}/medios`); addDir("audio", `${D.data}/audio`);
       addDir("libros", `${D.data}/libros`, rel => !srcLibros.has(rel.split("/")[0]));
     }

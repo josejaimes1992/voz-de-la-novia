@@ -4,7 +4,8 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { networkInterfaces } from "node:os";
-import { makeBackup, restoreBackup, backupFolder, lastChange } from "./backup.ts";
+import { makeBackup, restoreBackup, backupFolder, lastChange, walk } from "./backup.ts";
+import { gInit, gConfig, gStatus, gStart, gPending, gCallback, gDisconnect, gSync, gHooks, gRestore, gMark, findChurches } from "./google.ts";
 
 type Ctx = {
   db: any; dataDir: string; brandDir: string; fondosDir: string; appDir: string;
@@ -47,6 +48,13 @@ async function putDoc(col: string, id: string, data: any) {
 
 export async function desktopInit(ctx: Ctx) {
   C = ctx; await loadState();
+  gInit(C.dataDir, SOURCE, Number(Bun.env.PORT || 4747)); gConfig().catch(() => {});
+  gHooks({ church: churchName, lastChange: () => lastChange(C.db),
+    makeCopia: async (out) => makeBackup(C.db, DIRS(), ST, out, { church: await churchName(), mode: ST?.mode ?? "local", version: VERSION, kind: "Google Drive" }, true),
+    makeDatos: driveDatos, walk,
+    dirs: () => { const lib = new Set<string>([...(ST?.srcLibros || [])]); const L: any[] = [{ label: "fondos", dir: C.fondosDir }];
+      if (ST?.mode !== "cloud") L.push({ label: "medios", dir: `${C.dataDir}/medios` }, { label: "audio", dir: `${C.dataDir}/audio` }, { label: "libros", dir: `${C.dataDir}/libros`, skip: (rel: string) => lib.has(rel.split("/")[0]) });
+      return L; } });
   const rv = `${C.dataDir}/rvr1960.json.gz`;
   if (existsSync(rv)) { try { C.setRvr(new Uint8Array(readFileSync(rv))); } catch {} }
   if (ST) startLoop();
@@ -57,6 +65,8 @@ function startLoop() {
   setTimeout(() => syncNow(true), 1500);
   /* Con nube: cada 30 s sube cambios y cada 5 min baja todo. Solo PC: cada 6 h revisa Biblia y Mensajes nuevos */
   setTimeout(autoBackup, 3 * 60_000); setInterval(autoBackup, 60 * 60_000);
+  /* Google Drive: guarda los cambios ~1 minuto después de hacerlos (si la iglesia conectó su cuenta) */
+  setTimeout(() => gSync(false), 20_000); setInterval(() => gSync(false), 60_000);
   setInterval(() => { if (syncing || !ST) return;
     if (ST.mode === "cloud") syncNow(Date.now() - (ST.lastPull ?? 0) > 5 * 60_000);
     else if (Date.now() - (ST.lastPull ?? 0) > (online === false ? 60_000 : 6 * 3600_000)) syncNow(true); }, 30_000);
@@ -92,8 +102,47 @@ async function afterRestore() {
   if (ST) startLoop();
 }
 
+/* Lo que leen los teléfonos desde vozdelanovia.com/mi-iglesia (solo lectura) */
+async function driveDatos() {
+  const rows = await C.db`SELECT col, id, data, updated_at FROM docs WHERE col IN ('songs', 'programs')`;
+  const songs: any[] = [], programs: any[] = [];
+  for (const r of rows) { const d = parseJ(r.data) || {}; if (d.deleted) continue;
+    if (r.col === "songs") songs.push({ id: r.id, title: d.title || "", key: d.key || "", body: d.body || "", bodyPro: d.bodyPro || "", author: d.author || "", tags: d.tags || [] });
+    else programs.push({ id: r.id, ...d, updated_at: Number(r.updated_at) }); }
+  programs.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || b.updated_at - a.updated_at);
+  songs.sort((a, b) => a.title.localeCompare(b.title, "es"));
+  return { app: "vdn-datos", v: 1, church: await churchName(), at: Date.now(), songs, programs: programs.slice(0, 80) };
+}
+const gDir = (label: string) => label === "marca" ? C.brandDir : label === "fondos" ? C.fondosDir : ["medios", "audio", "libros"].includes(label) ? `${C.dataDir}/${label}` : null;
+/* Después de entrar con Google: crear la iglesia, traerla de Drive o solo conectar */
+async function gFinish(P: any) {
+  const x = P.extra || {}; const email = gStatus().email;
+  if (P.intent === "new") {
+    if (Number((await C.db`SELECT count(*) AS n FROM users`)[0].n) > 0) throw new Error("Este programa ya tiene una iglesia configurada.");
+    let username = (email.split("@")[0] || "admin").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 30); if (username.length < 2) username = "admin";
+    const name = (String(x.name || "").trim() || username).toUpperCase().slice(0, 40); const church = String(x.church || "").trim().slice(0, 80) || "Mi iglesia";
+    const [nu] = await C.db`INSERT INTO users (username, name, full_name, role, pass_hash, created_at, updated_at) VALUES (${username}, ${name}, ${""}, ${"admin"}, ${await Bun.password.hash(String(x.password || ""))}, ${Date.now()}, ${Date.now()}) RETURNING *`;
+    ST = { mode: "local", cloud: SOURCE, srcIds: [] }; await saveState();
+    const cfg = { name: church, logo: "/vdn-emblem.jpg?v=1" }; await putDoc("config", "church", cfg); C.setCfg(cfg); startLoop();
+    P.result = { token: await newSession(nu.id), user: C.publicUser(nu), username, email }; P.status = "done";
+    gSync(true); return;
+  }
+  if (P.intent === "restore") {
+    P.msg = "Buscando tu iglesia en Google Drive…";
+    const ch = await findChurches(); if (!ch.length) throw new Error(`En la cuenta ${email} no hay ninguna iglesia de Voz de la Novia. Revisa que sea la cuenta correcta o elige "Crear mi iglesia con Google".`);
+    const f = ch.find((c: any) => c.id === x.folder) || ch[0];
+    P.msg = "Bajando tu iglesia…";
+    await gRestore(f.id, f.name, (buf) => restoreBackup(C.db, DIRS(), buf), gDir);
+    await afterRestore(); gMark(await lastChange(C.db));
+    const [adm] = await C.db`SELECT * FROM users WHERE role = 'admin' ORDER BY id LIMIT 1`; const u = adm || (await C.db`SELECT * FROM users ORDER BY id LIMIT 1`)[0];
+    P.result = { token: await newSession(u.id), user: C.publicUser(u), church: String(f.name || "").replace(/^Voz de la Novia – /, ""), others: ch.length - 1 }; P.status = "done"; return;
+  }
+  P.result = { ok: true, email }; P.status = "done"; gSync(true);
+}
+const gPage = (ok: boolean, msg = "") => new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Voz de la Novia</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#efece4;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:20px"><div><img src="/icon-192.png" alt="" width="84" style="border-radius:20px"><h1 style="font-size:24px">${ok ? "✔ Listo, ya entraste con Google" : "No se pudo entrar con Google"}</h1><p style="color:#a7a395;max-width:420px">${ok ? "Ya puedes cerrar esta pestaña y volver a <b>Voz de la Novia</b>." : String(msg).replace(/[<>&]/g, "")}</p></div><script>setTimeout(()=>{try{window.close()}catch(e){}},2500)</script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+
 export function desktopHtml(h: string) {
-  return h.replace("</body>", '<script src="/escritorio.js?v=8" defer></script></body>');
+  return h.replace("</body>", '<script src="/escritorio.js?v=9" defer></script></body>');
 }
 
 /* ---- Llamadas a la nube ---- */
@@ -269,12 +318,12 @@ export async function syncNow(full = false) {
 
 async function status() {
   checkUpdate();
-  const nUsers = Number((await C.db`SELECT count(*) AS n FROM users`)[0].n);
+  const nUsers = Number((await C.db`SELECT count(*) AS n FROM users`)[0].n); gConfig().catch(() => {});
   const pend = ST?.mode === "cloud" ? (await pendingRows()).items.length : 0;
   return { configured: nUsers > 0, mode: ST?.mode ?? null, cloud: ST?.cloud ?? null, user: ST?.cloudUser?.username ?? null,
     version: VERSION, update: latest && vnum(latest) > vnum(VERSION) ? latest : null, updateNotes: latest && vnum(latest) > vnum(VERSION) ? latestNotes.slice(0, 20) : [], native: Bun.env.VDN_NATIVE === "1",
     online, syncing, pending: pend, rvr: existsSync(`${C.dataDir}/rvr1960.json.gz`), nSermons: Number((await C.db`SELECT count(*) AS n FROM docs WHERE col = 'sermons'`)[0].n), lastPull: ST?.lastPull ?? null, lastPush: ST?.lastPush ?? null, lastTry, error: [lastError, ...partErrors].filter(Boolean).join(" · "), libros: librosProgress, needLogin: !!ST?.needLogin, sermons: sermonsProgress,
-    lan: Object.values(networkInterfaces()).flat().filter((n: any) => n && n.family === "IPv4" && !n.internal).map((n: any) => `http://${n.address}:${Bun.env.PORT || 4747}`) };
+    lan: Object.values(networkInterfaces()).flat().filter((n: any) => n && n.family === "IPv4" && !n.internal).map((n: any) => `http://${n.address}:${Bun.env.PORT || 4747}`), google: gStatus() };
 }
 
 async function newSession(uid: number) {
@@ -292,6 +341,28 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
   if (p === "/api/desktop/status") return J(await status());
   if (p === "/escritorio.js") return new Response(Bun.file(`${C.appDir}/public/escritorio.js`), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
   const configured = Number((await C.db`SELECT count(*) AS n FROM users`)[0].n) > 0;
+  /* ---- Google Drive de la iglesia ---- */
+  if (p === "/api/desktop/google/config") { const c = await gConfig(); return J({ available: !!c.id }); }
+  if (p === "/google/callback") {
+    let P: any; try { P = await gCallback(new URL(req.url).searchParams); } catch (e: any) { return gPage(false, String(e?.message || e)); }
+    if (P.status === "working") gFinish(P).catch((e: any) => { P.status = "error"; P.error = String(e?.message || e); });
+    return gPage(P.status !== "error", P.error);
+  }
+  if (p === "/api/desktop/google/start" && req.method === "POST") {
+    const b = await req.json().catch(() => ({})); const intent = String(b.intent || "");
+    if (intent === "new" || intent === "restore") { if (configured) return J({ error: "Este programa ya tiene una iglesia configurada." }, 409); }
+    else if (intent === "link") { const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "Solo el administrador puede conectar Google Drive." }, 403); }
+    else return J({ error: "bad" }, 400);
+    if (intent === "new") { if (!String(b.church || "").trim()) return J({ error: "Escribe el nombre de tu iglesia." }, 400); if (String(b.password || "").length < 4) return J({ error: "La contraseña debe tener al menos 4 caracteres." }, 400); }
+    try { const r = await gStart(intent, { church: b.church, name: b.name, password: b.password, folder: b.folder }); openExternal(r.url); return J(r); }
+    catch (e: any) { return J({ error: String(e?.message || e) }, 400); }
+  }
+  if (p === "/api/desktop/google/poll") {
+    const P = gPending(new URL(req.url).searchParams.get("state") || ""); if (!P) return J({ status: "error", error: "El ingreso venció. Inténtalo otra vez." });
+    return J({ status: P.status, msg: P.msg || gStatus().progress || "", error: P.error || "", result: P.status === "done" ? P.result : undefined });
+  }
+  if (p === "/api/desktop/google/sync" && req.method === "POST") { const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "forbidden" }, 403); gSync(true); return J(gStatus()); }
+  if (p === "/api/desktop/google/disconnect" && req.method === "POST") { const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "forbidden" }, 403); await gDisconnect(); return J(gStatus()); }
   if (!configured && (p === "/" || p === "/index.html" || p === "/configurar"))
     return new Response(Bun.file(`${C.appDir}/public/escritorio.html`), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
   if (p === "/api/desktop/setup" && req.method === "POST") {
@@ -336,7 +407,7 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
       await tx`DELETE FROM docs WHERE col IN ('songs', 'programs', 'trash', 'desktop', 'config', 'settings')`;
       await tx`DELETE FROM users`;
     });
-    ST = null; C.setCfg({}); online = null; lastError = "";
+    ST = null; C.setCfg({}); online = null; lastError = ""; await gDisconnect();
     return J({ ok: true });
   }
   if (p === "/api/desktop/backup" && req.method === "POST") {
