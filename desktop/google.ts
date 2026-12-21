@@ -26,13 +26,13 @@ export function gInit(dir: string, src: string, p: number) { dataDir = dir; sour
 export const gConnected = () => !!G.refresh;
 
 /* IDs de la app en Google: vienen de vozdelanovia.com (así se pueden cambiar sin sacar otra versión) */
-let CFG: { id: string; secret: string } | null = null, cfgAt = 0;
+let CFG: { id: string; secret: string; webId?: string; mail?: boolean } | null = null, cfgAt = 0;
 export async function gConfig() {
-  if (Bun.env.VDN_GOOGLE_ID) return { id: Bun.env.VDN_GOOGLE_ID, secret: Bun.env.VDN_GOOGLE_SECRET || "" };
+  if (Bun.env.VDN_GOOGLE_ID) return { id: Bun.env.VDN_GOOGLE_ID, secret: Bun.env.VDN_GOOGLE_SECRET || "", webId: Bun.env.VDN_GOOGLE_WEB_ID || "", mail: !!Bun.env.VDN_MAIL };
   if (CFG && Date.now() - cfgAt < (CFG.id ? 3600_000 : 60_000)) return CFG;
   cfgAt = Date.now();
   try { const r = await fetch(source + "/api/google/config", { signal: AbortSignal.timeout(8000) }); const j: any = await r.json();
-    CFG = { id: String(j.desktopId || ""), secret: String(j.desktopSecret || "") }; } catch { if (!CFG) CFG = { id: "", secret: "" }; }
+    CFG = { id: String(j.desktopId || ""), secret: String(j.desktopSecret || ""), webId: String(j.webId || ""), mail: !!j.mail }; } catch { if (!CFG) CFG = { id: "", secret: "" }; }
   return CFG;
 }
 export function gStatus() {

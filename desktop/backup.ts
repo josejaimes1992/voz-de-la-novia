@@ -96,7 +96,7 @@ export async function restoreBackup(db: any, D: Dirs, buf: Uint8Array) {
     await tx`DELETE FROM docs WHERE col NOT IN ('sermons', 'libros')`;
     for (const d of B.docs) await tx`INSERT INTO docs (col, id, data, updated_at) VALUES (${d.col}, ${d.id}, ${JSON.stringify(d.data)}::jsonb, ${d.updated_at || Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
     await tx`DELETE FROM sessions`; await tx`DELETE FROM users`;
-    for (const u of B.users) await tx`INSERT INTO users (id, username, name, full_name, role, pass_hash, active, created_at, updated_at, photo) VALUES (${u.id}, ${u.username}, ${u.name}, ${u.full_name || ""}, ${u.role}, ${u.pass_hash}, ${u.active !== false && u.active !== 0}, ${u.created_at || Date.now()}, ${u.updated_at || null}, ${u.photo || null})`;
+    for (const u of B.users) await tx`INSERT INTO users (id, username, name, full_name, role, pass_hash, active, created_at, updated_at, photo, email) VALUES (${u.id}, ${u.username}, ${u.name}, ${u.full_name || ""}, ${u.role}, ${u.pass_hash}, ${u.active !== false && u.active !== 0}, ${u.created_at || Date.now()}, ${u.updated_at || null}, ${u.photo || null}, ${u.email || null})`;
   });
   let files = 0;
   for (const [name, get] of z) {

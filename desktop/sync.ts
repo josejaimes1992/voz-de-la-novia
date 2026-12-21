@@ -141,6 +141,7 @@ async function gFinish(P: any) {
 }
 const gPage = (ok: boolean, msg = "") => new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Voz de la Novia</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#efece4;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:20px"><div><img src="/icon-192.png" alt="" width="84" style="border-radius:20px"><h1 style="font-size:24px">${ok ? "✔ Listo, ya entraste con Google" : "No se pudo entrar con Google"}</h1><p style="color:#a7a395;max-width:420px">${ok ? "Ya puedes cerrar esta pestaña y volver a <b>Voz de la Novia</b>." : String(msg).replace(/[<>&]/g, "")}</p></div><script>setTimeout(()=>{try{window.close()}catch(e){}},2500)</script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
 
+export async function authCfg() { return gConfig(); }
 export function desktopHtml(h: string) {
   return h.replace("</body>", '<script src="/escritorio.js?v=9" defer></script></body>');
 }

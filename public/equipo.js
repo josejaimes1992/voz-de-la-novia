@@ -1,6 +1,6 @@
 /* Voz de la Novia — equipo: cuenta, usuarios, registro de cambios, historial */
 "use strict";
-const ROLE_NAME={admin:'Administrador',moderator:'Moderador'};
+const ROLE_NAME={admin:'Administrador',moderator:'Moderador',pending:'Esperando aprobación'};
 const ACTION_NAME={create:'Creó',update:'Editó',delete:'Borró',import:'Importó',restore:'Restauró',audio:'Subió audio','audio-delete':'Borró audio',trash:'Mandó a papelera',untrash:'Rescató de papelera'};
 const COL_NAME={songs:'canción',programs:'programa'};
 
@@ -52,9 +52,12 @@ function wirePhoto(state,base){
 function openUserMenu(){
   const u=S.user;
   modal('Mi cuenta',`<div class="ph">${avatar(u,56)}<div><b style="font-size:16px">${esc(u.full_name||u.name)}</b><br><small class="muted">${esc(ROLE_NAME[u.role]||u.role)} · usuario <b>${esc(u.username)}</b></small></div></div>
+    ${u.role==='pending'?`<p class="confirm" style="margin:10px 0 0">⏳ Tu cuenta espera aprobación del administrador. Mientras tanto puedes ver alabanzas, Biblia y Mensaje.</p>`:''}
+    ${!u.email?`<p class="muted" style="margin:10px 0 0;font-size:13px">💡 Agrega tu correo en «Mi perfil» para poder recuperar tu contraseña y entrar con Google.</p>`:''}
     <div class="menu">
+      ${S.isAdmin&&S.pending?`<button class="btn" data-act="t-users">👤 ${S.pending} ${S.pending===1?'persona espera':'personas esperan'} aprobación</button>`:''}
       ${S.isAdmin?`<button class="btn" data-act="t-changes">Cambios del equipo ${S.unread?`<span class="badge">${S.unread}</span>`:''}</button><button class="btn" data-act="t-users">Gestor de usuarios</button>`:''}
-      <button class="btn" data-act="t-profile">Mi perfil (nombre y foto)</button>
+      <button class="btn" data-act="t-profile">Mi perfil (nombre, correo y foto)</button>
       <button class="btn" data-act="t-pass">Cambiar mi contraseña</button>
       <button class="btn danger" data-act="t-logout">Salir</button>
     </div>`,400);
@@ -74,12 +77,13 @@ function openProfile(){
   const u=S.user; const st={};
   modal('Mi perfil',`<form id="pf" style="display:grid;gap:12px">${photoField(u)}
     <label class="f">Nombre completo<input id="pf-full" value="${esc(u.full_name||'')}" placeholder="Ej. José David Jaimes Ruiz" maxlength="80"></label>
+    <label class="f">Correo (para recuperar tu contraseña y entrar con Google)<input id="pf-mail" type="email" autocapitalize="none" value="${esc(u.email||'')}" placeholder="tucorreo@gmail.com"></label>
     <p class="muted" style="margin:0;font-size:13px">Nombre corto: <b>${esc(u.name)}</b> · usuario <b>${esc(u.username)}</b> (los cambia el administrador)</p>
     <button class="btn pri" type="submit" style="justify-content:center">Guardar</button></form>`,440);
   wirePhoto(st,u);
-  $('#pf').addEventListener('submit',async ev=>{ ev.preventDefault(); const body={full_name:$('#pf-full').value}; if(st.photo!==undefined) body.photo=st.photo;
+  $('#pf').addEventListener('submit',async ev=>{ ev.preventDefault(); const body={full_name:$('#pf-full').value,email:$('#pf-mail').value.trim()}; if(st.photo!==undefined) body.photo=st.photo;
     try{ const d=await api('/api/me',{method:'PATCH',body:JSON.stringify(body)}); S.user={...S.user,...d.user}; closeModal(); toast('Perfil actualizado.'); loadTeam(); authButton(); }
-    catch(e){ if(e.code===401) lostAuth(); else toast('No se pudo guardar. Prueba con otra foto.'); } });
+    catch(e){ if(e.code===401) lostAuth(); else toast(/email_taken/.test(e.message||'')?'Ese correo ya lo usa otra cuenta.':/bad_email/.test(e.message||'')?'Ese correo no es válido.':'No se pudo guardar. Prueba con otra foto.'); } });
 }
 
 /* ---------- Gestor de usuarios (administrador) ---------- */
@@ -89,10 +93,13 @@ async function openUsers(tab){
   modal('Gestor de usuarios','<p class="muted">Cargando…</p>',640);
   if(UM.tab==='log') return drawUserLog();
   let d; try{ d=await api('/api/users'); }catch{ $('#m-body').innerHTML='<p>No se pudo cargar la lista.</p>'; return; }
-  UM.users=d.users;
+  UM.users=d.users.sort((a,b)=>(a.role==='pending'?0:1)-(b.role==='pending'?0:1)); S.pending=d.users.filter(u=>u.role==='pending'&&u.active).length; authButton();
+  const pend=d.users.filter(u=>u.role==='pending'&&u.active);
   $('#m-body').innerHTML=`${umTabs()}
-    <div style="display:grid;gap:8px">${d.users.map(u=>`<button class="ucard ${u.active?'':'off'}" data-act="u-edit" data-id="${u.id}">${avatar(u,44)}
-      <span><b>${esc(u.full_name||u.name)}</b>${u.full_name?` <small>(${esc(u.name)})</small>`:''}<br><small>@${esc(u.username)} · ${esc(ROLE_NAME[u.role]||u.role)}${u.active?'':' · desactivado'}${u.id===S.user.id?' · tú':''}</small></span>
+    ${pend.length?`<div style="display:grid;gap:8px;margin-bottom:14px"><b>Esperan aprobación</b>${pend.map(u=>`<div class="ucard">${avatar(u,44)}<span><b>${esc(u.full_name||u.name)}</b><br><small>${esc(u.email||'@'+u.username)} · se registró ${esc(fmtWhen(u.created_at))}</small></span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn pri" data-act="u-approve" data-id="${u.id}">Aprobar</button><button class="btn ghost" data-act="u-deny" data-id="${u.id}">Rechazar</button></span></div>`).join('')}</div><b>Equipo</b>`:''}
+    <div style="display:grid;gap:8px">${d.users.filter(u=>!(u.role==='pending'&&u.active)).map(u=>`<button class="ucard ${u.active?'':'off'}" data-act="u-edit" data-id="${u.id}">${avatar(u,44)}
+      <span><b>${esc(u.full_name||u.name)}</b>${u.full_name?` <small>(${esc(u.name)})</small>`:''}<br><small>@${esc(u.username)}${u.email?' · '+esc(u.email):''} · ${esc(ROLE_NAME[u.role]||u.role)}${u.active?'':' · desactivado'}${u.id===S.user.id?' · tú':''}</small></span>
       <span class="btn" aria-hidden="true">Editar</span></button>`).join('')}</div>
     <button class="btn pri" data-act="u-new" style="justify-content:center">＋ Agregar usuario</button>`;
 }
@@ -101,10 +108,11 @@ function userForm(u){
   const isNew=!u; const self=u&&u.id===S.user.id; const st={};
   modal(isNew?'Agregar usuario':'Editar usuario',`<form id="uf" style="display:grid;gap:12px">${photoField(u)}
     <label class="f">Nombre completo<input id="uf-full" value="${esc(u?.full_name||'')}" placeholder="Ej. Jorge Luis Pérez Gómez" maxlength="80"></label>
+    <label class="f">Correo (para recuperar la contraseña y entrar con Google)<input id="uf-mail" type="email" autocapitalize="none" value="${esc(u?.email||'')}" placeholder="opcional"></label>
     <div class="grid2">
       <label class="f">Nombre corto (aparece en los cambios)<input id="uf-name" required maxlength="40" value="${esc(u?.name||'')}" placeholder="Ej. JORGE" style="text-transform:uppercase"></label>
       <label class="f">Usuario para ingresar${isNew?'':' (no se cambia)'}<input id="uf-user" ${isNew?'required':'disabled'} value="${esc(u?.username||'')}" placeholder="ej. jorge" autocapitalize="none" pattern="[a-z0-9._\-]{2,30}"></label>
-      <label class="f">Rol<select id="uf-role" ${self?'disabled':''}><option value="moderator" ${u?.role==='moderator'?'selected':''}>Moderador (crea y edita)</option><option value="admin" ${u?.role==='admin'?'selected':''}>Administrador</option></select></label>
+      <label class="f">Rol<select id="uf-role" ${self?'disabled':''}><option value="moderator" ${u?.role==='moderator'?'selected':''}>Moderador (crea y edita)</option><option value="admin" ${u?.role==='admin'?'selected':''}>Administrador</option><option value="pending" ${u?.role==='pending'?'selected':''}>Esperando aprobación (solo ver)</option></select></label>
       <label class="f">${isNew?'Contraseña inicial':'Nueva contraseña (opcional)'}<input id="uf-pass" type="text" ${isNew?'required':''} minlength="6" autocomplete="new-password" placeholder="${isNew?'mínimo 6':'déjala vacía para no cambiarla'}"></label>
     </div>
     ${!isNew&&!self?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="uf-active" ${u.active?'checked':''}> Usuario activo (puede ingresar)</label>`:''}
@@ -115,7 +123,7 @@ function userForm(u){
   $('#uf').addEventListener('submit',async ev=>{ ev.preventDefault(); const err=$('#uf-err'); err.hidden=true;
     const pass=$('#uf-pass').value;
     if(pass&&pass.length<6){ err.textContent='La contraseña debe tener al menos 6 caracteres.'; err.hidden=false; return; }
-    const body={full_name:$('#uf-full').value,name:$('#uf-name').value.trim().toUpperCase(),role:$('#uf-role').value};
+    const body={full_name:$('#uf-full').value,name:$('#uf-name').value.trim().toUpperCase(),role:$('#uf-role').value,email:$('#uf-mail').value.trim()};
     if(st.photo!==undefined) body.photo=st.photo; if(pass) body.password=pass;
     if(!isNew&&$('#uf-active')) body.active=$('#uf-active').checked;
     try{
@@ -136,7 +144,8 @@ async function drawUserLog(){
 /* ---------- Registro de cambios ---------- */
 async function teamPoll(){
   if(!S.isAdmin) return;
-  try{ const d=await api('/api/changes/unread'); const before=S.unread; S.unread=d.unread||0; authButton();
+  try{ const d=await api('/api/changes/unread'); const before=S.unread, pb=S.pending||0; S.unread=d.unread||0; S.pending=d.pending||0; authButton();
+    if(S.pending>pb) toast(`👤 ${S.pending} ${S.pending===1?'persona nueva espera':'personas nuevas esperan'} tu aprobación (Mi cuenta → Gestor de usuarios).`);
     if(S.unread>before && teamPoll.started) toast(`Hay ${S.unread} ${S.unread===1?'cambio nuevo':'cambios nuevos'} del equipo.`);
     if(!teamPoll.started && S.unread) toast(`Tienes ${S.unread} ${S.unread===1?'cambio nuevo':'cambios nuevos'} del equipo para revisar.`);
   }catch{}
@@ -205,6 +214,9 @@ async function openHistory(col,id){
 document.addEventListener('click',async ev=>{
   const el=ev.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act, ds=el.dataset;
   if(a==='t-logout') teamLogout(); else if(a==='t-pass') openPassword(); else if(a==='t-profile') openProfile(); else if(a==='t-users'||a==='u-back') openUsers(); else if(a==='u-tab') openUsers(ds.v); else if(a==='u-new') userForm(null); else if(a==='u-edit') userForm(UM.users.find(u=>u.id===Number(ds.id))); else if(a==='t-changes'||a==='c-back') openChanges();
+  else if(a==='u-approve'||a==='u-deny'){ const id=Number(ds.id), u=UM.users.find(x=>x.id===id); if(!u) return;
+    if(a==='u-deny'&&!confirm(`¿Rechazar la cuenta de ${u.full_name||u.name}? No podrá ingresar.`)) return;
+    try{ await api('/api/users/'+id,{method:'PATCH',body:JSON.stringify(a==='u-approve'?{role:'moderator'}:{active:false})}); toast(a==='u-approve'?`${u.full_name||u.name} ya puede editar y proyectar.`:'Cuenta rechazada.'); teamPoll(); openUsers(); }catch{ toast('No se pudo guardar.'); } }
   else if(a==='c-open') openChange(Number(ds.id)); else if(a==='c-restore') restoreChange();
   else if(a==='c-seen-all'){ try{ await api('/api/changes/seen',{method:'POST',body:JSON.stringify({all:true})}); S.unread=0; authButton(); openChanges(); }catch{ toast('No se pudo marcar.'); } }
 });

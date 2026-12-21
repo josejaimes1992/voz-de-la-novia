@@ -650,17 +650,17 @@ async function initStore(){
   setInterval(()=>{ if(document.visibilityState==='visible' && V.view!=='edit') loadData(); },15000);
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && V.view!=='edit') loadData(); });
 }
-function setUser(u){ S.user=u||null; S.canWrite=!!u; S.isAdmin=!!u&&u.role==='admin'; const tp=document.getElementById('tab-programs'); if(tp) tp.hidden=!u; if(!u&&(V.tab==='programs'||V.view==='programs'||V.view==='program')&&!((S.programs&&S.programs.get(V.programId))||{})._shared){ V.tab='songs'; V.view='list'; } lastSig=''; if(S.isAdmin&&window.teamPoll) teamPoll(); if(u&&window.loadTeam) loadTeam(); if(!u) S.team=new Map(); if(S.mode!=='loading') loadData(); }
+function setUser(u){ S.user=u||null; S.canWrite=!!u&&u.role!=='pending'; S.isAdmin=!!u&&u.role==='admin'; const tp=document.getElementById('tab-programs'); if(tp) tp.hidden=!u; if(!u&&(V.tab==='programs'||V.view==='programs'||V.view==='program')&&!((S.programs&&S.programs.get(V.programId))||{})._shared){ V.tab='songs'; V.view='list'; } lastSig=''; if(S.isAdmin&&window.teamPoll) teamPoll(); if(u&&window.loadTeam) loadTeam(); if(!u) S.team=new Map(); if(S.mode!=='loading') loadData(); }
 function lostAuth(){ setUser(null); S.token=null; lsSet('vdn-token',null); toast('Tu sesión terminó. Vuelve a ingresar para editar.'); render(); }
 async function writeDoc(col,obj){
-  if(!S.canWrite){ toast('Ingresa con tu usuario para editar.'); return false; }
+  if(!S.canWrite){ toast(S.user?'Tu cuenta espera la aprobación del administrador para editar.':'Ingresa con tu usuario para editar.'); return false; }
   obj.updatedAt=Date.now();
   try{ await api(`/api/${col}/${encodeURIComponent(obj.id)}`,{method:'PUT',body:JSON.stringify(strip(obj))}); }
   catch(e){ if(e.code===401) lostAuth(); else toast('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'); return false; }
   (col==='songs'?S.songs:S.programs).set(obj.id,obj); lastSig=''; loadData(); return true;
 }
 async function removeDoc(col,id){
-  if(!S.canWrite){ toast('Ingresa con tu usuario para editar.'); return; }
+  if(!S.canWrite){ toast(S.user?'Tu cuenta espera la aprobación del administrador para editar.':'Ingresa con tu usuario para editar.'); return; }
   try{ await api(`/api/${col}/${encodeURIComponent(id)}`,{method:'DELETE'}); (col==='songs'?S.songs:S.programs).delete(id); lastSig=''; }
   catch(e){ if(e.code===401) lostAuth(); else if(e.code===403) toast('Solo el administrador puede borrar canciones.'); else toast('No se pudo borrar.'); }
 }
@@ -679,7 +679,7 @@ function openLogin(){
       const d=await r.json(); S.token=d.token; lsSet('vdn-token',d.token); setUser(d.user); closeModal(); render(); toast(`Hola, ${d.user.name}.`);
     }catch{ err.textContent='No hay conexión con el servidor.'; err.hidden=false; } });
 }
-function authButton(){ const b=$('#auth'); if(!b) return; b.innerHTML=S.user?`${window.avatar?`<span style="display:inline-flex;margin:-4px 6px -4px -6px">${avatar(S.user,22)}</span>`:''}${esc(S.user.name)}${S.isAdmin&&S.unread?` <span class="badge">${S.unread>99?'99+':S.unread}</span>`:''}`:'Ingresar'; b.title=S.user?'Mi cuenta':'Ingresar para editar'; }
+function authButton(){ const b=$('#auth'); if(!b) return; b.innerHTML=S.user?`${window.avatar?`<span style="display:inline-flex;margin:-4px 6px -4px -6px">${avatar(S.user,22)}</span>`:''}${esc(S.user.name)}${S.isAdmin&&(S.unread||S.pending)?` <span class="badge">${(S.unread+(S.pending||0))>99?'99+':S.unread+(S.pending||0)}</span>`:''}`:'Ingresar'; b.title=S.user?'Mi cuenta':'Ingresar para editar'; }
 
 /* ============ Estado de vista ============ */
 const V={ver:lsGet('vdn-ver','basica'),missingOnly:false,audioOnly:false,inst:lsGet('vdn-inst','guitar'),strip:lsGet('vdn-strip',true),capo:0,metro:false,tab:'songs',view:'list',songId:null,programId:null,q:'',key:'all',group:true,shift:0,chords:lsGet('vdn-chords',true),size:lsGet('cancionero-size',1),latin:lsGet('cancionero-latin',false),confirm:null,draft:null,live:null};
@@ -1473,7 +1473,8 @@ render(); initStore(); loadSharedFromUrl(); if(window.Acordes) Acordes.load().th
 <script src="/novedades.js?v=1" defer></script>
 <script src="/io.js?v=15"></script>
 <script src="/auditoria.js?v=8"></script>
-<script src="/equipo.js?v=5"></script>
+<script src="/equipo.js?v=6"></script>
+<script src="/cuentas.js?v=1"></script>
 <script src="/placer.js?v=2"></script>
 <script src="/afinador.js?v=1"></script>
 <script src="/audios.js?v=3"></script>

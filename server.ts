@@ -1,5 +1,6 @@
 // Voz de la Novia — servidor (Bun + Postgres)
 import { makeDb, appPath, tool } from "./db.ts";
+import { cuentasRoute, userByEmail, EMAIL_RE, cleanEmail } from "./cuentas.ts";
 import { librosRoute, initLibros } from "./libros.ts";
 import { mediosRoute, initMedios, medioExists, fixInterrupted, mediosList } from "./medios.ts";
 import { parseSermon, pdfText, sermonList, sermonSearch, sermonMatch, resetIndex, syncSermonMeta, metaFor, metaByTitle, sermonMeta, badTitle, sermonEpoch, sermonsAll } from "./sermones.ts";
@@ -22,6 +23,7 @@ await db`CREATE TABLE IF NOT EXISTS changes (
 await db`ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name text NOT NULL DEFAULT ''`;
 await db`ALTER TABLE users ADD COLUMN IF NOT EXISTS photo text`;
 await db`ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at bigint`;
+await db`ALTER TABLE users ADD COLUMN IF NOT EXISTS email text`;
 await db`CREATE TABLE IF NOT EXISTS user_log (
   id bigserial PRIMARY KEY, at bigint NOT NULL, actor_id int, actor_name text NOT NULL, target_id int, target_name text NOT NULL,
   action text NOT NULL, detail jsonb NOT NULL DEFAULT '[]'::jsonb)`;
@@ -61,7 +63,7 @@ const AUDIO_RE = /^[a-f0-9]{24}\.(mp3|m4a|aac|wav|ogg|webm|flac|3gp|amr)$/;
 const COLS = new Set(["songs", "programs", "playlists"]);
 const ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 const USER_RE = /^[a-z0-9._-]{2,30}$/;
-const ROLES = new Set(["admin", "moderator"]);
+const ROLES = new Set(["admin", "moderator", "pending"]);
 const attempts = new Map<string, { n: number; t: number }>();
 let keyCheck: { ok: boolean; status: number; at: number } | null = null;
 type User = { id: number; username: string; name: string; role: string };
@@ -134,15 +136,18 @@ async function purgeTrash() {
 purgeTrash().catch(console.error);
 setInterval(() => purgeTrash().catch(console.error), 6 * 3600_000);
 
-function publicUser(u: any) { return { id: u.id, username: u.username, name: u.name, full_name: u.full_name ?? "", photo: u.photo ?? null, role: u.role, active: u.active, created_at: Number(u.created_at) || null, updated_at: Number(u.updated_at) || null }; }
+function publicUser(u: any) { return { id: u.id, username: u.username, name: u.name, full_name: u.full_name ?? "", photo: u.photo ?? null, role: u.role, email: u.email ?? "", active: u.active, created_at: Number(u.created_at) || null, updated_at: Number(u.updated_at) || null }; }
 const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const ROLE_ES: Record<string, string> = { admin: "Administrador", moderator: "Moderador" };
+const ROLE_ES: Record<string, string> = { admin: "Administrador", moderator: "Moderador", pending: "Esperando aprobación" };
 function cleanFull(v: unknown) { return String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 80); }
 /* Aplica cambios de perfil y devuelve el detalle para el registro */
 async function applyUserChanges(target: any, b: any, allowAdminFields: boolean) {
   const detail: { field: string; before?: string; after?: string }[] = [];
   const now = Date.now();
   if (typeof b.full_name === "string") { const v = cleanFull(b.full_name); if (v !== (target.full_name ?? "")) { await db`UPDATE users SET full_name = ${v} WHERE id = ${target.id}`; detail.push({ field: "Nombre completo", before: target.full_name || "", after: v }); } }
+  if (typeof b.email === "string") { const v = cleanEmail(b.email);
+    if (v !== String(target.email ?? "").toLowerCase()) { if (v && !EMAIL_RE.test(v)) throw new Error("bad_email"); const o = v ? await userByEmail(db, v) : null; if (o && o.id !== target.id) throw new Error("email_taken");
+      await db`UPDATE users SET email = ${v || null} WHERE id = ${target.id}`; detail.push({ field: "Correo", before: target.email || "", after: v }); } }
   if (b.photo === null && target.photo) { await db`UPDATE users SET photo = NULL WHERE id = ${target.id}`; detail.push({ field: "Foto", before: "con foto", after: "sin foto" }); }
   if (typeof b.photo === "string") { if (b.photo.length > 400_000 || !PHOTO_RE.test(b.photo)) throw new Error("bad_photo"); await db`UPDATE users SET photo = ${b.photo} WHERE id = ${target.id}`; detail.push({ field: "Foto", before: target.photo ? "foto anterior" : "sin foto", after: "foto nueva" }); }
   if (allowAdminFields) {
@@ -160,7 +165,7 @@ async function logUser(actor: User, target: { id: number; name: string }, action
 
 const HTML = await Bun.file(appPath("./public/index.html")).text();
 const LOGO = Bun.file(appPath("./public/logo.jpg"));
-const STATIC: Record<string, string> = { "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
+const STATIC: Record<string, string> = { "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
 /* ---- Proyección en vivo: un solo estado compartido, en memoria ---- */
 type Proj = { mode: "text" | "black" | "logo"; media?: any; sub?: number; subs?: number; title: string; text: string; label: string; ref?: string; bible?: any; sermon?: any; read?: boolean; sc?: number; auto?: number; num?: string; songId: string | null; programId: string | null; idx: number; total: number; by: string; at: number };
@@ -449,6 +454,11 @@ Responde SOLO un JSON: {"title": string, "sections": [{"label": string, "lines":
 const BUILD = String(Date.now());
 /* ---- Versión de escritorio (DESKTOP=1): primer arranque y sincronización con la nube ---- */
 let DK: any = null;
+const CUENTAS = { db, json: (d: unknown, s = 200) => json(d, s), publicUser: (u: any) => publicUser(u),
+  ip: (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local", church: () => CFG.name, desktop: !!Bun.env.DESKTOP,
+  source: (Bun.env.VDN_SOURCE || "https://vozdelanovia.com").replace(/\/+$/, ""),
+  webId: async () => DK ? String((await DK.authCfg()).webId || "") : (Bun.env.GOOGLE_WEB_ID || ""),
+  mailOn: async () => DK ? !!(await DK.authCfg()).mail : !!Bun.env.RESEND_KEY };
 if (Bun.env.DESKTOP === "1") {
   DK = await import("./desktop/sync.ts");
   await DK.desktopInit({ db, json, publicUser, resetIndex, appDir: Bun.env.APP_DIR ?? ".", dataDir: AUDIO_DIR.replace(/\/audio\/?$/, ""), brandDir: BRAND_DIR, fondosDir: FONDOS_DIR,
@@ -522,7 +532,7 @@ const SERVER = Bun.serve({
       const dlm = p.match(/^\/dl\/([a-z-]+)$/); if (dlm && DL[dlm[1]]) return Response.redirect(`https://github.com/josejaimes1992/voz-de-la-novia/releases/latest/download/${DL[dlm[1]]}`, 302);
       if (p === "/mac" || p === "/android" || p === "/iphone" || p === "/descargas") return Response.redirect("/descargar", 302);
       /* Google Drive de cada iglesia: IDs públicos de la app (el "secreto" de escritorio no es secreto para Google en apps instaladas) */
-      if (p === "/api/google/config") return json({ desktopId: Bun.env.GOOGLE_DESKTOP_ID || "", desktopSecret: Bun.env.GOOGLE_DESKTOP_SECRET || "", webId: Bun.env.GOOGLE_WEB_ID || "" });
+      if (p === "/api/google/config") return json({ desktopId: Bun.env.GOOGLE_DESKTOP_ID || "", desktopSecret: Bun.env.GOOGLE_DESKTOP_SECRET || "", webId: Bun.env.GOOGLE_WEB_ID || "", mail: !!Bun.env.RESEND_KEY });
       if (p === "/mi-iglesia") return new Response(await Bun.file(appPath("./public/mi-iglesia.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia.webmanifest") return new Response(Bun.file(appPath("./public/mi-iglesia.webmanifest")), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
       if (p === "/equipo") return new Response(await Bun.file(appPath("./public/equipo.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
@@ -586,7 +596,7 @@ const SERVER = Bun.serve({
         if (a && now - a.t < 10 * 60_000 && a.n >= 10) return json({ error: "too_many" }, 429);
         const body = await req.json().catch(() => ({}));
         const username = String(body.username ?? "").trim().toLowerCase();
-        const rows = USER_RE.test(username) ? await db`SELECT * FROM users WHERE username = ${username} AND active = true` : [];
+        const rows = username.includes("@") ? (await userByEmail(db, username).then(u => u && u.active ? [u] : [])) : USER_RE.test(username) ? await db`SELECT * FROM users WHERE username = ${username} AND active = true` : [];
         const ok = rows[0] && typeof body.password === "string" && await Bun.password.verify(body.password, rows[0].pass_hash);
         if (!ok) {
           attempts.set(ip, { n: a && now - a.t < 10 * 60_000 ? a.n + 1 : 1, t: a && now - a.t < 10 * 60_000 ? a.t : now });
@@ -597,7 +607,10 @@ const SERVER = Bun.serve({
         await db`INSERT INTO sessions (token, user_id, created_at) VALUES (${token}, ${rows[0].id}, ${now})`;
         return json({ token, user: publicUser(rows[0]) });
       }
+      { const cr = await cuentasRoute(req, p, CUENTAS); if (cr) return cr; }
       const user = p.startsWith("/api/") ? await currentUser(req) : null;
+      /* Cuenta nueva que espera aprobación: puede ver, pero no cambiar nada */
+      if (user && user.role === "pending" && req.method !== "GET" && !["/api/logout", "/api/me", "/api/me/password"].includes(p)) return json({ error: "pending" }, 403);
       if (p === "/api/obs/graficos" && req.method === "POST") {
         if (!user) return json({ error: "unauthorized" }, 401);
         const g = url.searchParams.get("prueba") === "1" ? GFX_TEST : GFX_LIVE;
@@ -813,7 +826,7 @@ const SERVER = Bun.serve({
         if (!user) return json({ error: "unauthorized" }, 401);
         const b = await req.json().catch(() => ({}));
         const target = (await db`SELECT * FROM users WHERE id = ${user.id}`)[0];
-        let detail; try { detail = await applyUserChanges(target, { full_name: b.full_name, photo: b.photo }, false); } catch { return json({ error: "bad_photo" }, 400); }
+        let detail; try { detail = await applyUserChanges(target, { full_name: b.full_name, photo: b.photo, email: b.email }, false); } catch (e: any) { return json({ error: /email/.test(String(e?.message)) ? String(e.message) : "bad_photo" }, 400); }
         if (detail.length) await logUser(user, target, "profile", detail);
         return json({ user: publicUser((await db`SELECT * FROM users WHERE id = ${user.id}`)[0]) });
       }
@@ -853,6 +866,7 @@ const SERVER = Bun.serve({
           const exists = await db`SELECT 1 FROM users WHERE username = ${username}`; if (exists.length) return json({ error: "exists" }, 409);
           const full = cleanFull(b.full_name); const photo = typeof b.photo === "string" && b.photo.length <= 400_000 && PHOTO_RE.test(b.photo) ? b.photo : null;
           const [nu] = await db`INSERT INTO users (username, name, full_name, photo, role, pass_hash, created_at, updated_at) VALUES (${username}, ${name.toUpperCase()}, ${full}, ${photo}, ${b.role}, ${await Bun.password.hash(b.password)}, ${Date.now()}, ${Date.now()}) RETURNING id, name`;
+          { const em = cleanEmail(b.email); if (em && EMAIL_RE.test(em) && !(await userByEmail(db, em))) await db`UPDATE users SET email = ${em} WHERE id = ${nu.id}`; }
           await logUser(user, nu, "create", [{ field: "Usuario", after: "@" + username }, { field: "Nombre completo", after: full }, { field: "Rol", after: ROLE_ES[b.role] }, ...(photo ? [{ field: "Foto", after: "foto nueva" }] : [])]);
           return json({ ok: true });
         }
@@ -864,7 +878,7 @@ const SERVER = Bun.serve({
         if (id === user.id && (b.active === false || (b.role && b.role !== "admin"))) return json({ error: "self" }, 400);
         if (typeof b.password === "string" && b.password && b.password.length < 6) return json({ error: "too_short" }, 400);
         const target = (await db`SELECT * FROM users WHERE id = ${id}`)[0]; if (!target) return json({ error: "not_found" }, 404);
-        let detail; try { detail = await applyUserChanges(target, b, true); } catch { return json({ error: "bad_photo" }, 400); }
+        let detail; try { detail = await applyUserChanges(target, b, true); } catch (e: any) { return json({ error: /email/.test(String(e?.message)) ? String(e.message) : "bad_photo" }, 400); }
         if (detail.length) await logUser(user, { id, name: (b.name && String(b.name).trim().toUpperCase()) || target.name }, "update", detail);
         return json({ ok: true, user: publicUser((await db`SELECT * FROM users WHERE id = ${id}`)[0]) });
       }
@@ -880,7 +894,8 @@ const SERVER = Bun.serve({
       if (p === "/api/changes/unread") {
         if (!user || user.role !== "admin") return json({ unread: 0 });
         const [{ unread }] = await db`SELECT count(*)::int AS unread FROM changes WHERE seen = false`;
-        return json({ unread });
+        const [{ pending }] = await db`SELECT count(*)::int AS pending FROM users WHERE role = 'pending' AND active = true`;
+        return json({ unread, pending: Number(pending) || 0 });
       }
       if (p === "/api/changes/seen" && req.method === "POST") {
         if (!user || user.role !== "admin") return json({ error: "forbidden" }, 403);

@@ -1,4 +1,9 @@
 [
+  { "v": "1.5.9", "fecha": "2026-12-21", "items": [
+    "Nueva pantalla para ingresar, al estilo Google: entra con tu correo o usuario, o con «Continuar con Google».",
+    "Cualquier persona puede «Crear cuenta»: queda esperando aprobación (solo ver) y el administrador la aprueba con un clic en el Gestor de usuarios.",
+    "¿Olvidaste tu contraseña? Te llega un código de 6 números a tu correo para cambiarla. Agrega tu correo en Mi cuenta → Mi perfil."
+  ] },
   { "v": "1.5.8", "fecha": "2026-12-21", "items": [
     "Preparado para guardar tu iglesia en Google Drive: muy pronto podrás crear tu iglesia con tu cuenta de Google, recuperarla en otra computadora y ver tus alabanzas y programas desde el teléfono en vozdelanovia.com/mi-iglesia."
   ] },
