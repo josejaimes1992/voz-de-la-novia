@@ -51,7 +51,7 @@ h1 em{font-style:normal;background:linear-gradient(180deg,#fff2bf 0%,#f0c75e 45%
 .wrap{max-width:1120px;margin:0 auto}
 .kicker{display:block;text-align:center;font:600 12px Figtree,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--gd)}
 h2{margin:10px 0 0;text-align:center;font:700 clamp(28px,3.2vw,46px)/1.12 Cinzel,Georgia,serif;color:#fff}
-.lead{max-width:60ch;margin:12px auto 0;text-align:center;color:var(--mu);font-size:clamp(15px,1.2vw,18px)}
+.lead{max-width:72ch;margin:12px auto 0;text-align:center;color:var(--mu);font-size:clamp(15px,1.2vw,18px)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px;margin-top:clamp(28px,4vh,44px);align-items:start}
 .card{position:relative;display:flex;flex-direction:column;gap:12px;padding:22px 20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .card.rec{border-color:var(--cy);box-shadow:0 0 0 1px rgba(47,224,224,.35),0 0 30px rgba(47,224,224,.18)}
@@ -60,7 +60,7 @@ h2{margin:10px 0 0;text-align:center;font:700 clamp(28px,3.2vw,46px)/1.12 Cinzel
 .ico svg.i{width:28px;height:28px}
 .card h3{margin:2px 0 0;font:700 21px/1.2 Figtree,sans-serif;color:#fff}
 .meta{margin:-6px 0 0;font-size:13px;color:var(--gd)}
-.card>p{margin:0;color:var(--mu);font-size:15px;line-height:1.5}
+.card>p{margin:0;color:var(--mu);font-size:15px;line-height:1.5}.card>p b,.lead b{color:#fff}
 .card .btn{white-space:nowrap;height:48px;padding:0 16px;font-size:15.5px;width:100%;margin-top:2px}
 .card .btn.go{background:linear-gradient(180deg,#36ecec,#10b6c2);color:#04232b;border-color:transparent;box-shadow:0 0 16px rgba(47,224,224,.35)}
 .alt{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--mu)}
@@ -137,32 +137,33 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
   <div class="wrap">
     <span class="kicker">Descargas</span>
     <h2>Elige cómo usar Voz de la Novia</h2>
-    <p class="lead">Úsala al instante desde el navegador o instálala en tu computadora o teléfono. Todas las descargas son gratuitas y siempre traen la última versión<span id="ver"></span>.</p>
+    <p class="lead">La <b>versión web</b> es la del Tabernáculo Shalom Adonai. Si quieres <b>una versión exclusiva para tu iglesia</b>, con tus propias alabanzas, programas y logo, instala el programa de Windows (o Mac) y conecta los teléfonos de tu equipo a él. Todas las descargas son gratuitas y siempre traen la última versión<span id="ver"></span>.</p>
 
     <div class="grid">
       <!-- Versión web -->
       <article class="card" data-os="web">
         <span class="ico"><svg class="i"><use href="#i-web"/></svg></span>
         <h3>Versión web</h3>
-        <p class="meta">Cualquier navegador · sin instalar</p>
-        <p>Abre las alabanzas, la Biblia y el Mensaje desde cualquier computadora, tableta o teléfono con internet.</p>
+        <p class="meta">Tabernáculo Shalom Adonai · sin instalar</p>
+        <p>Contiene los cánticos, programas e información del Tabernáculo Shalom Adonai, además de la Biblia y el Mensaje. Ábrela desde cualquier equipo con internet.</p>
+        <div class="alt"><span>¿Quieres una versión para tu iglesia? <a href="#c-windows">Instala la de Windows</a>.</span></div>
         <a class="btn go" href="/?app=1"><svg class="i"><use href="#i-go"/></svg>Abrir versión web</a>
         <details>
           <summary>Cómo empezar</summary>
           <ol>
             <li>Pulsa <b>Abrir versión web</b>.</li>
             <li>Busca una alabanza, abre la Biblia o el Mensaje. No necesitas cuenta para leer.</li>
-            <li>Si eres del equipo de alabanza, toca <b>Ingresar</b> con tu usuario para armar programas y proyectar.</li>
+            <li>Si eres del equipo de alabanza de Shalom, toca <b>Ingresar</b> con tu usuario para armar programas y proyectar.</li>
           </ol>
         </details>
       </article>
 
       <!-- Windows -->
-      <article class="card" data-os="windows">
+      <article class="card" data-os="windows" id="c-windows">
         <span class="ico"><svg class="i"><use href="#i-pc"/></svg></span>
         <h3>Windows</h3>
         <p class="meta">Windows 10 y 11 · 64 bits · <span data-size="VozDeLaNovia-Setup.exe">≈ 36 MB</span></p>
-        <p>Programa completo con instalador: proyector en pantalla secundaria, OBS y funciona sin internet.</p>
+        <p><b>Versión exclusiva para tu iglesia:</b> creas tu iglesia con tus propias alabanzas, programas y logo. Proyector en pantalla secundaria, OBS y funciona sin internet.</p>
         <a class="btn go" href="/dl/windows" data-dl><svg class="i"><use href="#i-dl"/></svg>Descargar instalador</a>
         <div class="alt"><a href="/dl/windows-portatil" data-dl>Versión portátil (sin instalar)</a></div>
         <p class="started">Tu descarga comenzó: <b>VozDeLaNovia-Setup.exe</b>. Sigue estos pasos:</p>
@@ -184,7 +185,7 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
         <span class="ico"><svg class="i"><use href="#i-phone"/></svg></span>
         <h3>Android</h3>
         <p class="meta">Android 6 o superior · <span data-size="VozDeLaNovia-Android.apk">≈ 5 MB</span></p>
-        <p>Controla la proyección desde tu teléfono, conectado a la computadora de tu iglesia.</p>
+        <p>Para el equipo de tu iglesia: el teléfono se conecta al programa de Windows o Mac de tu iglesia y ves tus alabanzas, programas y controles de proyección.</p>
         <a class="btn go" href="/dl/android" data-dl><svg class="i"><use href="#i-dl"/></svg>Descargar para Android</a>
         <p class="started">Tu descarga comenzó: <b>VozDeLaNovia-Android.apk</b>. Sigue estos pasos:</p>
         <details>
@@ -193,7 +194,7 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
             <li>Al terminar la descarga, toca el archivo <b>VozDeLaNovia-Android.apk</b> en la notificación o en <b>Descargas</b>.</li>
             <li>Si te lo pide, permite <b>«Instalar apps desconocidas»</b> para tu navegador y vuelve atrás.</li>
             <li>Toca <kbd>Instalar</kbd> y luego <kbd>Abrir</kbd>.</li>
-            <li>Conéctate a tu iglesia: escanea el <b>código QR</b> que muestra el programa en la computadora (menú → Conectar teléfonos) o usa <b>Buscar en el Wi-Fi</b>.</li>
+            <li>Conéctate a tu iglesia: en la computadora de tu iglesia abre el menú → <b>Conectar teléfonos</b> y escanea el <b>código QR</b>, o usa <b>Buscar en el Wi-Fi</b>. El teléfono debe estar en el mismo Wi-Fi que la computadora.</li>
           </ol>
         </details>
       </article>
@@ -203,7 +204,7 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
         <span class="ico"><svg class="i"><use href="#i-mac"/></svg></span>
         <h3>Mac</h3>
         <p class="meta">macOS · <span data-size="VozDeLaNovia-Mac-AppleSilicon.dmg">≈ 36 MB</span></p>
-        <p>El mismo programa de Windows para computadoras Apple, con proyector y OBS.</p>
+        <p>La misma versión exclusiva de Windows para computadoras Apple: tu propia iglesia, con proyector y OBS.</p>
         <a class="btn go" href="/dl/mac" data-dl><svg class="i"><use href="#i-dl"/></svg>Descargar para Mac</a>
         <div class="alt"><span>Para Mac con chip Apple (M1–M4).</span><a href="/dl/mac-intel" data-dl>¿Mac con Intel? Descárgalo aquí</a></div>
         <p class="started">Tu descarga comenzó. Sigue estos pasos:</p>
@@ -224,12 +225,12 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
         <span class="ico"><svg class="i"><use href="#i-tab"/></svg></span>
         <h3>iPhone y iPad</h3>
         <p class="meta">Safari · se agrega a tu pantalla de inicio</p>
-        <p>Apple no permite instalar apps fuera de la App Store, así que se instala como app web desde Safari.</p>
+        <p>Para Shalom: abre la versión web. Para tu iglesia: con la cámara del iPhone escanea el código QR del programa de tu iglesia. Se agrega a la pantalla de inicio desde Safari.</p>
         <a class="btn go" href="/?app=1" data-ios><svg class="i"><use href="#i-share"/></svg>Abrir en Safari</a>
         <details>
           <summary>Pasos para agregarla</summary>
           <ol>
-            <li>Abre esta página en <b>Safari</b> y pulsa <b>Abrir en Safari</b>.</li>
+            <li><b>Shalom:</b> abre esta página en <b>Safari</b> y pulsa <b>Abrir en Safari</b>. <b>Otra iglesia:</b> en la computadora de tu iglesia abre el menú → <b>Conectar teléfonos</b> y escanea el código QR con la cámara del iPhone (en el mismo Wi-Fi).</li>
             <li>Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
             <li>Elige <kbd>Agregar a pantalla de inicio</kbd> y luego <kbd>Agregar</kbd>.</li>
             <li>Abre <b>Voz de la Novia</b> desde el ícono que apareció en tu pantalla.</li>
