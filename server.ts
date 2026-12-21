@@ -495,6 +495,7 @@ const SERVER = Bun.serve({
       const DL: Record<string, string> = { windows: "VozDeLaNovia-Setup.exe", "windows-portatil": "VozDeLaNovia.exe", mac: "VozDeLaNovia-Mac-AppleSilicon.dmg", "mac-intel": "VozDeLaNovia-Mac-Intel.dmg", android: "VozDeLaNovia-Android.apk" };
       const dlm = p.match(/^\/dl\/([a-z-]+)$/); if (dlm && DL[dlm[1]]) return Response.redirect(`https://github.com/josejaimes1992/voz-de-la-novia/releases/latest/download/${DL[dlm[1]]}`, 302);
       if (p === "/mac" || p === "/android" || p === "/iphone" || p === "/descargas") return Response.redirect("/descargar", 302);
+      if (p === "/privacidad" || p === "/terminos") return new Response(await Bun.file(appPath(`./public${p}.html`)).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/bienvenida" || p === "/bienvenida.html") return new Response(await Bun.file(appPath("./public/bienvenida.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/descargar" || p === "/windows") return new Response(await Bun.file(appPath("./public/descargar.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/instalar" || p === "/instalar.html" || p === "/app") return new Response(brandHtml(await Bun.file(appPath("./public/instalar.html")).text()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
