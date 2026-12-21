@@ -31,6 +31,7 @@ body.up #rdi{text-transform:uppercase}
 /* Biblia a media pantalla (escena "Biblia" de OBS): fondo + hueco 16:9 para la cámara + versículo a la derecha */
 #bv{position:absolute;left:50%;top:50%;width:min(100vw,177.7778vh);height:min(56.25vw,100vh);transform:translate(-50%,-50%);display:none}
 #bv-glow{position:absolute;inset:-10%;overflow:hidden}
+#bv-mov{position:absolute;inset:0;overflow:hidden}
 #bv-glow i{position:absolute;border-radius:50%;filter:blur(calc(var(--bvh,1080px)*.11));opacity:.9;animation:bvDrift 38s ease-in-out infinite alternate}
 #bv-glow i:nth-child(2){animation-duration:47s;animation-direction:alternate-reverse}
 #bv-glow i:nth-child(3){animation-duration:55s}
@@ -73,8 +74,9 @@ body.up #bv-t{text-transform:uppercase}
 <div id="box"></div>
 <div id="rd"><div id="rdi"></div></div>
 <div id="bv-warn"></div>
-<div id="bv"><div id="bv-bg"><div id="bv-glow"></div><div id="bv-noise"></div><div id="bv-vig"></div><div id="bv-dim"></div></div><div id="bv-frame"></div><div id="bv-txt"><div id="bv-t"></div><div id="bv-r"></div></div><div id="bv-msg"><div id="bv-mi"></div></div><div id="bv-md"><img id="bv-mda" alt=""><img id="bv-mdb" alt=""></div><div id="bv-info"></div></div>
+<div id="bv"><div id="bv-bg"><div id="bv-mov"></div><div id="bv-glow"></div><div id="bv-noise"></div><div id="bv-vig"></div><div id="bv-dim"></div></div><div id="bv-frame"></div><div id="bv-txt"><div id="bv-t"></div><div id="bv-r"></div></div><div id="bv-msg"><div id="bv-mi"></div></div><div id="bv-md"><img id="bv-mda" alt=""><img id="bv-mdb" alt=""></div><div id="bv-info"></div></div>
 <div id="dot" class="show" title="Sin conexión con la app"></div>
+<script src="/fondos-mov.js?v=1"></script>
 <script>
 /* Formato del texto proyectado: rangos [inicio, fin, estilo] — estilo 'h' resaltado (amarillo), 'b' negrita, 's' sombreado.
    En texto libre también: *resaltado*  **negrita**  ==sombreado== */
@@ -110,7 +112,11 @@ const OBS_BG={
   oro:['#080603',[['#5e4416',66,45,56],['#2a1c08',18,82,56],['#7c5c1e',88,18,32]]],
   carbon:['#050505',[['#2b2e34',60,40,66],['#15171a',18,86,56],['#3b3f46',88,14,36]]]};
 OBS_BG.azul=OBS_BG.oceano; OBS_BG.noche=OBS_BG.bruma; OBS_BG.celeste=OBS_BG.aurora; OBS_BG.purpura=OBS_BG.indigo; OBS_BG.dorado=OBS_BG.oro; OBS_BG.atardecer=OBS_BG.vino; OBS_BG.grafito=OBS_BG.carbon;
-function bvStyle(x){ ST=x||ST; const bg=document.getElementById('bv-bg'); if(!bg) return; const k=Q.get('fondo')||ST.obsBg||'aurora'; const dim=document.getElementById('bv-dim'), glow=document.getElementById('bv-glow');
+function bvStyle(x){ ST=x||ST; const bg=document.getElementById('bv-bg'); if(!bg) return; const k=Q.get('fondo')||ST.obsBg||'aurora'; const dim=document.getElementById('bv-dim'), glow=document.getElementById('bv-glow'), mv=document.getElementById('bv-mov');
+  /* Fondo en movimiento (incluido o video de la iglesia); "templo" usa el mismo de la pantalla */
+  const mk=(k==='templo'&&ST.mov)?ST.mov:k;
+  if(window.VDN_MOV&&(VDN_MOV.isMov(mk)||VDN_MOV.isVideo(mk))){ glow.innerHTML=''; bg.style.background='#000'; VDN_MOV.mount(mv,mk); dim.style.cssText='position:absolute;inset:0;background:#000;opacity:'+(k==='templo'?(ST.dim??0.35):(ST.obsDim??0.45)); return; }
+  if(window.VDN_MOV) VDN_MOV.mount(mv,'');
   if(k==='templo'){ glow.innerHTML=''; bg.style.background=ST.img?`url("${ST.img}") center/cover no-repeat, ${ST.bg||'#000'}`:(ST.bg||'#000'); dim.style.cssText='position:absolute;inset:0;background:#000;opacity:'+(ST.img?(ST.dim??0.35):0); return; }
   /* Foto subida por la iglesia: cubre todo el fondo, con un velo oscuro para que se lea el texto */
   if(/^\/fondo\/[a-f0-9]{24}\.jpg$/.test(k)){ glow.innerHTML=''; bg.style.background=`url("${k}") center/cover no-repeat, #000`; dim.style.cssText='position:absolute;inset:0;background:#000;opacity:'+(ST.obsDim??0.45); return; }

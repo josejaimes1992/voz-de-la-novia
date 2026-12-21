@@ -5,7 +5,7 @@ import { mediosRoute, initMedios, medioExists, fixInterrupted, mediosList } from
 import { parseSermon, pdfText, sermonList, sermonSearch, sermonMatch, resetIndex, syncSermonMeta, metaFor, metaByTitle, sermonMeta, badTitle, sermonEpoch, sermonsAll } from "./sermones.ts";
 import { buildRefs, type RefIndex } from "./refs.ts";
 import { randomBytes, createDecipheriv } from "node:crypto";
-import { mkdirSync, existsSync, unlinkSync, statSync } from "node:fs";
+import { mkdirSync, existsSync, unlinkSync, statSync, renameSync } from "node:fs";
 
 const db = makeDb();
 await db`CREATE TABLE IF NOT EXISTS docs (
@@ -160,7 +160,7 @@ async function logUser(actor: User, target: { id: number; name: string }, action
 
 const HTML = await Bun.file(appPath("./public/index.html")).text();
 const LOGO = Bun.file(appPath("./public/logo.jpg"));
-const STATIC: Record<string, string> = { "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
+const STATIC: Record<string, string> = { "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
 /* ---- Proyección en vivo: un solo estado compartido, en memoria ---- */
 type Proj = { mode: "text" | "black" | "logo"; media?: any; sub?: number; subs?: number; title: string; text: string; label: string; ref?: string; bible?: any; sermon?: any; read?: boolean; sc?: number; auto?: number; num?: string; songId: string | null; programId: string | null; idx: number; total: number; by: string; at: number };
@@ -192,17 +192,34 @@ function brandHtml(h: string) { if (CFG.name === "Tabernáculo Shalom Adonai" &&
 try { mkdirSync(FONDOS_DIR, { recursive: true }); } catch {}
 const FONTS = new Set(["Figtree", "Montserrat", "Poppins", "Merriweather", "Oswald", "Lora"]);
 const VOZ_LIMIT = new Map<string, { n: number; t: number }>();
-const STYLE_DEFAULT = { bg: "#000000", img: "", dim: 0.35, color: "#ffffff", ref: "#e9c45a", font: "Figtree", upper: false, upperRead: false, size: 1, sizeBible: 1, sizeMsg: 1, margin: 4, shadow: true, obsBg: "aurora", obsDim: 0.45 };
+const STYLE_DEFAULT = { bg: "#000000", img: "", dim: 0.35, color: "#ffffff", ref: "#e9c45a", font: "Figtree", upper: false, upperRead: false, size: 1, sizeBible: 1, sizeMsg: 1, margin: 4, shadow: true, obsBg: "aurora", obsDim: 0.45, mov: "", movRead: "same" };
 let STYLE: any = { ...STYLE_DEFAULT };
 try { const r = await db`SELECT data FROM docs WHERE col = 'settings' AND id = 'proj-style'`; if (r[0]) STYLE = { ...STYLE_DEFAULT, ...parseJ(r[0].data) }; } catch {}
+/* Archivo con soporte de "Range" (videos que se reproducen en bucle o se adelantan) */
+function rangeFile(req: Request, path: string, type: string) {
+  if (!existsSync(path)) return new Response("No encontrado", { status: 404 });
+  const size = statSync(path).size; const file = Bun.file(path); const range = req.headers.get("range");
+  const base = { "accept-ranges": "bytes", "content-type": type, "cache-control": "public, max-age=31536000, immutable" };
+  const rm = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (rm) {
+    let start = rm[1] ? Number(rm[1]) : size - Number(rm[2]); let end = rm[1] && rm[2] ? Number(rm[2]) : size - 1;
+    start = Math.max(0, start); end = Math.min(size - 1, end);
+    if (start > end) return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+    return new Response(req.method === "HEAD" ? null : file.slice(start, end + 1), { status: 206, headers: { ...base, "content-range": `bytes ${start}-${end}/${size}`, "content-length": String(end - start + 1) } });
+  }
+  return new Response(req.method === "HEAD" ? null : file, { headers: { ...base, "content-length": String(size) } });
+}
 function cleanStyle(b: any) {
   const col = (v: any, d: string) => typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v) ? v : d;
   const bg = typeof b.bg === "string" && (/^#[0-9a-f]{3,8}$/i.test(b.bg) || /^(linear|radial)-gradient\([#0-9a-z%,.()\s-]{4,300}\)$/i.test(b.bg)) ? b.bg : STYLE.bg;
   const img = typeof b.img === "string" && (b.img === "" || /^\/fondo\/[a-f0-9]{24}\.jpg$/.test(b.img)) ? b.img : STYLE.img;
   const logo = typeof b.logo === "string" && (b.logo === "" || /^\/marca\/logo-[a-z0-9]{4,16}\.png$/.test(b.logo)) ? b.logo : (STYLE.logo || "");
+  const MOVRE = /^(m:[a-z]{3,12}|\/fondo\/[a-f0-9]{24}\.(mp4|webm))$/;
+  const mov = typeof b.mov === "string" && (b.mov === "" || MOVRE.test(b.mov)) ? b.mov : ((STYLE as any).mov ?? "");
+  const movRead = typeof b.movRead === "string" && (b.movRead === "same" || b.movRead === "" || MOVRE.test(b.movRead)) ? b.movRead : ((STYLE as any).movRead ?? "same");
   const num = (v: any, lo: number, hi: number, d: number) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d;
   return { bg, img, dim: num(b.dim, 0, 0.85, STYLE.dim), color: col(b.color, STYLE.color), ref: col(b.ref, STYLE.ref), font: FONTS.has(b.font) ? b.font : STYLE.font,
-    upper: typeof b.upper === "boolean" ? b.upper : STYLE.upper, upperRead: typeof b.upperRead === "boolean" ? b.upperRead : !!STYLE.upperRead, size: num(b.size, 0.6, 1.8, STYLE.size), sizeBible: num(b.sizeBible, 0.5, 2.2, STYLE.sizeBible ?? 1), sizeMsg: num(b.sizeMsg, 0.5, 2.2, STYLE.sizeMsg ?? 1), margin: num(b.margin, 0, 12, STYLE.margin), logo, logoBoth: typeof b.logoBoth === "boolean" ? b.logoBoth : !!STYLE.logoBoth, logoSize: num(b.logoSize, 0.3, 1, STYLE.logoSize ?? 0.7), shadow: typeof b.shadow === "boolean" ? b.shadow : STYLE.shadow, obsBg: typeof b.obsBg === "string" && (/^[a-z]{3,12}$/.test(b.obsBg) || /^\/fondo\/[a-f0-9]{24}\.jpg$/.test(b.obsBg)) ? b.obsBg : ((STYLE as any).obsBg ?? "aurora"), obsDim: num(b.obsDim, 0, 0.85, (STYLE as any).obsDim ?? 0.45) };
+    upper: typeof b.upper === "boolean" ? b.upper : STYLE.upper, upperRead: typeof b.upperRead === "boolean" ? b.upperRead : !!STYLE.upperRead, size: num(b.size, 0.6, 1.8, STYLE.size), sizeBible: num(b.sizeBible, 0.5, 2.2, STYLE.sizeBible ?? 1), sizeMsg: num(b.sizeMsg, 0.5, 2.2, STYLE.sizeMsg ?? 1), margin: num(b.margin, 0, 12, STYLE.margin), logo, logoBoth: typeof b.logoBoth === "boolean" ? b.logoBoth : !!STYLE.logoBoth, logoSize: num(b.logoSize, 0.3, 1, STYLE.logoSize ?? 0.7), shadow: typeof b.shadow === "boolean" ? b.shadow : STYLE.shadow, obsBg: typeof b.obsBg === "string" && (/^[a-z]{3,12}$/.test(b.obsBg) || /^\/fondo\/[a-f0-9]{24}\.jpg$/.test(b.obsBg) || MOVRE.test(b.obsBg)) ? b.obsBg : ((STYLE as any).obsBg ?? "aurora"), obsDim: num(b.obsDim, 0, 0.85, (STYLE as any).obsDim ?? 0.45), mov, movRead };
 }
 /* Navegar lo que está en pantalla desde la propia ventana del proyector (flechas del teclado) */
 let BIBLES: Record<string, any> = {};
@@ -484,6 +501,8 @@ const SERVER = Bun.serve({
       if (p.startsWith("/medio/")) { const mr = await mediosRoute(req, p, null, db); if (mr) return mr; }
       const mk = p.match(/^\/marca\/(logo-[a-z0-9]{4,16}\.png)$/);
       if (mk) { const f = `${BRAND_DIR}/${mk[1]}`; return existsSync(f) ? new Response(Bun.file(f), { headers: { "content-type": "image/png", "cache-control": "public, max-age=31536000, immutable" } }) : new Response("", { status: 404 }); }
+      const fv = p.match(/^\/fondo\/([a-f0-9]{24})\.(mp4|webm)$/);
+      if (fv && (req.method === "GET" || req.method === "HEAD")) return rangeFile(req, `${FONDOS_DIR}/${fv[1]}.${fv[2]}`, fv[2] === "mp4" ? "video/mp4" : "video/webm");
       const fm = p.match(/^\/fondo\/([a-f0-9]{24})\.jpg$/);
       if (fm) { const f = `${FONDOS_DIR}/${fm[1]}.jpg`; return existsSync(f) ? new Response(Bun.file(f), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } }) : new Response("", { status: 404 }); }
       if (p === "/biblia/versiones") return json({ versions: [...(RVR1960 ? [{ id: "RVR1960", name: "Reina-Valera 1960", url: "/biblia/rvr1960.json" }] : []), { id: "RV1909", name: "Reina-Valera 1909", url: "/biblia/rv1909.json" }] });
@@ -693,11 +712,24 @@ const SERVER = Bun.serve({
       }
       if (p === "/api/fondos" && req.method === "GET") {
         if (!user) return json({ error: "unauthorized" }, 401);
-        const files = [...new Bun.Glob("*.jpg").scanSync(FONDOS_DIR)].map(f => ({ url: "/fondo/" + f, at: statSync(`${FONDOS_DIR}/${f}`).mtimeMs })).sort((a, b) => b.at - a.at);
+        const files = [...new Bun.Glob("*.{jpg,mp4,webm}").scanSync(FONDOS_DIR)].filter(f => /^[a-f0-9]{24}\.(jpg|mp4|webm)$/.test(f)).map(f => ({ url: "/fondo/" + f, video: !f.endsWith(".jpg"), at: statSync(`${FONDOS_DIR}/${f}`).mtimeMs })).sort((a, b) => b.at - a.at);
         return json({ fondos: files });
       }
       if (p === "/api/fondos" && req.method === "POST") {
         if (!user) return json({ error: "unauthorized" }, 401);
+        /* Video en bucle (MP4 o WebM): se guarda tal cual, sin sonido al proyectar */
+        if (req.headers.get("x-kind") === "video") {
+          const id = randomBytes(12).toString("hex"); const tmp = `${FONDOS_DIR}/.subiendo-${id}`;
+          try {
+            await Bun.write(tmp, req); const size = statSync(tmp).size;
+            if (size > 250_000_000) return json({ error: "too_large" }, 413); if (size < 1000) return json({ error: "empty" }, 400);
+            const h = new Uint8Array(await Bun.file(tmp).slice(0, 12).arrayBuffer());
+            const ext = h[4] === 0x66 && h[5] === 0x74 && h[6] === 0x79 && h[7] === 0x70 ? "mp4" : (h[0] === 0x1a && h[1] === 0x45 && h[2] === 0xdf && h[3] === 0xa3 ? "webm" : "");
+            if (!ext) return json({ error: "not_video" }, 415);
+            renameSync(tmp, `${FONDOS_DIR}/${id}.${ext}`);
+            return json({ url: `/fondo/${id}.${ext}`, video: true });
+          } finally { try { unlinkSync(tmp); } catch {} }
+        }
         const buf = new Uint8Array(await req.arrayBuffer()); if (buf.length > 15_000_000) return json({ error: "too_large" }, 413); if (buf.length < 100) return json({ error: "empty" }, 400);
         const id = randomBytes(12).toString("hex"); const tmp = `${TMPD}/fondo-${id}`; await Bun.write(tmp, buf);
         try {
@@ -706,8 +738,8 @@ const SERVER = Bun.serve({
         } finally { try { unlinkSync(tmp); } catch {} }
         return json({ url: `/fondo/${id}.jpg` });
       }
-      const fdm = p.match(/^\/api\/fondos\/([a-f0-9]{24})\.jpg$/);
-      if (fdm && req.method === "DELETE") { if (!user) return json({ error: "unauthorized" }, 401); try { unlinkSync(`${FONDOS_DIR}/${fdm[1]}.jpg`); } catch {} return json({ ok: true }); }
+      const fdm = p.match(/^\/api\/fondos\/([a-f0-9]{24})\.(jpg|mp4|webm)$/);
+      if (fdm && req.method === "DELETE") { if (!user) return json({ error: "unauthorized" }, 401); try { unlinkSync(`${FONDOS_DIR}/${fdm[1]}.${fdm[2]}`); } catch {} return json({ ok: true }); }
       if (p === "/api/proyector/nav" && req.method === "POST") {
         if (!user) return json({ error: "unauthorized" }, 401);
         const b = await req.json().catch(() => ({})); const d = Number(b.d) < 0 ? -1 : 1; const kind = b.kind === "item" ? "item" : b.kind === "glide" ? "glide" : "scroll";

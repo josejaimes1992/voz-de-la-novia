@@ -1,4 +1,9 @@
 [
+  { "v": "1.5.7", "fecha": "2026-12-21", "items": [
+    "Fondos en movimiento para la pantalla y OBS: 9 fondos incluidos (Rayos de gloria, Cruz de luz, Luces doradas, Polvo de luz, Ondas de luz, Aurora, Cielo estrellado, Nubes y Atardecer). Funcionan sin internet.",
+    "Sube tus propios videos en bucle (MP4) como fondo. Se reproducen sin sonido.",
+    "Puedes usar un fondo para las alabanzas y otro para la Biblia y el Mensaje. Ve a Culto en vivo → Fondo y letra."
+  ] },
   { "v": "1.5.6", "fecha": "2026-12-21", "items": [
     "Voz de la Novia ahora tiene su propia dirección: vozdelanovia.com. Ahí están la bienvenida, la versión web y todas las descargas.",
     "Nueva pestaña Títulos en Culto en vivo: títulos y subtítulos animados para OBS, con temporizador o modo manual, logo permanente, degradado, tipografía y tamaño configurables.",
