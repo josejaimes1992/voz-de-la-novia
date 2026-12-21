@@ -10,7 +10,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, statSync, mkdirSync, rmSync } from "node:fs";
 
 type GS = { email?: string; refresh?: string; folder?: string; folderName?: string; copia?: string; datos?: string;
-  lastChange?: number; lastUp?: number; lastDay?: string; files?: Record<string, { id: string; size: number; mt: number }> };
+  lastChange?: number; lastUp?: number; lastDay?: string; rev?: string; lastPull?: number; files?: Record<string, { id: string; size: number; mt: number }> };
 type Pending = { verifier: string; intent: string; extra: any; at: number; status: "waiting" | "working" | "done" | "error"; msg?: string; result?: any; error?: string };
 
 const AUTH = Bun.env.VDN_GOOGLE_AUTH || "https://accounts.google.com/o/oauth2/v2/auth";
@@ -131,14 +131,23 @@ async function download(id: string) { const r = await drive(`/drive/v3/files/${i
 /* ---------- Subir lo de la iglesia ---------- */
 export type SyncHooks = {
   church: () => Promise<string>; lastChange: () => Promise<number>;
-  makeCopia: (out: string) => Promise<any>; makeDatos: () => Promise<any>;
+  makeCopia: (out: string) => Promise<any>; makeDatos: () => Promise<any>; mergeDatos: (j: any) => Promise<number>;
   dirs: () => { label: string; dir: string; skip?: (rel: string) => boolean }[]; walk: (dir: string) => string[];
 };
 let H: SyncHooks | null = null;
 export function gHooks(h: SyncHooks) { H = h; }
 const today = () => new Date().toISOString().slice(0, 10);
 export async function gSync(force = false) {
-  if (!H || !G.refresh || busy) return; const ch = await H.lastChange();
+  if (!H || !G.refresh || busy) return;
+  /* Traer lo que se cambió desde el teléfono (vozdelanovia.com/mi-iglesia), cada ~2 minutos */
+  if (G.datos && (force || Date.now() - (G.lastPull || 0) > 110_000)) {
+    busy = true;
+    try { const j = JSON.parse(new TextDecoder().decode(await download(G.datos))); G.lastPull = Date.now();
+      if (j && j.rev !== G.rev && j.by !== "pc") { const n = await H.mergeDatos(j); if (n) force = true; } G.rev = j?.rev; save(); }
+    catch (e: any) { if (/404/.test(String(e?.message))) { G.datos = ""; save(); } }
+    finally { busy = false; }
+  }
+  const ch = await H.lastChange();
   const changed = ch > (G.lastChange || 0);
   if (!force && (!changed || Date.now() - ch < 45_000) && G.lastDay === today()) return;
   busy = true; progress = "Guardando en Google Drive…";
@@ -147,7 +156,7 @@ export async function gSync(force = false) {
     if (force || changed || !G.copia) {
       const tmp = `${dataDir}/drive-copia.zip`; await H.makeCopia(tmp);
       G.copia = await upload(Bun.file(tmp), { name: "copia.zip", kind: "copia", mime: "application/zip" }, G.copia); try { rmSync(tmp, { force: true }); } catch {}
-      G.datos = await upload(JSON.stringify(await H.makeDatos()), { name: "datos.json", kind: "datos", mime: "application/json" }, G.datos);
+      const dj = await H.makeDatos(); G.datos = await upload(JSON.stringify(dj), { name: "datos.json", kind: "datos", mime: "application/json" }, G.datos); G.rev = dj.rev; G.lastPull = Date.now();
     }
     /* Archivos (medios, fondos, audios…): solo los nuevos o cambiados; se quitan los que ya no están */
     G.files = G.files || {}; const seen = new Set<string>(); let n = 0;
@@ -176,9 +185,13 @@ export async function gRestore(folderId: string, folderName: string, apply: (zip
   progress = "Bajando tu iglesia de Google Drive…";
   try {
     G.folder = folderId; G.folderName = folderName;
-    const copias = await list(kindQ(folderId, "copia")); if (!copias.length) throw new Error("En esa carpeta de Google Drive no hay una copia de Voz de la Novia.");
+    const copias = await list(kindQ(folderId, "copia")); const datos = await list(kindQ(folderId, "datos")); G.datos = datos[0]?.id || "";
+    if (!copias.length) {
+      /* Iglesia creada desde el teléfono: solo tiene datos.json */
+      if (!G.datos) throw new Error("En esa carpeta de Google Drive no hay datos de Voz de la Novia.");
+      const j = JSON.parse(new TextDecoder().decode(await download(G.datos))); save(); return { datosOnly: j };
+    }
     G.copia = copias[0].id; const r = await apply(await download(copias[0].id));
-    const datos = await list(kindQ(folderId, "datos")); G.datos = datos[0]?.id || "";
     const files = await list(kindQ(folderId, "archivo")); G.files = {}; let i = 0;
     for (const f of files) {
       const rel = String(f.appProperties?.rel || f.name || ""); const m = rel.match(/^([a-z]+)\/(.+)$/); if (!m || m[2].split("/").some(s => s === ".." || s === "")) continue;

@@ -1,0 +1,201 @@
+/* Mi iglesia (vozdelanovia.com/mi-iglesia): crear la iglesia desde el teléfono y editar sus alabanzas y programas.
+   Todo vive en el Google Drive de la iglesia (carpeta "Voz de la Novia – …", archivo datos.json).
+   El programa de Windows/Mac lee estos cambios y los junta con los suyos; y lo que cambia la PC aparece aquí. */
+const $=s=>document.querySelector(s); const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GL='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const API='https://www.googleapis.com';
+let CID='', TOK='', tc=null, D=null, DID='', V={tab:'songs',q:'',song:null,prog:null,shift:0,chords:true,edit:null};
+const WANT_NEW=new URLSearchParams(location.search).has('crear');
+try{ const t=JSON.parse(sessionStorage.getItem('vdn-g')||'null'); if(t&&t.exp>Date.now()+60000) TOK=t.tok; }catch{}
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+
+/* ---------- Entrar con Google ---------- */
+function home(msg){ $('#tabs').hidden=true; $('#h-out').hidden=true;
+  $('#app').innerHTML=`<div class="hero"><div class="in"><img class="emb" src="/bienvenida-emblema.png?v=1" alt=""><div class="nm">VOZ DE LA <em>NOVIA</em></div>
+  <h1>Tu iglesia, en tu teléfono</h1><p>Crea tu iglesia o entra a la que ya tienes con la <b>cuenta de Google de tu iglesia</b>. Tus alabanzas y programas se guardan en su Google Drive.</p>
+  ${msg?`<p class="err">${esc(msg)}</p>`:''}<div class="sp"></div>
+  <button class="gbtn" id="go">${GL}Continuar con Google</button>
+  <p class="hint">Te recomendamos una cuenta solo para la iglesia (por ejemplo, tabernaculobetel@gmail.com). Voz de la Novia solo puede ver los archivos que ella misma guardó.<br><a href="/privacidad">Privacidad</a> · <a href="/bienvenida">Descargar para computadora</a> · <a href="https://shalom.vozdelanovia.com/">Soy de Shalom</a></p></div></div>`;
+  $('#go').onclick=login; }
+async function cfg(){ if(CID) return CID; const j=await (await fetch('/api/google/config')).json(); CID=j.webId||''; return CID; }
+async function login(){ try{ if(!await cfg()) return home('La conexión con Google aún no está activada. Inténtalo más tarde.');
+    if(!window.google||!google.accounts) return home('No se pudo cargar Google. Revisa tu internet y vuelve a intentarlo.');
+    tc=tc||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/drive.file',callback:r=>{ if(r.error) return home('No se dio permiso en Google.'); TOK=r.access_token; try{ sessionStorage.setItem('vdn-g',JSON.stringify({tok:TOK,exp:Date.now()+(r.expires_in||3600)*1000})); }catch{} load(); }});
+    tc.requestAccessToken({prompt:''});
+  }catch(e){ home('No se pudo entrar con Google.'); } }
+async function g(path,init={}){ const r=await fetch(API+path,{...init,headers:{...(init.headers||{}),Authorization:'Bearer '+TOK}});
+  if(r.status===401){ TOK=''; try{ sessionStorage.removeItem('vdn-g'); }catch{} throw new Error('auth'); } if(!r.ok) throw new Error('Drive '+r.status); return r; }
+const q=s=>encodeURIComponent(s);
+
+/* ---------- Guardar en Drive ---------- */
+async function upload(obj,id,parent){
+  const body=JSON.stringify(obj); const meta=id?{name:'datos.json'}:{name:'datos.json',parents:[parent],appProperties:{vdn:'datos'},mimeType:'application/json'};
+  try{ const r=await g(`/upload/drive/v3/files${id?'/'+id:''}?uploadType=resumable&fields=id`,{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/json'},body:JSON.stringify(meta)});
+    const loc=r.headers.get('Location'); if(loc){ const p=await fetch(loc,{method:'PUT',headers:{'Content-Type':'application/json'},body}); if(!p.ok) throw new Error('put '+p.status); return (await p.json()).id; } }catch(e){ if(String(e.message)==='auth') throw e; }
+  /* Plan B: subida en una sola parte */
+  const bd='vdn'+Date.now(); const mp=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+  const r=await g(`/upload/drive/v3/files${id?'/'+id:''}?uploadType=multipart&fields=id`,{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp}); return (await r.json()).id;
+}
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+/* Cambia los datos sin pisar lo que otra persona (o la PC) guardó: se vuelve a leer, se aplica el cambio y se sube */
+async function save(mut,okMsg){
+  try{ const fresh=await (await g(`/drive/v3/files/${DID}?alt=media`)).json(); mut(fresh); fresh.at=Date.now(); fresh.rev=rid(); fresh.by='web'; fresh.deleted=(fresh.deleted||[]).slice(-500);
+    await upload(fresh,DID); setD(fresh); if(okMsg) toast(okMsg); return true; }
+  catch(e){ if(String(e.message)==='auth'){ home('Tu sesión de Google venció. Entra otra vez.'); return false; } toast('No se pudo guardar. Revisa tu internet.'); return false; } }
+function setD(x){ D=x; D.songs=D.songs||[]; D.programs=D.programs||[]; D.songMap=new Map(D.songs.map(s=>[s.id,s]));
+  $('#h-t').textContent=D.church||'Mi iglesia'; $('#h-s').textContent='Guardado en Google Drive · '+new Date(D.at||Date.now()).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+
+/* ---------- Abrir o crear la iglesia ---------- */
+async function load(pick){
+  $('#app').innerHTML='<p class="empty">Buscando tu iglesia en Google Drive…</p>';
+  try{
+    const L=(await (await g(`/drive/v3/files?q=${q("appProperties has { key='vdn' and value='datos' } and trashed=false")}&fields=files(id,modifiedTime,parents)&orderBy=modifiedTime desc&pageSize=50`)).json()).files||[];
+    if(!L.length||(WANT_NEW&&!pick&&!sessionStorage.getItem('vdn-crear-visto'))){ try{ sessionStorage.setItem('vdn-crear-visto','1'); }catch{} return createView(L.length); }
+    let f=L.find(x=>x.id===pick)||null;
+    if(!f&&L.length>1){ const names=await Promise.all(L.map(async x=>{ try{ const p=x.parents&&x.parents[0]; return p?(await (await g(`/drive/v3/files/${p}?fields=name`)).json()).name:''; }catch{ return ''; } }));
+      $('#app').innerHTML=`<h2>¿Qué iglesia?</h2><div class="list">${L.map((x,i)=>`<button class="row" data-pick="${x.id}"><b>${esc((names[i]||'Iglesia').replace(/^Voz de la Novia – /,''))}</b></button>`).join('')}</div>`;
+      document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>load(b.dataset.pick)); return; }
+    f=f||L[0]; DID=f.id;
+    const d=await (await g(`/drive/v3/files/${f.id}?alt=media`)).json(); if(!d||d.app!=='vdn-datos') throw new Error('formato');
+    setD(d); $('#h-out').hidden=false; $('#tabs').hidden=false; render();
+  }catch(e){ if(String(e.message)==='auth') return home(); home('No se pudieron leer los datos de tu iglesia. Inténtalo otra vez.'); }
+}
+function createView(has){
+  $('#tabs').hidden=true; $('#h-out').hidden=false;
+  $('#app').innerHTML=`<h2>Crear mi iglesia</h2><p style="color:var(--mu)">Se creará en el Google Drive de esta cuenta la carpeta de tu iglesia. Después podrás agregar alabanzas y programas desde aquí o desde el programa de Windows/Mac.</p>
+    <label class="f">Nombre de la iglesia<input id="c-name" placeholder="Ej. Tabernáculo Betel" maxlength="80"></label>
+    <button class="btn gold" id="c-go" style="width:100%;height:50px">Crear mi iglesia</button>
+    ${has?`<p class="note"><button class="back" id="c-skip">Ya tengo una iglesia en esta cuenta → abrirla</button></p>`:''}`;
+  setTimeout(()=>$('#c-name').focus(),50);
+  if(has) $('#c-skip').onclick=()=>load('__any');
+  $('#c-go').onclick=async()=>{ const name=$('#c-name').value.trim(); if(name.length<2) return toast('Escribe el nombre de tu iglesia.'); const b=$('#c-go'); b.disabled=true; b.textContent='Creando…';
+    try{ const fr=await (await g('/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:`Voz de la Novia – ${name}`,mimeType:'application/vnd.google-apps.folder',appProperties:{vdn:'iglesia'},description:'Datos de Voz de la Novia de tu iglesia (vozdelanovia.com). No los muevas ni los borres.'})})).json();
+      const d={app:'vdn-datos',v:1,church:name,at:Date.now(),rev:rid(),by:'web',songs:[],programs:[],deleted:[]};
+      DID=await upload(d,null,fr.id); setD(d); $('#tabs').hidden=false; V.tab='songs'; render(); toast('¡Tu iglesia quedó creada!');
+    }catch(e){ if(String(e.message)==='auth') return home(); toast('No se pudo crear. Inténtalo otra vez.'); b.disabled=false; b.textContent='Crear mi iglesia'; } };
+}
+
+/* ---------- Acordes ---------- */
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const NI={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11,'E#':5,Fb:4,'B#':0};
+const KEYS=['C','C#','Db','D','Eb','E','F','F#','Gb','G','Ab','A','Bb','B','Cm','C#m','Dm','D#m','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'];
+function tr(ch,n){ if(!n) return ch; return ch.replace(/(^|\/)([A-G](?:#|b)?)/g,(m,p,r)=>{ const i=NI[r]; if(i==null) return m; const k=((i+n)%12+12)%12; return p+(/b/.test(r)?FL:SH)[k]; }); }
+function sheet(body,shift,chords){ let out='', gap=true;
+  for(const raw of String(body||'').split(/\r?\n/)){
+    const line=raw.replace(/\s+$/,'');
+    if(/^\s*#/.test(line)){ out+=`<div class="sec">${esc(line.replace(/^\s*#+\s*/,''))}</div>`; gap=true; continue; }
+    if(!line.trim()){ if(!gap) out+='<div class="gap"></div>'; gap=true; continue; }
+    gap=false;
+    if(!/\[[^\]]+\]/.test(line)){ out+=`<div class="ln">${esc(line)}</div>`; continue; }
+    if(!chords){ const t=line.replace(/\[[^\]]*\]/g,''); if(t.trim()) out+=`<div class="ln">${esc(t)}</div>`; continue; }
+    const parts=line.split(/(\[[^\]]+\])/); let segs=[], c='';
+    for(const p of parts){ if(/^\[[^\]]+\]$/.test(p)){ if(c) segs.push([c,'']); c=p.slice(1,-1); } else if(p||c){ segs.push([c,p]); c=''; } }
+    if(c) segs.push([c,'']);
+    out+='<div class="ln wc">'+segs.map(([ch,t])=>`<span class="sg"><span class="c">${ch?esc(tr(ch,shift)):'&nbsp;'}</span><span>${t?esc(t):'&nbsp;'}</span></span>`).join('')+'</div>';
+  }
+  return `<div class="sheet">${out||'<p class="empty">Esta alabanza aún no tiene letra.</p>'}</div>`; }
+/* Pegar una canción con los acordes ARRIBA de la letra → los pone dentro de la letra [G]así */
+const CH_RE=/^\(?[A-G](#|b)?(m|maj|min|dim|aug|sus|add|M)?\d*(\/[A-G](#|b)?)?\)?$/;
+const isChordLine=l=>{ const t=l.trim().split(/\s+/).filter(Boolean); return t.length>0&&t.every(x=>CH_RE.test(x)||/^[|\-–x\d]+$/.test(x)); };
+function chordsOverLyrics(text){ const L=String(text).replace(/\r/g,'').split('\n'); const out=[];
+  for(let i=0;i<L.length;i++){ const a=L[i];
+    if(isChordLine(a)&&!/\[/.test(a)){ const b=L[i+1]; const pos=[]; a.replace(/\S+/g,(m,o)=>{ pos.push([o,m]); return m; });
+      if(b!=null&&b.trim()&&!isChordLine(b)&&!/^\s*#/.test(b)){ let s=b.padEnd(Math.max(b.length,(pos[pos.length-1]||[0])[0]),' ');
+        for(let k=pos.length-1;k>=0;k--){ const [o,m]=pos[k]; s=s.slice(0,o)+'['+m.replace(/[()]/g,'')+']'+s.slice(o); }
+        out.push(s.replace(/\s+$/,'')); i++; }
+      else out.push(pos.map(([,m])=>'['+m.replace(/[()]/g,'')+']').join(' ')); }
+    else out.push(a); }
+  return out.join('\n'); }
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fmt=d=>{ const x=new Date(String(d||'')+'T12:00:00'); return isNaN(x)?{m:'',d:'',w:String(d||'')}:{m:x.toLocaleDateString('es',{month:'short'}).replace('.',''),d:x.getDate(),w:x.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}; };
+const keyOpts=sel=>`<option value="">—</option>`+KEYS.map(k=>`<option ${k===sel?'selected':''}>${k}</option>`).join('');
+
+/* ---------- Editar alabanza ---------- */
+function songEditor(s){
+  const n=!s; s=s||{id:'w'+rid(),title:'',key:'',author:'',body:''};
+  $('#tabs').hidden=true; scrollTo(0,0);
+  $('#app').innerHTML=`<button class="back" id="bk">← Cancelar</button><h2>${n?'Nueva alabanza':'Editar alabanza'}</h2>
+    <div class="two"><label class="f">Título<input id="e-t" value="${esc(s.title)}" maxlength="120"></label><label class="f">Tono<select id="e-k">${keyOpts(s.key)}</select></label></div>
+    <label class="f">Autor (opcional)<input id="e-a" value="${esc(s.author||'')}" maxlength="80"></label>
+    <label class="f">Letra con acordes<textarea id="e-b" spellcheck="false" placeholder="# Estrofa 1&#10;[G]Señor mi Dios, al [C]contemplar los [G]cielos">${esc(s.body||'')}</textarea></label>
+    <div class="help">Escribe los acordes entre corchetes justo antes de la sílaba: <code>[G]Señor mi [C]Dios</code>. Para títulos de partes usa <code># Coro</code>.<br>¿Pegaste una canción con los acordes <b>arriba</b> de la letra? Toca <button class="btn" id="e-conv" style="height:30px;margin-top:6px">Acomodar acordes</button></div>
+    <div class="savebar"><button class="btn" id="e-prev">Vista previa</button><button class="btn gold" id="e-save">Guardar</button></div><div id="e-pv"></div>`;
+  $('#bk').onclick=()=>{ $('#tabs').hidden=false; render(); };
+  $('#e-conv').onclick=()=>{ const t=$('#e-b'); const c=chordsOverLyrics(t.value); if(c===t.value) toast('No encontré acordes arriba de la letra.'); else { t.value=c; toast('Listo: acordes acomodados.'); } };
+  $('#e-prev').onclick=()=>{ $('#e-pv').innerHTML='<h3>Vista previa</h3>'+sheet($('#e-b').value,0,true); $('#e-pv').scrollIntoView({behavior:'smooth'}); };
+  $('#e-save').onclick=async()=>{ const title=$('#e-t').value.trim(); if(!title) return toast('Escribe el título.');
+    let body=$('#e-b').value; if(!/\[[^\]]+\]/.test(body)&&body.split('\n').some(isChordLine)) body=chordsOverLyrics(body);
+    const item={...s,title,key:$('#e-k').value,author:$('#e-a').value.trim(),body,updated_at:Date.now()};
+    const b=$('#e-save'); b.disabled=true; b.textContent='Guardando…';
+    if(await save(d=>{ d.songs=(d.songs||[]).filter(x=>x.id!==item.id); d.songs.push(item); d.songs.sort((a,b)=>String(a.title).localeCompare(String(b.title),'es')); },'Alabanza guardada.')){ V.song=item.id; V.shift=0; $('#tabs').hidden=false; render(); }
+    else { b.disabled=false; b.textContent='Guardar'; } };
+}
+/* ---------- Editar programa ---------- */
+function progEditor(p){
+  const n=!p; const today=new Date(); const iso=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  p=JSON.parse(JSON.stringify(p||{id:'w'+rid(),title:'Culto',date:iso,service:'',notes:'',items:[]}));
+  $('#tabs').hidden=true; scrollTo(0,0);
+  const draw=()=>{ $('#pi').innerHTML=(p.items||[]).map((it,i)=>{ const s=D.songMap.get(it.songId); return `<div class="it"><b>${i+1}. ${esc(s?s.title:'(alabanza borrada)')}</b><select data-k="${i}">${keyOpts(it.key||(s&&s.key)||'')}</select><button data-up="${i}" aria-label="Subir">↑</button><button data-dn="${i}" aria-label="Bajar">↓</button><button data-rm="${i}" aria-label="Quitar">✕</button></div>`; }).join('')||'<p class="empty" style="padding:10px">Aún no agregaste alabanzas.</p>';
+    $('#pi').querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ p.items[+x.dataset.k].key=x.value; });
+    $('#pi').querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>{ const i=+x.dataset.up; if(i>0){ [p.items[i-1],p.items[i]]=[p.items[i],p.items[i-1]]; draw(); } });
+    $('#pi').querySelectorAll('[data-dn]').forEach(x=>x.onclick=()=>{ const i=+x.dataset.dn; if(i<p.items.length-1){ [p.items[i+1],p.items[i]]=[p.items[i],p.items[i+1]]; draw(); } });
+    $('#pi').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{ p.items.splice(+x.dataset.rm,1); draw(); }); };
+  $('#app').innerHTML=`<button class="back" id="bk">← Cancelar</button><h2>${n?'Nuevo programa':'Editar programa'}</h2>
+    <div class="two" style="grid-template-columns:1fr 1fr"><label class="f">Fecha<input id="p-d" type="date" value="${esc(p.date)}"></label><label class="f">Nombre<input id="p-t" value="${esc(p.title)}" maxlength="80"></label></div>
+    <label class="f">Servicio (opcional)<input id="p-s" value="${esc(p.service||'')}" placeholder="Ej. Culto de la noche" maxlength="80"></label>
+    <label class="f">Notas (opcional)<textarea id="p-n" style="min-height:70px;font-family:inherit">${esc(p.notes||'')}</textarea></label>
+    <b>Alabanzas</b><div id="pi" style="margin-top:8px"></div>
+    <input class="search" id="p-q" placeholder="+ Agregar alabanza: escribe para buscar" style="margin-top:6px"><div class="list" id="p-r" style="margin-top:8px"></div>
+    <div class="savebar"><button class="btn gold" id="p-save">Guardar programa</button></div>`;
+  draw();
+  $('#p-q').oninput=e=>{ const t=norm(e.target.value).trim(); $('#p-r').innerHTML=t?D.songs.filter(s=>norm(s.title).includes(t)).slice(0,8).map(s=>`<button class="row" data-add="${esc(s.id)}"><b>${esc(s.title)}</b><span class="k">${esc(s.key||'')}</span></button>`).join('')||'<p class="empty" style="padding:8px">No hay alabanzas con ese nombre.</p>':'';
+    $('#p-r').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const s=D.songMap.get(b.dataset.add); p.items.push({songId:s.id,key:s.key||''}); $('#p-q').value=''; $('#p-r').innerHTML=''; draw(); }); };
+  $('#bk').onclick=()=>{ $('#tabs').hidden=false; render(); };
+  $('#p-save').onclick=async()=>{ p.date=$('#p-d').value; p.title=$('#p-t').value.trim()||'Culto'; p.service=$('#p-s').value.trim(); p.notes=$('#p-n').value; p.updated_at=Date.now();
+    const b=$('#p-save'); b.disabled=true; b.textContent='Guardando…';
+    if(await save(d=>{ d.programs=(d.programs||[]).filter(x=>x.id!==p.id); d.programs.unshift(p); d.programs.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))); },'Programa guardado.')){ V.prog=p.id; $('#tabs').hidden=false; render(); }
+    else { b.disabled=false; b.textContent='Guardar programa'; } };
+}
+async function remove(kind,id,name){ if(!confirm(`¿Borrar «${name}»?`)) return;
+  if(await save(d=>{ const k=kind==='song'?'songs':'programs'; d[k]=(d[k]||[]).filter(x=>x.id!==id); d.deleted=(d.deleted||[]); d.deleted.push({col:kind==='song'?'songs':'programs',id,at:Date.now()}); },'Borrado.')){ V.song=null; V.prog=null; render(); } }
+
+/* ---------- Pantallas ---------- */
+function render(){ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===V.tab))); const A=$('#app'); scrollTo(0,0);
+  if(V.song){ const s=D.songMap.get(V.song); if(!s){ V.song=null; return render(); } const body=(V.ver==='pro'&&s.bodyPro)?s.bodyPro:s.body; const key=s.key?tr(s.key,V.shift):'';
+    A.innerHTML=`<button class="back" id="bk">← Volver</button><h2>${esc(s.title)}</h2>${s.author?`<small style="color:var(--mu)">${esc(s.author)}</small>`:''}
+    <div class="bar"><div class="seg"><button data-ch="1" aria-pressed="${V.chords}">Con acordes</button><button data-ch="0" aria-pressed="${!V.chords}">Solo letra</button></div>
+    ${V.chords?`<div class="seg"><button data-sh="-1">−</button><button disabled style="color:var(--gd);font-weight:700">${key?esc(key):'Tono'}${V.shift?` (${V.shift>0?'+':''}${V.shift})`:''}</button><button data-sh="1">+</button></div>`:''}
+    ${s.bodyPro&&s.bodyPro.trim()&&V.chords?`<div class="seg"><button data-ver="" aria-pressed="${V.ver!=='pro'}">Básicos</button><button data-ver="pro" aria-pressed="${V.ver==='pro'}">Original</button></div>`:''}
+    <button class="btn" id="s-ed">✏️ Editar</button><button class="btn del" id="s-del">Borrar</button></div>${sheet(body,V.shift,V.chords)}`;
+    $('#bk').onclick=()=>{ V.song=null; V.shift=0; render(); }; $('#s-ed').onclick=()=>songEditor(s); $('#s-del').onclick=()=>remove('song',s.id,s.title);
+    A.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ V.chords=b.dataset.ch==='1'; render(); });
+    A.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{ V.shift=((V.shift+ +b.dataset.sh)+18)%12-6; render(); });
+    A.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{ V.ver=b.dataset.ver; render(); });
+    return; }
+  if(V.tab==='progs'){
+    if(V.prog){ const p=D.programs.find(x=>x.id===V.prog); if(!p){ V.prog=null; return render(); } const f=fmt(p.date);
+      A.innerHTML=`<button class="back" id="bk">← Programas</button><h2>${esc(p.title||'Programa')}</h2><small style="color:var(--mu)">${esc(f.w)}${p.service?' · '+esc(p.service):''}</small>
+      <div class="bar"><button class="btn" id="p-ed">✏️ Editar</button><button class="btn del" id="p-del">Borrar</button></div>
+      ${p.notes?`<p style="white-space:pre-wrap;color:var(--mu)">${esc(p.notes)}</p>`:''}
+      <div class="list">${(p.items||[]).map((it,i)=>{ const s=D.songMap.get(it.songId); return s?`<button class="row" data-song="${esc(s.id)}" data-key="${esc(it.key||'')}"><b style="color:var(--mu);width:22px">${i+1}</b><b>${esc(s.title)}</b><span class="k">${esc(it.key||s.key||'')}</span></button>`:''; }).join('')||'<p class="empty">Este programa no tiene alabanzas.</p>'}</div>`;
+      $('#bk').onclick=()=>{ V.prog=null; render(); }; $('#p-ed').onclick=()=>progEditor(p); $('#p-del').onclick=()=>remove('prog',p.id,p.title||'Programa');
+      A.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>{ const s=D.songMap.get(b.dataset.song); V.song=b.dataset.song; V.shift=0;
+        const a=s&&NI[String(s.key||'').replace(/m.*$/,'')], k=NI[String(b.dataset.key||'').replace(/m.*$/,'')]; if(a!=null&&k!=null) V.shift=((k-a)+18)%12-6; render(); });
+      return; }
+    const P=D.programs;
+    A.innerHTML=`<div class="tool"><button class="add" id="p-new" style="flex:1">+ Nuevo programa</button></div>`+(P.length?`<div class="list">${P.map(p=>{ const f=fmt(p.date); return `<button class="row" data-prog="${esc(p.id)}"><span class="cal"><small>${esc(f.m)}</small><b>${esc(f.d)}</b></span><span><b>${esc(p.title||'Programa')}</b><small>${(p.items||[]).length} alabanzas${p.service?' · '+esc(p.service):''}</small></span></button>`; }).join('')}</div>`:'<p class="empty">Todavía no hay programas. Toca «+ Nuevo programa».</p>');
+    $('#p-new').onclick=()=>{ if(!D.songs.length) return toast('Primero agrega algunas alabanzas.'); progEditor(null); };
+    A.querySelectorAll('[data-prog]').forEach(b=>b.onclick=()=>{ V.prog=b.dataset.prog; render(); });
+    return; }
+  const S=D.songs;
+  A.innerHTML=`<div class="tool"><input class="search" id="q" type="search" placeholder="Buscar por nombre o letra" value="${esc(V.q)}"><button class="add" id="s-new">+ Nueva</button></div><div class="list" id="L"></div>
+    <p class="note">${S.length} alabanzas · se guardan en el Google Drive de tu iglesia${D.by==='pc'?' · actualizado desde la computadora':''}.</p>`;
+  const draw=()=>{ const t=norm(V.q).trim().split(/\s+/).filter(Boolean);
+    const L=S.filter(s=>!t.length||t.every(w=>norm(s.title).includes(w))||(t.length&&norm(s.body).replace(/\[[^\]]*\]/g,'').includes(t.join(' ')))).slice(0,300);
+    $('#L').innerHTML=L.map(s=>`<button class="row" data-song="${esc(s.id)}"><span><b>${esc(s.title)}</b>${s.author?`<small>${esc(s.author)}</small>`:''}</span><span class="k">${esc(s.key||'')}</span></button>`).join('')||`<p class="empty">${S.length?'No se encontró ninguna alabanza.':'Tu iglesia aún no tiene alabanzas. Toca «+ Nueva» para agregar la primera.'}</p>`;
+    $('#L').querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>{ V.song=b.dataset.song; V.shift=0; render(); }); };
+  $('#q').oninput=e=>{ V.q=e.target.value; draw(); }; $('#s-new').onclick=()=>songEditor(null); draw();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ V.tab=b.dataset.tab; V.song=null; V.prog=null; render(); });
+$('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); }catch{} TOK=''; D=null; home(); };
+if(TOK) load(); else home();

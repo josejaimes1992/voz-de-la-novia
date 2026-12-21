@@ -1,4 +1,10 @@
 [
+  { "v": "1.6.1", "fecha": "2026-12-21", "items": [
+    "Crea tu iglesia también desde el teléfono en vozdelanovia.com/mi-iglesia: agrega y edita alabanzas (con acordes) y programas.",
+    "Lo que cambies en el teléfono aparece en el programa de la computadora, y al revés, a través del Google Drive de tu iglesia.",
+    "«Ya tengo mi iglesia en Google» ahora también trae las iglesias creadas desde el teléfono.",
+    "App de Android: nuevas opciones «Crear mi iglesia con Google», «Ya tengo mi iglesia en Google» y «Soy del Tabernáculo Shalom Adonai»."
+  ] },
   { "v": "1.6.0", "fecha": "2026-12-21", "items": [
     "Nueva bienvenida al ingresar, con el fondo de Voz de la Novia: Registrarse o Iniciar sesión.",
     "Iniciar sesión con correo o usuario, botón para ver la contraseña, «Recordar datos» y el botón clásico de Google."

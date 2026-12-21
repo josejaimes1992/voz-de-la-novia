@@ -51,7 +51,7 @@ export async function desktopInit(ctx: Ctx) {
   gInit(C.dataDir, SOURCE, Number(Bun.env.PORT || 4747)); gConfig().catch(() => {});
   gHooks({ church: churchName, lastChange: () => lastChange(C.db),
     makeCopia: async (out) => makeBackup(C.db, DIRS(), ST, out, { church: await churchName(), mode: ST?.mode ?? "local", version: VERSION, kind: "Google Drive" }, true),
-    makeDatos: driveDatos, walk,
+    makeDatos: driveDatos, mergeDatos, walk,
     dirs: () => { const lib = new Set<string>([...(ST?.srcLibros || [])]); const L: any[] = [{ label: "fondos", dir: C.fondosDir }];
       if (ST?.mode !== "cloud") L.push({ label: "medios", dir: `${C.dataDir}/medios` }, { label: "audio", dir: `${C.dataDir}/audio` }, { label: "libros", dir: `${C.dataDir}/libros`, skip: (rel: string) => lib.has(rel.split("/")[0]) });
       return L; } });
@@ -107,11 +107,37 @@ async function driveDatos() {
   const rows = await C.db`SELECT col, id, data, updated_at FROM docs WHERE col IN ('songs', 'programs')`;
   const songs: any[] = [], programs: any[] = [];
   for (const r of rows) { const d = parseJ(r.data) || {}; if (d.deleted) continue;
-    if (r.col === "songs") songs.push({ id: r.id, title: d.title || "", key: d.key || "", body: d.body || "", bodyPro: d.bodyPro || "", author: d.author || "", tags: d.tags || [] });
+    if (r.col === "songs") songs.push({ id: r.id, title: d.title || "", key: d.key || "", body: d.body || "", bodyPro: d.bodyPro || "", author: d.author || "", tags: d.tags || [], updated_at: Number(r.updated_at) });
     else programs.push({ id: r.id, ...d, updated_at: Number(r.updated_at) }); }
   programs.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || b.updated_at - a.updated_at);
   songs.sort((a, b) => a.title.localeCompare(b.title, "es"));
-  return { app: "vdn-datos", v: 1, church: await churchName(), at: Date.now(), songs, programs: programs.slice(0, 80) };
+  const deleted: any[] = [];
+  for (const r of await C.db`SELECT id, data FROM docs WHERE col = 'trash'`) { const t = parseJ(r.data) || {}; if (t.col === "songs" || t.col === "programs") deleted.push({ col: t.col, id: t.id, at: Number(t.deletedAt) || 0 }); }
+  return { app: "vdn-datos", v: 1, church: await churchName(), at: Date.now(), rev: Math.random().toString(36).slice(2) + Date.now().toString(36), by: "pc", songs, programs: programs.slice(0, 150), deleted: deleted.slice(-500) };
+}
+/* Junta lo que se cambió desde el teléfono (vozdelanovia.com/mi-iglesia) con lo de esta PC. Gana lo más reciente de cada alabanza o programa. */
+async function mergeDatos(j: any) {
+  let n = 0; const now = Date.now();
+  for (const [col, list] of [["songs", j?.songs || []], ["programs", j?.programs || []]] as [string, any[]][]) for (const it of list) {
+    if (!it || typeof it.id !== "string" || !it.id || it.id.length > 80) continue;
+    const ru = Number(it.updated_at) || 0; const loc = (await C.db`SELECT data, updated_at FROM docs WHERE col = ${col} AND id = ${it.id}`)[0];
+    if (loc ? ru <= Number(loc.updated_at) : !ru) continue;
+    if (!loc) { const tr = (await C.db`SELECT data FROM docs WHERE col = 'trash' AND id = ${col + ":" + it.id}`)[0]; if (tr && Number(parseJ(tr.data)?.deletedAt) >= ru) continue; }
+    const base = loc ? (parseJ(loc.data) || {}) : {}; const { updated_at, id, ...rest } = it;
+    const data = col === "songs" ? { ...base, title: String(rest.title || "").slice(0, 200), key: String(rest.key || ""), body: String(rest.body || ""), ...(rest.bodyPro != null ? { bodyPro: String(rest.bodyPro) } : {}), author: String(rest.author || ""), tags: Array.isArray(rest.tags) ? rest.tags : (base.tags || []) } : { ...base, ...rest };
+    await C.db`INSERT INTO docs (col, id, data, updated_at) VALUES (${col}, ${it.id}, ${JSON.stringify(data)}::jsonb, ${now})
+               ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`; n++;
+  }
+  for (const t of j?.deleted || []) {
+    if (!t || !["songs", "programs"].includes(t.col) || typeof t.id !== "string") continue;
+    const loc = (await C.db`SELECT data, updated_at FROM docs WHERE col = ${t.col} AND id = ${t.id}`)[0]; if (!loc || Number(loc.updated_at) > Number(t.at)) continue;
+    const item = parseJ(loc.data) || {};
+    await C.db`INSERT INTO docs (col, id, data, updated_at) VALUES ('trash', ${t.col + ":" + t.id}, ${JSON.stringify({ col: t.col, id: t.id, item, title: item.title ?? "", deletedBy: "Teléfono", deletedAt: Number(t.at) || now })}::jsonb, ${now})
+               ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
+    await C.db`DELETE FROM docs WHERE col = ${t.col} AND id = ${t.id}`; n++;
+  }
+  if (typeof j?.church === "string" && j.church.trim() && j.by === "web" && !(await churchName())) { const cfg = { name: j.church.trim().slice(0, 80), logo: "/vdn-emblem.jpg?v=1" }; await putDoc("config", "church", cfg); C.setCfg(cfg); }
+  return n;
 }
 const gDir = (label: string) => label === "marca" ? C.brandDir : label === "fondos" ? C.fondosDir : ["medios", "audio", "libros"].includes(label) ? `${C.dataDir}/${label}` : null;
 /* Después de entrar con Google: crear la iglesia, traerla de Drive o solo conectar */
@@ -132,7 +158,17 @@ async function gFinish(P: any) {
     const ch = await findChurches(); if (!ch.length) throw new Error(`En la cuenta ${email} no hay ninguna iglesia de Voz de la Novia. Revisa que sea la cuenta correcta o elige "Crear mi iglesia con Google".`);
     const f = ch.find((c: any) => c.id === x.folder) || ch[0];
     P.msg = "Bajando tu iglesia…";
-    await gRestore(f.id, f.name, (buf) => restoreBackup(C.db, DIRS(), buf), gDir);
+    const rr: any = await gRestore(f.id, f.name, (buf) => restoreBackup(C.db, DIRS(), buf), gDir);
+    if (rr && rr.datosOnly) {
+      /* Iglesia creada desde el teléfono: se crea aquí con sus alabanzas y programas; el administrador es esta cuenta de Google */
+      const j = rr.datosOnly; let username = (email.split("@")[0] || "admin").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 30); if (username.length < 2) username = "admin";
+      const pw = Math.random().toString(36).slice(2, 10);
+      const [nu] = await C.db`INSERT INTO users (username, name, full_name, role, pass_hash, created_at, updated_at, email) VALUES (${username}, ${username.toUpperCase().slice(0, 20)}, ${""}, ${"admin"}, ${await Bun.password.hash(pw)}, ${Date.now()}, ${Date.now()}, ${email || null}) RETURNING *`;
+      ST = { mode: "local", cloud: SOURCE, srcIds: [] }; await saveState();
+      const cfg = { name: String(j.church || "").trim().slice(0, 80) || String(f.name || "").replace(/^Voz de la Novia – /, "") || "Mi iglesia", logo: "/vdn-emblem.jpg?v=1" }; await putDoc("config", "church", cfg); C.setCfg(cfg);
+      await mergeDatos({ ...j, by: "web" }); startLoop(); gMark(await lastChange(C.db));
+      P.result = { token: await newSession(nu.id), user: C.publicUser(nu), church: cfg.name, others: ch.length - 1, username, password: pw }; P.status = "done"; gSync(true); return;
+    }
     await afterRestore(); gMark(await lastChange(C.db));
     const [adm] = await C.db`SELECT * FROM users WHERE role = 'admin' ORDER BY id LIMIT 1`; const u = adm || (await C.db`SELECT * FROM users ORDER BY id LIMIT 1`)[0];
     P.result = { token: await newSession(u.id), user: C.publicUser(u), church: String(f.name || "").replace(/^Voz de la Novia – /, ""), others: ch.length - 1 }; P.status = "done"; return;
