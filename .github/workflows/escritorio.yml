@@ -182,7 +182,7 @@ jobs:
         run: echo "v=$(tr -d '\r\n ' < desktop/VERSION)" >> "$GITHUB_OUTPUT"
       - name: Notas de la versión
         run: |
-          bun -e "const v=(await Bun.file('desktop/VERSION').text()).trim();const N=JSON.parse(await Bun.file('public/novedades.json').text());const e=N.find(x=>x.v===v)||{items:[]};let t='## Novedades\n'+e.items.map(i=>'- '+i).join('\n')+'\n\n---\n';t+='Voz de la Novia para Windows, Mac y Android. Página de descarga: https://web-production-2c736.up.railway.app/descargar\nWindows: VozDeLaNovia-Setup.exe (o VozDeLaNovia.exe portátil). Mac: VozDeLaNovia-Mac-AppleSilicon.dmg o VozDeLaNovia-Mac-Intel.dmg. Android: VozDeLaNovia-Android.apk.\n';await Bun.write('notas.md',t)"
+          bun -e "const v=(await Bun.file('desktop/VERSION').text()).trim();const N=JSON.parse(await Bun.file('public/novedades.json').text());const e=N.find(x=>x.v===v)||{items:[]};let t='## Novedades\n'+e.items.map(i=>'- '+i).join('\n')+'\n\n---\n';t+='Voz de la Novia para Windows, Mac y Android. Página de descarga: https://vozdelanovia.com/bienvenida#descargas\nWindows: VozDeLaNovia-Setup.exe (o VozDeLaNovia.exe portátil). Mac: VozDeLaNovia-Mac-AppleSilicon.dmg o VozDeLaNovia-Mac-Intel.dmg. Android: VozDeLaNovia-Android.apk.\n';await Bun.write('notas.md',t)"
           cat notas.md
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2

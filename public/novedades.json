@@ -1,4 +1,8 @@
 [
+  { "v": "1.5.6", "fecha": "2026-12-21", "items": [
+    "Voz de la Novia ahora tiene su propia dirección: vozdelanovia.com. Ahí están la bienvenida, la versión web y todas las descargas.",
+    "Página de descargas con instrucciones paso a paso y botón de soporte por WhatsApp."
+  ] },
   { "v": "1.5.5", "fecha": "2026-11-15", "items": [
     "El resaltado vuelve a ser como antes: letras amarillas, sin cuadro detrás."
   ] },

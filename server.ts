@@ -474,6 +474,8 @@ const SERVER = Bun.serve({
   port: Number(Bun.env.PORT ?? 3000),
   async fetch(req, server) {
     const url = new URL(req.url);
+    /* www.vozdelanovia.com → vozdelanovia.com (una sola dirección; la sesión guardada no se separa) */
+    if ((req.headers.get("host") || "").toLowerCase().startsWith("www.vozdelanovia.com")) return Response.redirect("https://vozdelanovia.com" + url.pathname + url.search, 301);
     const p = url.pathname;
     try {
       if (DK) { const dr = await DK.desktopRoute(req, p); if (dr) return dr; }

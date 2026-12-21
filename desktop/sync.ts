@@ -26,7 +26,7 @@ async function checkUpdate() {
     const body = String(d.body || ""); const i = body.indexOf("## Novedades"); latestNotes = [];
     if (i >= 0) for (const l of body.slice(i).split(/\r?\n/).slice(1)) { if (/^\s*(---|##)/.test(l)) break; const m = l.match(/^\s*[-*]\s+(.+)$/); if (m) latestNotes.push(m[1].trim()); } } catch { latestAt = 0; }
 }
-const SOURCE = (Bun.env.VDN_SOURCE || "https://web-production-2c736.up.railway.app").replace(/\/+$/, "");
+const SOURCE = (Bun.env.VDN_SOURCE || "https://vozdelanovia.com").replace(/\/+$/, "");
 
 let C: Ctx; let ST: State | null = null;
 let syncing = false, online: boolean | null = null, lastError = "", lastTry = 0, sermonsProgress = "";
