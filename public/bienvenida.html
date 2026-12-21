@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04141b">
+<title>Bienvenidos a Voz de la Novia</title>
+<meta name="description" content="Voz de la Novia: letras y acordes de alabanzas, Biblia y Mensaje de la Hora en pantalla y en OBS. Versión web, Windows, Mac, Android y iPhone.">
+<meta property="og:title" content="Voz de la Novia">
+<meta property="og:description" content="Una fe. Un Mensaje. Una voz.">
+<meta property="og:image" content="/icon-512.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04141b;--bg2:#061c25;--card:rgba(6,28,37,.78);--line:rgba(47,224,224,.28);--cy:#2fe0e0;--cy2:#10b6c2;--gd:#f0c75e;--tx:#eef6f7;--mu:#a9c2c6;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:10px}
+
+/* ---------- Portada ---------- */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(14px,3vh,34px) 20px 0;overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:#04141b url(/bienvenida-fondo.jpg?v=1) center bottom/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 50% 58% at 50% 40%,rgba(3,14,20,.5),transparent 78%)}
+.emb{width:clamp(76px,7vw,112px);height:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
+.hi{margin:clamp(4px,1vh,10px) 0 0;font:italic 700 clamp(22px,2.2vw,34px)/1.1 "Cormorant Garamond",Georgia,serif;color:#f4f7f8}
+h1{margin:2px 0 0;font:700 clamp(36px,5.4vw,84px)/1.02 Cinzel,"Trajan Pro",Georgia,serif;letter-spacing:.01em;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.55)}
+h1 em{font-style:normal;background:linear-gradient(180deg,#fff2bf 0%,#f0c75e 45%,#b8862a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2.4vw,40px);margin:clamp(4px,.8vh,10px) 0 0;font:italic 700 clamp(19px,1.9vw,30px)/1.1 "Cormorant Garamond",Georgia,serif;color:#f1f5f6}
+.tag::before,.tag::after{content:"";width:clamp(34px,6vw,96px);height:2px;border-radius:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.intro{max-width:66ch;margin:clamp(12px,2.2vh,24px) auto 0;font-size:clamp(15px,1.28vw,20px);line-height:1.45;color:#eaf2f3;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.intro p{margin:0 0 .75em}
+.bless{margin:clamp(2px,.6vh,8px) 0 0;font:italic 700 clamp(21px,2vw,32px)/1.2 "Cormorant Garamond",Georgia,serif;color:#fff}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:clamp(14px,2.6vh,28px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;border-radius:14px;border:1px solid var(--line);background:rgba(3,16,22,.62);color:#fff;font:600 17px Figtree,sans-serif;text-decoration:none;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:box-shadow .15s,border-color .15s,transform .15s}
+.btn:hover{border-color:var(--cy);box-shadow:0 0 18px rgba(47,224,224,.3)}
+.btn.pri{height:64px;padding:0 40px;font:700 clamp(21px,1.8vw,26px) "Cormorant Garamond",Georgia,serif;font-style:normal;letter-spacing:.01em;background:linear-gradient(180deg,#40f1ee,#0fb3bf);color:#04232b;border-color:rgba(170,255,255,.65);box-shadow:0 0 26px rgba(47,224,224,.55),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn.pri:hover{transform:translateY(-2px);box-shadow:0 0 34px rgba(47,224,224,.75),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn.pri b{font:700 1.05em Figtree,sans-serif;font-family:inherit}
+.hspace{flex:1;min-height:clamp(150px,24vh,300px)}
+.powered{display:flex;align-items:baseline;justify-content:center;gap:10px;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));font:600 12px Figtree,sans-serif;letter-spacing:.2em;color:var(--gd);text-shadow:0 1px 6px #000}
+.powered i{font:italic 700 clamp(17px,1.5vw,22px) "Cormorant Garamond",Georgia,serif;letter-spacing:0;color:#fff}
+
+/* ---------- Descargas ---------- */
+.dl{position:relative;padding:clamp(48px,8vh,88px) 20px clamp(40px,6vh,72px);background:linear-gradient(180deg,#05161d 0%,#04141b 100%);border-top:1px solid rgba(240,199,94,.22)}
+.wrap{max-width:1120px;margin:0 auto}
+.kicker{display:block;text-align:center;font:600 12px Figtree,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--gd)}
+h2{margin:10px 0 0;text-align:center;font:700 clamp(28px,3.2vw,46px)/1.12 Cinzel,Georgia,serif;color:#fff}
+.lead{max-width:60ch;margin:12px auto 0;text-align:center;color:var(--mu);font-size:clamp(15px,1.2vw,18px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px;margin-top:clamp(28px,4vh,44px);align-items:start}
+.card{position:relative;display:flex;flex-direction:column;gap:12px;padding:22px 20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card.rec{border-color:var(--cy);box-shadow:0 0 0 1px rgba(47,224,224,.35),0 0 30px rgba(47,224,224,.18)}
+.badge{white-space:nowrap;position:absolute;top:-11px;left:20px;padding:3px 10px;border-radius:999px;background:var(--cy);color:#04232b;font:700 11px Figtree,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ico{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:rgba(47,224,224,.1);border:1px solid rgba(47,224,224,.3);color:var(--cy)}
+.ico svg.i{width:28px;height:28px}
+.card h3{margin:2px 0 0;font:700 21px/1.2 Figtree,sans-serif;color:#fff}
+.meta{margin:-6px 0 0;font-size:13px;color:var(--gd)}
+.card>p{margin:0;color:var(--mu);font-size:15px;line-height:1.5}
+.card .btn{white-space:nowrap;height:48px;padding:0 16px;font-size:15.5px;width:100%;margin-top:2px}
+.card .btn.go{background:linear-gradient(180deg,#36ecec,#10b6c2);color:#04232b;border-color:transparent;box-shadow:0 0 16px rgba(47,224,224,.35)}
+.alt{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--mu)}
+.alt a{color:var(--cy);text-underline-offset:3px}
+details{border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 14.5px Figtree,sans-serif;color:#fff}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--cy);border-bottom:2px solid var(--cy);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+details[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.started{display:none;margin:10px 0 0;padding:9px 12px;border-radius:10px;background:rgba(47,224,224,.12);border:1px solid rgba(47,224,224,.35);font-size:13.5px;color:#cfffff}
+.card.on .started{display:block}
+ol{margin:10px 0 2px;padding:0;list-style:none;counter-reset:s}
+ol li{position:relative;padding:0 0 10px 34px;font-size:14.5px;line-height:1.45;color:#dce9eb;counter-increment:s}
+ol li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(240,199,94,.16);border:1px solid rgba(240,199,94,.5);color:var(--gd);font:700 12.5px Figtree,sans-serif}
+ol b{color:#fff}
+kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;white-space:nowrap}
+.note{margin:4px 0 0;font-size:13px;color:var(--mu)}
+.foot{padding:26px 20px calc(26px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.07);text-align:center;font-size:13.5px;color:var(--mu)}
+.foot a{color:var(--cy)}
+.foot .sep{margin:0 8px;opacity:.5}
+@media (max-width:640px){
+  .hero{padding-top:18px}
+  .cta{flex-direction:column;align-items:stretch;width:min(380px,100%)}
+  .btn.pri{height:58px;padding:0 20px}
+  .hspace{min-height:120px}
+  .powered{flex-direction:column;align-items:center;gap:2px}
+  .tag{gap:10px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></symbol>
+  <symbol id="i-pc" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.4"/><path d="M10.5 18.5h3"/></symbol>
+  <symbol id="i-mac" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="11" rx="1.6"/><path d="M2 19.5h20l-1.6-2.2H3.6z"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><rect x="4.5" y="2.5" width="15" height="19" rx="2.2"/><circle cx="12" cy="18.2" r=".6" fill="currentColor"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M6.5 11H5.5v9.5h13V11h-1"/></symbol>
+</svg>
+
+<header class="hero">
+  <img class="emb" src="/bienvenida-emblema.png?v=1" alt="Emblema de Voz de la Novia" width="112" height="98">
+  <p class="hi">¡Bienvenidos a</p>
+  <h1>VOZ DE LA <em>NOVIA!</em></h1>
+  <p class="tag">Una fe. Un Mensaje. Una voz.</p>
+  <div class="intro">
+    <p>Voz de la Novia nace de la necesidad de contar con un gestor de alabanzas que facilite la labor de devocionalistas, músicos y de todo adorador, permitiéndoles tener siempre a su alcance las letras y los acordes de las alabanzas.</p>
+    <p>Con el tiempo, este proyecto se ha convertido también en una herramienta de apoyo para la predicación, facilitando la proyección de las Sagradas Escrituras y del Mensaje de la Hora, con la posibilidad de integrarse con OBS Studio y otros programas de transmisión.</p>
+    <p>Nuestro mayor anhelo es que esta herramienta sea de bendición para cada hermano y congregación, contribuyendo al servicio del Señor y a la edificación de Su Novia.</p>
+  </div>
+  <p class="bless">¡Que Dios les bendiga!</p>
+  <div class="cta">
+    <a class="btn pri" href="/?app=1">Ir a la aplicación</a>
+    <a class="btn" href="#descargas"><svg class="i"><use href="#i-dl"/></svg>Descargar para mi equipo</a>
+  </div>
+  <div class="hspace"></div>
+  <p class="powered">POWERED BY: <i>Tabernáculo Shalom Adonai</i></p>
+</header>
+
+<main class="dl" id="descargas">
+  <div class="wrap">
+    <span class="kicker">Descargas</span>
+    <h2>Elige cómo usar Voz de la Novia</h2>
+    <p class="lead">Úsala al instante desde el navegador o instálala en tu computadora o teléfono. Todas las descargas son gratuitas y siempre traen la última versión<span id="ver"></span>.</p>
+
+    <div class="grid">
+      <!-- Versión web -->
+      <article class="card" data-os="web">
+        <span class="ico"><svg class="i"><use href="#i-web"/></svg></span>
+        <h3>Versión web</h3>
+        <p class="meta">Cualquier navegador · sin instalar</p>
+        <p>Abre las alabanzas, la Biblia y el Mensaje desde cualquier computadora, tableta o teléfono con internet.</p>
+        <a class="btn go" href="/?app=1"><svg class="i"><use href="#i-go"/></svg>Abrir versión web</a>
+        <details>
+          <summary>Cómo empezar</summary>
+          <ol>
+            <li>Pulsa <b>Abrir versión web</b>.</li>
+            <li>Busca una alabanza, abre la Biblia o el Mensaje. No necesitas cuenta para leer.</li>
+            <li>Si eres del equipo de alabanza, toca <b>Ingresar</b> con tu usuario para armar programas y proyectar.</li>
+          </ol>
+        </details>
+      </article>
+
+      <!-- Windows -->
+      <article class="card" data-os="windows">
+        <span class="ico"><svg class="i"><use href="#i-pc"/></svg></span>
+        <h3>Windows</h3>
+        <p class="meta">Windows 10 y 11 · 64 bits · <span data-size="VozDeLaNovia-Setup.exe">≈ 36 MB</span></p>
+        <p>Programa completo con instalador: proyector en pantalla secundaria, OBS y funciona sin internet.</p>
+        <a class="btn go" href="/dl/windows" data-dl><svg class="i"><use href="#i-dl"/></svg>Descargar instalador</a>
+        <div class="alt"><a href="/dl/windows-portatil" data-dl>Versión portátil (sin instalar)</a></div>
+        <p class="started">Tu descarga comenzó: <b>VozDeLaNovia-Setup.exe</b>. Sigue estos pasos:</p>
+        <details>
+          <summary>Pasos de instalación</summary>
+          <ol>
+            <li>Abre el archivo <b>VozDeLaNovia-Setup.exe</b> desde tus descargas.</li>
+            <li>Si aparece <b>«Windows protegió su PC»</b>, pulsa <kbd>Más información</kbd> y luego <kbd>Ejecutar de todas formas</kbd>.</li>
+            <li>Sigue el asistente de instalación: <kbd>Siguiente</kbd> → <kbd>Instalar</kbd> → <kbd>Finalizar</kbd>.</li>
+            <li>Abre <b>Voz de la Novia</b> desde el menú Inicio. La primera vez te pedirá el nombre de tu iglesia y un usuario.</li>
+          </ol>
+          <p class="note">Para desinstalar: Configuración → Aplicaciones → Voz de la Novia → Desinstalar.</p>
+        </details>
+      </article>
+
+      <!-- Android -->
+      <article class="card" data-os="android">
+        <span class="ico"><svg class="i"><use href="#i-phone"/></svg></span>
+        <h3>Android</h3>
+        <p class="meta">Android 6 o superior · <span data-size="VozDeLaNovia-Android.apk">≈ 5 MB</span></p>
+        <p>Controla la proyección desde tu teléfono, conectado a la computadora de tu iglesia.</p>
+        <a class="btn go" href="/dl/android" data-dl><svg class="i"><use href="#i-dl"/></svg>Descargar para Android</a>
+        <p class="started">Tu descarga comenzó: <b>VozDeLaNovia-Android.apk</b>. Sigue estos pasos:</p>
+        <details>
+          <summary>Pasos de instalación</summary>
+          <ol>
+            <li>Al terminar la descarga, toca el archivo <b>VozDeLaNovia-Android.apk</b> en la notificación o en <b>Descargas</b>.</li>
+            <li>Si te lo pide, permite <b>«Instalar apps desconocidas»</b> para tu navegador y vuelve atrás.</li>
+            <li>Toca <kbd>Instalar</kbd> y luego <kbd>Abrir</kbd>.</li>
+            <li>Conéctate a tu iglesia: escanea el <b>código QR</b> que muestra el programa en la computadora (menú → Conectar teléfonos) o usa <b>Buscar en el Wi-Fi</b>.</li>
+          </ol>
+        </details>
+      </article>
+
+      <!-- Mac -->
+      <article class="card" data-os="mac">
+        <span class="ico"><svg class="i"><use href="#i-mac"/></svg></span>
+        <h3>Mac</h3>
+        <p class="meta">macOS · <span data-size="VozDeLaNovia-Mac-AppleSilicon.dmg">≈ 36 MB</span></p>
+        <p>El mismo programa de Windows para computadoras Apple, con proyector y OBS.</p>
+        <a class="btn go" href="/dl/mac" data-dl><svg class="i"><use href="#i-dl"/></svg>Descargar para Mac</a>
+        <div class="alt"><span>Para Mac con chip Apple (M1–M4).</span><a href="/dl/mac-intel" data-dl>¿Mac con Intel? Descárgalo aquí</a></div>
+        <p class="started">Tu descarga comenzó. Sigue estos pasos:</p>
+        <details>
+          <summary>Pasos de instalación</summary>
+          <ol>
+            <li>Abre el archivo <b>.dmg</b> descargado.</li>
+            <li>Arrastra <b>Voz de la Novia</b> a la carpeta <b>Aplicaciones</b>.</li>
+            <li>La primera vez, haz clic derecho sobre la app → <kbd>Abrir</kbd> → <kbd>Abrir</kbd>. Si no te deja, ve a Ajustes del Sistema → Privacidad y seguridad → <kbd>Abrir de todas formas</kbd>.</li>
+          </ol>
+          <p class="note">¿No sabes qué Mac tienes? Menú Apple → Acerca de esta Mac: «Chip Apple» = M1–M4; «Procesador Intel» = Intel.</p>
+        </details>
+      </article>
+
+      <!-- iPhone / iPad -->
+      <article class="card" data-os="ios">
+        <span class="ico"><svg class="i"><use href="#i-tab"/></svg></span>
+        <h3>iPhone y iPad</h3>
+        <p class="meta">Safari · se agrega a tu pantalla de inicio</p>
+        <p>Apple no permite instalar apps fuera de la App Store, así que se instala como app web desde Safari.</p>
+        <a class="btn go" href="/?app=1" data-ios><svg class="i"><use href="#i-share"/></svg>Abrir en Safari</a>
+        <details>
+          <summary>Pasos para agregarla</summary>
+          <ol>
+            <li>Abre esta página en <b>Safari</b> y pulsa <b>Abrir en Safari</b>.</li>
+            <li>Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
+            <li>Elige <kbd>Agregar a pantalla de inicio</kbd> y luego <kbd>Agregar</kbd>.</li>
+            <li>Abre <b>Voz de la Novia</b> desde el ícono que apareció en tu pantalla.</li>
+          </ol>
+        </details>
+      </article>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Voz de la Novia · Una fe. Un Mensaje. Una voz.</span><span class="sep">|</span><a href="https://github.com/josejaimes1992/voz-de-la-novia/releases/latest" rel="noopener">Todas las versiones y novedades</a><span class="sep">|</span><span>Tabernáculo Shalom Adonai</span>
+</footer>
+
+<script>
+(function(){
+  /* Recomendar la descarga para el equipo del visitante */
+  var ua=navigator.userAgent||'', os='web';
+  if(/android/i.test(ua)) os='android';
+  else if(/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)) os='ios';
+  else if(/Macintosh|Mac OS X/.test(ua)) os='mac';
+  else if(/Windows/.test(ua)) os='windows';
+  var rec=document.querySelector('.card[data-os="'+os+'"]');
+  if(rec){ rec.classList.add('rec'); var b=document.createElement('span'); b.className='badge'; b.textContent='Recomendado para tu equipo'; rec.prepend(b);
+    var g=rec.parentNode; if(os!=='web') g.insertBefore(rec,g.children[1]); }
+  /* Al descargar: mostrar los pasos */
+  document.querySelectorAll('[data-dl]').forEach(function(a){ a.addEventListener('click',function(){ var c=a.closest('.card'); c.classList.add('on'); var d=c.querySelector('details'); if(d) d.open=true; }); });
+  /* Versión y tamaños reales de la última publicación */
+  fetch('https://api.github.com/repos/josejaimes1992/voz-de-la-novia/releases/latest').then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(!j) return; var v=String(j.tag_name||'').replace(/^escritorio-v/,''); if(v) document.getElementById('ver').textContent=' (versión '+v+')';
+    (j.assets||[]).forEach(function(a){ document.querySelectorAll('[data-size="'+a.name+'"]').forEach(function(e){ e.textContent=Math.round(a.size/1048576)+' MB'; }); });
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>
