@@ -19,7 +19,7 @@ jobs:
       - name: Lector de PDF (Poppler)
         run: |
           curl -sSL -o pop.zip https://github.com/oschwartz10612/poppler-windows/releases/download/v24.08.0-0/Release-24.08.0-0.zip
-          unzip -q pop.zip -d pop
+          if command -v unzip >/dev/null; then unzip -q pop.zip -d pop; else 7z x pop.zip -opop -y >/dev/null; fi
           B=pop/poppler-24.08.0/Library/bin; mkdir -p winbin
           for f in pdftotext.exe pdftoppm.exe pdfinfo.exe poppler.dll lcms2.dll freetype.dll zlib.dll jpeg8.dll libcurl.dll openjp2.dll libpng16.dll tiff.dll libssh2.dll deflate.dll Lerc.dll liblzma.dll zstd.dll libcrypto-3-x64.dll; do cp "$B/$f" winbin/; done
           cp pop/poppler-24.08.0/share/poppler/COPYING winbin/POPPLER-LICENSE-GPL.txt
