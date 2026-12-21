@@ -1,4 +1,8 @@
 [
+  { "v": "1.6.0", "fecha": "2026-12-21", "items": [
+    "Nueva bienvenida al ingresar, con el fondo de Voz de la Novia: Registrarse o Iniciar sesión.",
+    "Iniciar sesión con correo o usuario, botón para ver la contraseña, «Recordar datos» y el botón clásico de Google."
+  ] },
   { "v": "1.5.9", "fecha": "2026-12-21", "items": [
     "Nueva pantalla para ingresar, al estilo Google: entra con tu correo o usuario, o con «Continuar con Google».",
     "Cualquier persona puede «Crear cuenta»: queda esperando aprobación (solo ver) y el administrador la aprueba con un clic en el Gestor de usuarios.",
