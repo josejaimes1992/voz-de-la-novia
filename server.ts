@@ -493,6 +493,13 @@ const SERVER = Bun.serve({
     const url = new URL(req.url);
     /* www.vozdelanovia.com → vozdelanovia.com (una sola dirección; la sesión guardada no se separa) */
     if ((req.headers.get("host") || "").toLowerCase().startsWith("www.vozdelanovia.com")) return Response.redirect("https://vozdelanovia.com" + url.pathname + url.search, 301);
+    /* vozdelanovia.com es la casa de todos (bienvenida, descargas, Mi iglesia). La nube del Tabernáculo Shalom Adonai
+       está en shalom.vozdelanovia.com: lo que sea de la app (pantallas, enlaces de programas, la app instalada) se manda allá. */
+    if (Bun.env.ROOT_LANDING === "1" && (req.headers.get("host") || "").toLowerCase().split(":")[0] === "vozdelanovia.com") {
+      const pp = url.pathname;
+      if ((pp === "/" || pp === "/index.html") && !url.search) return new Response(await Bun.file(appPath("./public/bienvenida.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      if (pp === "/" || pp === "/index.html" || pp === "/proyector" || pp === "/obs" || pp === "/equipo" || /^\/obs-graficos/.test(pp)) return Response.redirect("https://shalom.vozdelanovia.com" + (pp === "/index.html" ? "/" : pp) + url.search, 302);
+    }
     const p = url.pathname;
     try {
       if (DK) { const dr = await DK.desktopRoute(req, p); if (dr) return dr; }
@@ -518,6 +525,7 @@ const SERVER = Bun.serve({
       if (p === "/api/google/config") return json({ desktopId: Bun.env.GOOGLE_DESKTOP_ID || "", desktopSecret: Bun.env.GOOGLE_DESKTOP_SECRET || "", webId: Bun.env.GOOGLE_WEB_ID || "" });
       if (p === "/mi-iglesia") return new Response(await Bun.file(appPath("./public/mi-iglesia.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia.webmanifest") return new Response(Bun.file(appPath("./public/mi-iglesia.webmanifest")), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
+      if (p === "/equipo") return new Response(await Bun.file(appPath("./public/equipo.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/privacidad" || p === "/terminos") return new Response(await Bun.file(appPath(`./public${p}.html`)).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/bienvenida" || p === "/bienvenida.html") return new Response(await Bun.file(appPath("./public/bienvenida.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/descargar" || p === "/windows") return new Response(await Bun.file(appPath("./public/descargar.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });

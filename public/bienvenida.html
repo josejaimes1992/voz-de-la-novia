@@ -42,6 +42,7 @@ h1 em{font-style:normal;background:linear-gradient(180deg,#fff2bf 0%,#f0c75e 45%
 .btn.pri{height:64px;padding:0 40px;font:700 clamp(21px,1.8vw,26px) "Cormorant Garamond",Georgia,serif;font-style:normal;letter-spacing:.01em;background:linear-gradient(180deg,#40f1ee,#0fb3bf);color:#04232b;border-color:rgba(170,255,255,.65);box-shadow:0 0 26px rgba(47,224,224,.55),inset 0 1px 0 rgba(255,255,255,.55)}
 .btn.pri:hover{transform:translateY(-2px);box-shadow:0 0 34px rgba(47,224,224,.75),inset 0 1px 0 rgba(255,255,255,.55)}
 .btn.pri b{font:700 1.05em Figtree,sans-serif;font-family:inherit}
+.shal{margin:14px 0 0;font-size:14.5px;color:#d7e6e8;text-shadow:0 1px 6px #000}.shal a{color:var(--cy);font-weight:600}
 .hspace{flex:1;min-height:clamp(150px,24vh,300px)}
 .powered{display:flex;align-items:baseline;justify-content:center;gap:10px;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));font:600 12px Figtree,sans-serif;letter-spacing:.2em;color:var(--gd);text-shadow:0 1px 6px #000}
 .powered i{font:italic 700 clamp(17px,1.5vw,22px) "Cormorant Garamond",Georgia,serif;letter-spacing:0;color:#fff}
@@ -126,9 +127,10 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
   </div>
   <p class="bless">¡Que Dios les bendiga!</p>
   <div class="cta">
-    <a class="btn pri" href="/?app=1">Ir a la aplicación</a>
-    <a class="btn" href="#descargas"><svg class="i"><use href="#i-dl"/></svg>Descargar para mi equipo</a>
+    <a class="btn pri" href="#descargas">Ir a la aplicación</a>
+    <a class="btn" href="/mi-iglesia"><svg class="i"><use href="#i-phone"/></svg>Entrar a Mi iglesia</a>
   </div>
+  <p class="shal">¿Eres del <b>Tabernáculo Shalom Adonai</b>? <a href="https://shalom.vozdelanovia.com/">Entra a tu nube →</a></p>
   <div class="hspace"></div>
   <p class="powered">POWERED BY: <i>Tabernáculo Shalom Adonai</i></p>
 </header>
@@ -137,23 +139,23 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
   <div class="wrap">
     <span class="kicker">Descargas</span>
     <h2>Elige cómo usar Voz de la Novia</h2>
-    <p class="lead">La <b>versión web</b> es la del Tabernáculo Shalom Adonai. Si quieres <b>una versión exclusiva para tu iglesia</b>, con tus propias alabanzas, programas y logo, instala el programa de Windows (o Mac) y conecta los teléfonos de tu equipo a él. Todas las descargas son gratuitas y siempre traen la última versión<span id="ver"></span>.</p>
+    <p class="lead">Cada iglesia tiene <b>su propia versión</b>, con sus alabanzas, programas y logo: instala el programa de Windows o Mac, guarda todo en el <b>Google Drive de tu iglesia</b> y mira tus alabanzas desde cualquier teléfono en <b>Mi iglesia</b>. Todas las descargas son gratuitas y siempre traen la última versión<span id="ver"></span>.</p>
 
     <div class="grid">
       <!-- Versión web -->
       <article class="card" data-os="web">
         <span class="ico"><svg class="i"><use href="#i-web"/></svg></span>
-        <h3>Versión web</h3>
-        <p class="meta">Tabernáculo Shalom Adonai · sin instalar</p>
-        <p>Contiene los cánticos, programas e información del Tabernáculo Shalom Adonai, además de la Biblia y el Mensaje. Ábrela desde cualquier equipo con internet.</p>
-        <div class="alt"><span>¿Quieres una versión para tu iglesia? <a href="#c-windows">Instala la de Windows</a>.</span></div>
-        <a class="btn go" href="/?app=1"><svg class="i"><use href="#i-go"/></svg>Abrir versión web</a>
+        <h3>Mi iglesia (web)</h3>
+        <p class="meta">Cualquier navegador o teléfono · con Google</p>
+        <p>Mira las alabanzas con acordes y los programas de tu iglesia desde cualquier lugar, entrando con la <b>cuenta de Google de tu iglesia</b>.</p>
+        <a class="btn go" href="/mi-iglesia"><svg class="i"><use href="#i-go"/></svg>Abrir Mi iglesia</a>
+        <div class="alt"><span>¿Eres del Tabernáculo Shalom Adonai? <a href="https://shalom.vozdelanovia.com/">Entra a tu nube</a>.</span></div>
         <details>
           <summary>Cómo empezar</summary>
           <ol>
-            <li>Pulsa <b>Abrir versión web</b>.</li>
-            <li>Busca una alabanza, abre la Biblia o el Mensaje. No necesitas cuenta para leer.</li>
-            <li>Si eres del equipo de alabanza de Shalom, toca <b>Ingresar</b> con tu usuario para armar programas y proyectar.</li>
+            <li>En la computadora de tu iglesia, instala el programa de Windows o Mac y elige <b>Crear mi iglesia con Google</b> (o, en el menú, <b>Conectar con Google Drive</b>).</li>
+            <li>En tu teléfono abre <b>vozdelanovia.com/mi-iglesia</b> y toca <b>Entrar con Google</b> con esa misma cuenta.</li>
+            <li>Agrégala a tu pantalla de inicio para abrirla como una app.</li>
           </ol>
         </details>
       </article>
@@ -225,12 +227,12 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
         <span class="ico"><svg class="i"><use href="#i-tab"/></svg></span>
         <h3>iPhone y iPad</h3>
         <p class="meta">Safari · se agrega a tu pantalla de inicio</p>
-        <p>Para Shalom: abre la versión web. Para tu iglesia: con la cámara del iPhone escanea el código QR del programa de tu iglesia. Se agrega a la pantalla de inicio desde Safari.</p>
-        <a class="btn go" href="/?app=1" data-ios><svg class="i"><use href="#i-share"/></svg>Abrir en Safari</a>
+        <p>Desde cualquier lugar: abre <b>Mi iglesia</b> con la cuenta de Google de tu iglesia. En el culto: escanea con la cámara el código QR del programa de tu iglesia. Se agrega a la pantalla de inicio desde Safari.</p>
+        <a class="btn go" href="/mi-iglesia" data-ios><svg class="i"><use href="#i-share"/></svg>Abrir Mi iglesia</a>
         <details>
           <summary>Pasos para agregarla</summary>
           <ol>
-            <li><b>Shalom:</b> abre esta página en <b>Safari</b> y pulsa <b>Abrir en Safari</b>. <b>Otra iglesia:</b> en la computadora de tu iglesia abre el menú → <b>Conectar teléfonos</b> y escanea el código QR con la cámara del iPhone (en el mismo Wi-Fi).</li>
+            <li>Abre esta página en <b>Safari</b> y pulsa <b>Abrir Mi iglesia</b>. En el culto también puedes escanear con la cámara el código QR del programa de tu iglesia (menú → <b>Conectar teléfonos</b>, en el mismo Wi-Fi).</li>
             <li>Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
             <li>Elige <kbd>Agregar a pantalla de inicio</kbd> y luego <kbd>Agregar</kbd>.</li>
             <li>Abre <b>Voz de la Novia</b> desde el ícono que apareció en tu pantalla.</li>

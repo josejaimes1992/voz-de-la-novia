@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Únete al equipo · Voz de la Novia</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{color-scheme:dark;--gd:#f0c75e;--cy:#2fe0e0;--mu:#a9c2c6}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#0f3340,#04141b 60%);color:#eef6f7;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:28px 20px 40px;text-align:center}
+.top img{width:64px;border-radius:16px}
+.k{display:block;margin-top:10px;color:var(--gd);font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+h1{font:700 26px/1.2 Georgia,serif;margin:6px 0 4px}
+.sub{color:var(--mu);margin:0}
+.qr{margin:22px auto 10px;width:min(300px,78vw);aspect-ratio:1;background:#fff;border-radius:20px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.qr svg{width:100%;height:100%;display:block}
+.url{font:700 19px/1.3 system-ui,sans-serif;color:var(--cy);word-break:break-all;margin:6px 0 18px}
+ol{text-align:left;list-style:none;counter-reset:s;padding:0;margin:0 auto;max-width:440px}
+li{position:relative;padding:0 0 14px 40px;counter-increment:s}
+li::before{content:counter(s);position:absolute;left:0;top:-1px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(240,199,94,.15);border:1px solid rgba(240,199,94,.5);color:var(--gd);font-weight:700;font-size:14px}
+li b{color:#fff}
+.small{color:var(--mu);font-size:13.5px;margin-top:14px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btns a,.btns button{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(47,224,224,.4);background:rgba(4,22,30,.6);color:#fff;font:600 15px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+@media print{body{background:#fff;color:#000}.btns{display:none}.url{color:#000}li b{color:#000}.sub,.small{color:#333}}
+</style>
+</head>
+<body><main>
+<div class="top"><img src="/icon-192.png" alt=""><span class="k">Equipo de alabanza</span><h1 id="ch">Tu iglesia</h1><p class="sub">Escanea con la cámara de tu teléfono para entrar a la nube de la iglesia en Voz de la Novia.</p></div>
+<div class="qr" id="qr" aria-label="Código QR"></div>
+<div class="url" id="url"></div>
+<ol>
+  <li><b>Escanea el código</b> con la cámara del teléfono (o escribe la dirección de arriba en el navegador).</li>
+  <li>Toca <b>Ingresar</b> y entra con <b>tu mismo usuario y contraseña de siempre</b>. Todo lo que ya tenían sigue ahí: alabanzas, programas, Mensaje y Biblia.</li>
+  <li><b>Agrégala a tu pantalla de inicio</b> para abrirla como una app. Android (Chrome): menú ⋮ → <i>Instalar app</i>. iPhone (Safari): Compartir → <i>Agregar a pantalla de inicio</i>.</li>
+  <li>¿Usas la <b>app de Android</b> de Voz de la Novia? Toca <b>Escanear código QR</b> y apunta a este código.</li>
+</ol>
+<p class="small">¿Olvidaste tu contraseña? Pídele al administrador del equipo que la cambie.</p>
+<div class="btns"><a id="open" href="/">Abrir ahora</a><button type="button" onclick="print()">Imprimir</button><button type="button" id="share">Compartir enlace</button></div>
+</main>
+<script src="/qrcode.js"></script>
+<script>
+const U=location.origin+'/'; document.getElementById('url').textContent=U.replace(/^https?:\/\//,'').replace(/\/$/,'');
+try{ const q=qrcode(0,'M'); q.addData(U); q.make(); document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:8,margin:0,scalable:true}); }catch(e){}
+fetch('/api/config').then(r=>r.json()).then(c=>{ if(c&&c.name){ document.getElementById('ch').textContent=c.name; document.title='Únete al equipo · '+c.name; } }).catch(()=>{});
+document.getElementById('share').onclick=async()=>{ const t='Entra a la nube de alabanza de la iglesia en Voz de la Novia con tu usuario de siempre: '+U;
+  try{ if(navigator.share) await navigator.share({title:'Voz de la Novia',text:t,url:U}); else { await navigator.clipboard.writeText(t); alert('Enlace copiado. Pégalo en el grupo de WhatsApp.'); } }catch{} };
+</script>
+</body></html>
