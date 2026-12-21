@@ -78,9 +78,19 @@ ol li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;heigh
 ol b{color:#fff}
 kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;white-space:nowrap}
 .note{margin:4px 0 0;font-size:13px;color:var(--mu)}
-.foot{padding:26px 20px calc(26px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.07);text-align:center;font-size:13.5px;color:var(--mu)}
+.foot{padding:26px 20px calc(92px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.07);text-align:center;font-size:13.5px;color:var(--mu)}
 .foot a{color:var(--cy)}
 .foot .sep{margin:0 8px;opacity:.5}
+.wa{position:fixed;right:clamp(14px,2vw,26px);bottom:calc(clamp(14px,2vw,26px) + env(safe-area-inset-bottom,0px));z-index:50;display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 20px 0 14px;border-radius:999px;background:#25d366;color:#062b16;font:700 16px Figtree,system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 0 4px rgba(37,211,102,.18);transition:transform .15s,box-shadow .15s}
+.wa:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.4),0 0 0 6px rgba(37,211,102,.22)}
+.wa svg{width:30px;height:30px;flex:none}
+.wa small{display:block;font:500 12px Figtree,system-ui,sans-serif;opacity:.8;margin-top:1px}
+.wa span{line-height:1.1}
+@media (max-width:640px){.wa{height:52px;padding:0 16px 0 12px;font-size:15px}.wa small{display:none}}
+.supp{max-width:640px;margin:clamp(30px,5vh,48px) auto 0;padding:18px 20px;border-radius:16px;border:1px solid rgba(37,211,102,.35);background:rgba(37,211,102,.07);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 18px;text-align:center;color:#dce9eb}
+.supp b{color:#fff}
+.supp a{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:#25d366;color:#062b16;font:700 15px Figtree,system-ui,sans-serif;text-decoration:none}
+.supp a svg{width:22px;height:22px}
 @media (max-width:640px){
   .hero{padding-top:18px}
   .cta{flex-direction:column;align-items:stretch;width:min(380px,100%)}
@@ -162,9 +172,10 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
             <li>Abre el archivo <b>VozDeLaNovia-Setup.exe</b> desde tus descargas.</li>
             <li>Si aparece <b>«Windows protegió su PC»</b>, pulsa <kbd>Más información</kbd> y luego <kbd>Ejecutar de todas formas</kbd>.</li>
             <li>Sigue el asistente de instalación: <kbd>Siguiente</kbd> → <kbd>Instalar</kbd> → <kbd>Finalizar</kbd>.</li>
-            <li>Abre <b>Voz de la Novia</b> desde el menú Inicio. La primera vez te pedirá el nombre de tu iglesia y un usuario.</li>
+            <li>Abre <b>Voz de la Novia</b> desde el menú Inicio.</li>
+            <li><b>Crea tu iglesia:</b> la primera vez se abre la configuración. Escribe el nombre de tu iglesia, tu nombre, un usuario y una contraseña. Empiezas con tu propia lista de alabanzas, vacía y guardada solo en tu computadora.</li>
           </ol>
-          <p class="note">Para desinstalar: Configuración → Aplicaciones → Voz de la Novia → Desinstalar.</p>
+          <p class="note">Al instalar una versión nueva encima, se conservan tu iglesia, alabanzas y programas. Para desinstalar: Configuración → Aplicaciones → Voz de la Novia → Desinstalar.</p>
         </details>
       </article>
 
@@ -202,6 +213,7 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
             <li>Abre el archivo <b>.dmg</b> descargado.</li>
             <li>Arrastra <b>Voz de la Novia</b> a la carpeta <b>Aplicaciones</b>.</li>
             <li>La primera vez, haz clic derecho sobre la app → <kbd>Abrir</kbd> → <kbd>Abrir</kbd>. Si no te deja, ve a Ajustes del Sistema → Privacidad y seguridad → <kbd>Abrir de todas formas</kbd>.</li>
+            <li><b>Crea tu iglesia:</b> escribe el nombre de tu iglesia, tu nombre, un usuario y una contraseña.</li>
           </ol>
           <p class="note">¿No sabes qué Mac tienes? Menú Apple → Acerca de esta Mac: «Chip Apple» = M1–M4; «Procesador Intel» = Intel.</p>
         </details>
@@ -225,12 +237,15 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
         </details>
       </article>
     </div>
+    <div class="supp"><span><b>¿Necesitas soporte?</b> Te ayudamos a instalar y configurar Voz de la Novia en tu iglesia.</span><a href="https://wa.me/51981305418?text=Dios%20le%20bendiga%2C%20hermano.%20Soy%20________%20del%20Tabern%C3%A1culo%20________%2C%20de%20________%20%28ciudad%20y%20pa%C3%ADs%29.%20Necesito%20ayuda%20con%20Voz%20de%20la%20Novia%3A%20________" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9 3 3.3 8.66 3.3 15.65c0 2.24.6 4.42 1.72 6.34L3.2 28.8l7.03-1.83a12.8 12.8 0 0 0 5.8 1.39h.01c7.04 0 12.76-5.67 12.76-12.66C28.8 8.66 23.08 3 16.04 3zm0 23.17h-.01a10.6 10.6 0 0 1-5.4-1.47l-.39-.23-4.17 1.09 1.11-4.05-.25-.41a10.42 10.42 0 0 1-1.62-5.54c0-5.8 4.75-10.52 10.6-10.52 2.83 0 5.5 1.1 7.5 3.09a10.4 10.4 0 0 1 3.1 7.44c0 5.8-4.75 10.6-10.47 10.6zm5.8-7.87c-.32-.16-1.88-.92-2.17-1.03-.29-.1-.5-.16-.71.16-.21.31-.82 1.03-1 1.24-.19.21-.37.23-.69.08-.32-.16-1.34-.49-2.55-1.57-.94-.84-1.58-1.87-1.76-2.19-.18-.31-.02-.48.14-.64.14-.14.32-.37.48-.55.16-.18.21-.31.32-.52.1-.21.05-.39-.03-.55-.08-.16-.71-1.71-.98-2.34-.26-.61-.52-.53-.71-.54h-.61c-.21 0-.55.08-.84.39-.29.31-1.1 1.07-1.1 2.62 0 1.54 1.13 3.04 1.29 3.25.16.21 2.22 3.37 5.37 4.72.75.32 1.34.52 1.8.66.75.24 1.44.2 1.98.12.6-.09 1.88-.76 2.14-1.5.27-.74.27-1.37.19-1.5-.08-.13-.29-.21-.61-.37z"/></svg>WhatsApp +51 981 305 418</a></div>
   </div>
 </main>
 
 <footer class="foot">
   <span>Voz de la Novia · Una fe. Un Mensaje. Una voz.</span><span class="sep">|</span><a href="https://github.com/josejaimes1992/voz-de-la-novia/releases/latest" rel="noopener">Todas las versiones y novedades</a><span class="sep">|</span><span>Tabernáculo Shalom Adonai</span>
 </footer>
+
+<a class="wa" href="https://wa.me/51981305418?text=Dios%20le%20bendiga%2C%20hermano.%20Soy%20________%20del%20Tabern%C3%A1culo%20________%2C%20de%20________%20%28ciudad%20y%20pa%C3%ADs%29.%20Necesito%20ayuda%20con%20Voz%20de%20la%20Novia%3A%20________" target="_blank" rel="noopener" aria-label="¿Necesitas soporte? Escríbenos por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C9 3 3.3 8.66 3.3 15.65c0 2.24.6 4.42 1.72 6.34L3.2 28.8l7.03-1.83a12.8 12.8 0 0 0 5.8 1.39h.01c7.04 0 12.76-5.67 12.76-12.66C28.8 8.66 23.08 3 16.04 3zm0 23.17h-.01a10.6 10.6 0 0 1-5.4-1.47l-.39-.23-4.17 1.09 1.11-4.05-.25-.41a10.42 10.42 0 0 1-1.62-5.54c0-5.8 4.75-10.52 10.6-10.52 2.83 0 5.5 1.1 7.5 3.09a10.4 10.4 0 0 1 3.1 7.44c0 5.8-4.75 10.6-10.47 10.6zm5.8-7.87c-.32-.16-1.88-.92-2.17-1.03-.29-.1-.5-.16-.71.16-.21.31-.82 1.03-1 1.24-.19.21-.37.23-.69.08-.32-.16-1.34-.49-2.55-1.57-.94-.84-1.58-1.87-1.76-2.19-.18-.31-.02-.48.14-.64.14-.14.32-.37.48-.55.16-.18.21-.31.32-.52.1-.21.05-.39-.03-.55-.08-.16-.71-1.71-.98-2.34-.26-.61-.52-.53-.71-.54h-.61c-.21 0-.55.08-.84.39-.29.31-1.1 1.07-1.1 2.62 0 1.54 1.13 3.04 1.29 3.25.16.21 2.22 3.37 5.37 4.72.75.32 1.34.52 1.8.66.75.24 1.44.2 1.98.12.6-.09 1.88-.76 2.14-1.5.27-.74.27-1.37.19-1.5-.08-.13-.29-.21-.61-.37z"/></svg><span>¿Necesitas soporte?<small>Escríbenos por WhatsApp</small></span></a>
 
 <script>
 (function(){
