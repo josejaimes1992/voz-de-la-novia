@@ -155,15 +155,31 @@ fn main() {
                 .build()?;
             let handle = app.handle().clone();
             std::thread::spawn(move || {
-                let started = start_server();
-                match started {
-                    Ok(child) => { *handle.state::<Server>().0.lock().unwrap() = child; }
-                    Err(e) => {
-                        let msg = e.replace('\\', "\\\\").replace('\'', "\\'");
-                        let _ = main.eval(&format!("var e=document.getElementById('e');e.style.display='block';e.textContent='{msg}'"));
-                        return;
+                /* Si Windows o el antivirus aún revisa o bloquea vdn-server.exe ("Acceso denegado"), se reintenta solo
+                   cada 3 segundos y se explica qué hacer; apenas se permita, el programa sigue sin cerrarlo */
+                let t_start = Instant::now();
+                let mut shown = false;
+                loop {
+                    match start_server() {
+                        Ok(child) => { *handle.state::<Server>().0.lock().unwrap() = child; break; }
+                        Err(e) => {
+                            if t_start.elapsed() > Duration::from_secs(6) && !shown {
+                                shown = true;
+                                let denied = e.contains("os error 5") || e.contains("os error 225") || e.contains("os error 32");
+                                let msg = if denied {
+                                    "Windows o el antivirus está bloqueando una parte del programa (vdn-server.exe).<br><br><b>Cómo arreglarlo:</b> abre <b>Seguridad de Windows</b> → <b>Protección antivirus y contra amenazas</b> → <b>Historial de protección</b>, busca <b>vdn-server</b> y elige <b>Permitir en el dispositivo</b> o <b>Restaurar</b>.<br><br>Apenas lo permitas, el programa se abrirá solo. ¿Dudas? Escribe a soporte por WhatsApp: +51 981 305 418".to_string()
+                                } else {
+                                    format!("No se pudo iniciar el programa. Se vuelve a intentar solo…<br><small>{}</small>", e.replace('<', "&lt;"))
+                                };
+                                let js = format!("var e=document.getElementById('e');e.style.display='block';e.innerHTML={};", serde_json::to_string(&msg).unwrap_or_default());
+                                let _ = main.eval(&js);
+                            }
+                            if t_start.elapsed() > Duration::from_secs(1800) { return; }
+                            std::thread::sleep(Duration::from_secs(3));
+                        }
                     }
                 }
+                let _ = main.eval("var e=document.getElementById('e');e.style.display='none';");
                 let t0 = Instant::now();
                 while !server_up() && t0.elapsed() < Duration::from_secs(60) { std::thread::sleep(Duration::from_millis(250)); }
                 if server_up() { let _ = main.navigate(app_url("/")); }

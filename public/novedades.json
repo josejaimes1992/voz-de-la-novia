@@ -1,4 +1,7 @@
 [
+  { "v": "1.6.5", "fecha": "2026-12-21", "items": [
+    "Si Windows o el antivirus bloquea el programa al abrirlo, ahora explica cómo permitirlo y se abre solo apenas se permita."
+  ]},
   { "v": "1.6.4", "fecha": "2026-12-21", "items": [
     "En Mi iglesia, el botón de descarga de «Culto en vivo» baja el programa de Windows directo (o el de Mac si estás en una Mac)."
   ]},
