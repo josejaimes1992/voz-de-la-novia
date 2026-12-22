@@ -95,8 +95,9 @@
 ## Invitar hermanos (compartir la iglesia por internet)
 - En el programa de la PC, el administrador toca el **cuadrito de abajo a la izquierda** → **👥 Invitar hermanos por WhatsApp** (también está en el menú de su nombre).
 - Aparece un **enlace y un código QR**: **💬 Enviar por WhatsApp** o **🔗 Copiar enlace**. "Cambiar el enlace" crea uno nuevo y el anterior deja de funcionar.
-- El hermano abre el enlace (vozdelanovia.com/unirme/…), toca **Continuar con Google** y queda **esperando aprobación**.
-- El administrador vuelve a **Invitar hermanos** y en **Solicitudes** elige **✔ Puede editar**, **👁 Solo ver** o **✕ Rechazar**. Después puede cambiar el permiso o **Quitar** a alguien.
+- El hermano abre el enlace (vozdelanovia.com/unirme/…), toca **Continuar con Google** y ya puede **ver** la iglesia al instante (no necesita aprobación para ver).
+- El administrador vuelve a **Invitar hermanos**: en **Hermanos con acceso** puede **✏️ Dejar editar** / **Solo ver**, **Quitar** (podría volver a entrar con el enlace) o **🚫 Bloquear** (ya no podrá entrar). Los bloqueados se pueden **Desbloquear**.
+- Después de unirse, la página invita a **instalar la app** en el teléfono (Android con un toque; iPhone: Safari → Compartir → Agregar a inicio).
 - El hermano aprobado entra en **vozdelanovia.com/mi-iglesia** con su Google: en **Mis iglesias** aparece la iglesia y la abre desde el teléfono o cualquier computadora, desde cualquier lugar.
 - Lo que cambian los hermanos llega solo al programa de la PC (cada minuto, con internet) y al revés.
 

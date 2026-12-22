@@ -27,8 +27,9 @@ const code=location.pathname.split('/').pop(); let info=null;
 function err(m){ const e=$('#e'); e.hidden=false; e.textContent=m; }
 async function join(cred){ try{ const r=await fetch('/api/reg/join',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Google '+cred},body:JSON.stringify({code})}); const j=await r.json().catch(()=>({}));
     if(!r.ok) return err(r.status===404?'Esta invitación ya no está activa. Pide un enlace nuevo al administrador.':'No se pudo completar. Intenta otra vez.');
+    if(j.estado==='bloqueado'){ $('#g').innerHTML=''; return err('El administrador de esta iglesia no permitió el acceso a '+j.email+'. Si crees que es un error, habla con él.'); }
     $('#g').innerHTML=''; $('#c').insertAdjacentHTML('beforeend', j.estado==='activo'
-      ?`<div class="ok">✔ Ya eres parte de <b>${esc(info.nombre)}</b> con <b>${esc(j.email)}</b>.</div><a class="btn" href="/mi-iglesia?elegir=1">Entrar a mi iglesia</a>`
+      ?`<div class="ok">✔ ¡Bienvenido! Ya eres parte de <b>${esc(info.nombre)}</b> con <b>${esc(j.email)}</b>. Puedes ver sus alabanzas, programas, Biblia y Mensaje.</div><a class="btn" href="/mi-iglesia?elegir=1">Entrar a mi iglesia</a>`
       :`<div class="ok">✔ ¡Listo! Tu solicitud llegó a <b>${esc(info.nombre)}</b> con el correo <b>${esc(j.email)}</b>.<br><br>⏳ Cuando el administrador te apruebe, abre la app y entra con esta misma cuenta de Google: verás tu iglesia.</div>`);
     $('#c').insertAdjacentHTML('beforeend',`<div class="app"><b>📲 Instala la app en tu teléfono</b><p>Así tendrás tu iglesia en la pantalla de inicio: alabanzas, programas, Biblia y Mensaje.</p>
       <a class="btn" href="/mi-iglesia?elegir=1&instalar=1">${/iPhone|iPad|iPod/.test(navigator.userAgent)?'Instalar en mi iPhone':'Instalar la app'}</a>

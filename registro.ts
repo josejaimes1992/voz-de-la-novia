@@ -16,7 +16,7 @@ async function init(db: any) {
   await db`CREATE TABLE IF NOT EXISTS reg_datos (iglesia text PRIMARY KEY, data text NOT NULL, rev text, by_ text, updated_at bigint)`;
   await db`CREATE TABLE IF NOT EXISTS reg_invites (code text PRIMARY KEY, iglesia text NOT NULL, created_at bigint, activo boolean DEFAULT true)`;
 }
-const WRITE = new Set(["admin", "moderator", "editor"]), READ = new Set(["admin", "moderator", "editor", "lector"]);
+const WRITE = new Set(["admin", "moderator", "editor"]), READ = new Set(["admin", "moderator", "editor", "lector", "pending"]);
 /* La iglesia (programa de la PC) se identifica con su id y su clave secreta */
 async function churchAuth(req: Request, db: any) {
   const id = str(req.headers.get("x-vdn-iglesia"), 60), secret = str(req.headers.get("x-vdn-clave"), 80); if (!id || !secret) return "";
@@ -72,7 +72,7 @@ export async function registroRoute(req: Request, p: string, C: Ctx): Promise<Re
   if (p === "/api/reg/mis" && req.method === "GET") {
     if (limited("m" + C.ip(req), 200)) return J({ error: "limite" }, 429);
     const email = await googleEmail(req, String(await C.webId())); if (!email) return J({ error: "auth" }, 401);
-    const rows = await C.db`SELECT i.id, i.nombre, i.lugar, i.tipo, i.abrir, m.rol, (SELECT count(*) FROM reg_datos d WHERE d.iglesia = i.id) AS nube FROM reg_miembros m JOIN reg_iglesias i ON i.id = m.iglesia WHERE m.email = ${email} ORDER BY i.last_seen DESC`;
+    const rows = await C.db`SELECT i.id, i.nombre, i.lugar, i.tipo, i.abrir, m.rol, (SELECT count(*) FROM reg_datos d WHERE d.iglesia = i.id) AS nube FROM reg_miembros m JOIN reg_iglesias i ON i.id = m.iglesia WHERE m.email = ${email} AND COALESCE(m.rol, '') <> 'bloqueado' ORDER BY i.last_seen DESC`;
     const out = rows.map((r: any) => ({ id: r.id, nombre: r.nombre, lugar: r.lugar || "", tipo: r.tipo, rol: r.rol || "", abrir: r.abrir || "", nube: Number(r.nube) > 0 }));
     try { const u = await C.db`SELECT role FROM users WHERE lower(email) = ${email} AND active = true LIMIT 1`; if (u[0]) out.unshift({ id: "nube_shalom", nombre: C.church(), lugar: "", tipo: "nube", rol: u[0].role, abrir: "https://shalom.vozdelanovia.com" }); } catch {}
     return J({ email, iglesias: out });
@@ -110,7 +110,7 @@ export async function registroRoute(req: Request, p: string, C: Ctx): Promise<Re
     const id = await churchAuth(req, C.db); if (!id) return J({ error: "forbidden" }, 403);
     if (req.method === "POST") { const b: any = await req.json().catch(() => ({})); const email = mail(b?.email); if (!email) return J({ error: "bad" }, 400);
       if (b.rol === "quitar") await C.db`DELETE FROM reg_miembros WHERE iglesia = ${id} AND email = ${email} AND origen = 'remoto'`;
-      else if (["editor", "lector"].includes(b.rol)) await C.db`UPDATE reg_miembros SET rol = ${b.rol}, updated_at = ${Date.now()} WHERE iglesia = ${id} AND email = ${email} AND origen = 'remoto'`;
+      else if (["editor", "lector", "bloqueado"].includes(b.rol)) await C.db`UPDATE reg_miembros SET rol = ${b.rol}, updated_at = ${Date.now()} WHERE iglesia = ${id} AND email = ${email} AND origen = 'remoto'`;
       else return J({ error: "bad" }, 400); }
     const rows = await C.db`SELECT email, nombre, rol, updated_at FROM reg_miembros WHERE iglesia = ${id} AND origen = 'remoto' ORDER BY updated_at DESC`;
     return J({ miembros: rows.map((r: any) => ({ email: r.email, nombre: r.nombre || "", rol: r.rol, at: Number(r.updated_at) || 0 })) });
@@ -126,8 +126,11 @@ export async function registroRoute(req: Request, p: string, C: Ctx): Promise<Re
     const b: any = await req.json().catch(() => ({})); const code = str(b?.code, 20);
     const [v] = await C.db`SELECT iglesia FROM reg_invites WHERE code = ${code} AND activo = true`; if (!v) return J({ error: "none" }, 404);
     const cur = await memberRole(C.db, email, v.iglesia);
-    if (!cur) await C.db`INSERT INTO reg_miembros (email, iglesia, nombre, rol, updated_at, origen) VALUES (${email}, ${v.iglesia}, ${str(b?.nombre, 60)}, ${"pending"}, ${Date.now()}, ${"remoto"})`;
-    return J({ estado: cur && cur !== "pending" ? "activo" : "pendiente", email });
+    if (cur === "bloqueado") return J({ estado: "bloqueado", email });
+    /* Con el enlace se entra al instante para VER; el administrador decide quién edita y puede quitar o bloquear */
+    if (!cur) await C.db`INSERT INTO reg_miembros (email, iglesia, nombre, rol, updated_at, origen) VALUES (${email}, ${v.iglesia}, ${str(b?.nombre, 60)}, ${"lector"}, ${Date.now()}, ${"remoto"})`;
+    else if (cur === "pending") await C.db`UPDATE reg_miembros SET rol = 'lector' WHERE email = ${email} AND iglesia = ${v.iglesia}`;
+    return J({ estado: "activo", email });
   }
   const ig = p.match(/^\/api\/reg\/ig\/([a-z]{2,6}_[A-Za-z0-9_-]{8,40})\/datos$/);
   if (ig) {

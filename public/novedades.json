@@ -1,4 +1,8 @@
 [
+  { "v": "1.9.2", "fecha": "2026-12-22", "items": [
+    "Invitar hermanos: quien abre el enlace ya puede VER la iglesia al instante, sin esperar aprobación. El administrador decide quién puede editar y puede quitar o 🚫 bloquear a quien no reconozca.",
+    "En el teléfono ya no aparecen «Abrir en el teléfono» ni «Descargar para Windows» en el menú de la iglesia."
+  ]},
   { "v": "1.9.1", "fecha": "2026-12-22", "items": [
     "La invitación por WhatsApp ahora también invita a instalar la app en el teléfono: en Android con un toque y en iPhone con los pasos de Safari («Agregar a inicio»)."
   ]},
