@@ -234,7 +234,12 @@ main{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:18px 60px}
 .urow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
 .placer{font-family:var(--f-display);font-size:17px;line-height:1.2}
 .pl-ln{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 6px;margin-bottom:6px}
-.pl-sec{font-family:var(--f-ui);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:12px 0 4px}
+.pl-sec{display:flex;align-items:center;gap:8px;font-family:var(--f-ui);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.pl-sa{margin-left:auto;display:flex;gap:4px}.pl-sa button{font:600 11.5px var(--f-ui);letter-spacing:0;text-transform:none;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:7px;padding:3px 8px;cursor:pointer}.pl-sa button:hover{color:var(--ink);border-color:var(--accent)}
+.pl-t i{font-style:normal;border-radius:3px}.pl-t i:hover{background:var(--accent);color:var(--accent-ink)}
+.pl-qg{display:grid;grid-template-columns:86px 1fr;gap:6px;align-items:start;margin-top:6px}.pl-qg>span{font:600 11.5px var(--f-ui);color:var(--muted);padding-top:7px}
+.pl-free{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 12.5px var(--f-ui);color:var(--muted)}.pl-free input{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 14px var(--f-ui)}
+.sec-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sec-bar>span{font:700 11px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .pl-gap{height:10px}
 .pl-w{display:inline-grid;justify-items:start;border:1px dashed transparent;background:none;border-radius:6px;padding:1px 3px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px;align-content:end}
 .pl-w.join{margin-left:-6px}
@@ -981,13 +986,14 @@ function viewEdit(){
       <label class="f">Capo sugerido (guitarra)<select id="e-capo">${[0,1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${Number(d.capo||0)===n?'selected':''}>${n?n:'Sin capo'}</option>`).join('')}</select></label>
       <label class="f">Categoría<input id="e-cat" list="cats" value="${esc(d.category||'')}" placeholder="Alabanza, Adoración, Himno…"><datalist id="cats">${['Adoración','Júbilo','Alabanza','Himno','Ofrenda','Santa Cena','Bautismo','Infantil','Navidad','Semana Santa'].map(c=>`<option value="${c}">`).join('')}</datalist></label>
     </div>
-    <div class="help">Escribe cada acorde entre corchetes justo antes de la sílaba donde cambia: <code>[G]Cristo me [C]ama</code>. Usa <code># Coro</code> para nombrar secciones. Si pegas una letra con los acordes en la línea de arriba, pulsa “Convertir acordes de arriba”.</div>
+    <div class="help"><b>Dos formas de poner acordes:</b> con <b>🎹 Poner acordes con clic</b> tocas la sílaba y eliges el acorde (C, Cmaj7, Am7, D/F#…), o los escribes entre corchetes antes de la sílaba: <code>[G]Cristo me [C]ama</code>. Con los botones de <b>Estructura</b> agregas Verso 1, Coro, Puente, Verso 2, Coro 2… Si pegas una letra con los acordes en la línea de arriba, pulsa “Convertir acordes de arriba”.</div>
     <div class="edit-split">
       <div style="display:grid;gap:8px;min-width:0">
         <div class="seg" role="tablist" aria-label="Versión"><button data-act="etab" data-v="basica" aria-pressed="${(V.etab||'basica')==='basica'}">Acordes básicos</button><button data-act="etab" data-v="original" aria-pressed="${V.etab==='original'}">Versión original (acordes reales)</button></div>
         <textarea id="e-body" class="body" spellcheck="false" placeholder="# Estrofa 1&#10;[G]Escribe aquí la [C]letra" ${V.etab==='original'?'hidden':''}>${esc(d.body)}</textarea>
         <textarea id="e-pro" class="body" spellcheck="false" placeholder="Versión con los acordes reales del autor. Pulsa “Copiar de la básica” para empezar." ${V.etab==='original'?'':'hidden'}>${esc(d.bodyPro||'')}</textarea>
-        <div class="actions"><button class="btn pri" data-act="pl-toggle" aria-pressed="${!!V.placer}">${V.placer?'Ver vista previa':'Poner acordes tocando'}</button><button class="btn" data-act="convert">Convertir acordes de arriba</button>${V.etab==='original'?'<button class="btn" data-act="copy-basic">Copiar de la básica</button>':''}</div>
+        <div class="sec-bar" role="group" aria-label="Agregar partes de la canción"><span>Estructura</span>${['Intro','Verso','Pre-coro','Coro','Puente','Interludio','Final'].map(t=>`<button class="chip" data-act="sec-add" data-t="${t}" title="Agrega «${t}» donde está el cursor">+ ${t}</button>`).join('')}</div>
+        <div class="actions"><button class="btn pri" data-act="pl-toggle" aria-pressed="${!!V.placer}">${V.placer?'Ver vista previa':'🎹 Poner acordes con clic'}</button><button class="btn" data-act="convert">Convertir acordes de arriba</button>${V.etab==='original'?'<button class="btn" data-act="copy-basic">Copiar de la básica</button>':''}</div>
       </div>
       <div class="preview" id="e-prev" aria-label="Vista previa"></div>
     </div>
@@ -1486,7 +1492,7 @@ render(); initStore(); loadSharedFromUrl(); if(window.Acordes) Acordes.load().th
 <script src="/auditoria.js?v=8"></script>
 <script src="/equipo.js?v=6"></script>
 <script src="/cuentas.js?v=3"></script>
-<script src="/placer.js?v=2"></script>
+<script src="/placer.js?v=3"></script>
 <script src="/afinador.js?v=1"></script>
 <script src="/audios.js?v=3"></script>
 <script src="/reproductor.js?v=1"></script>

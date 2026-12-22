@@ -1,4 +1,8 @@
 [
+  { "v": "1.7.1", "fecha": "2026-12-21", "items": [
+    "Editar canción: con «🎹 Poner acordes con clic» se toca la sílaba exacta y se elige el acorde, incluso los elaborados (Cmaj7, m7b5, sus4, add9, 6/9, 13, con bajo…), o se escribe a mano.",
+    "Nueva barra de Estructura: agrega Intro, Verso 1, Pre-coro, Coro, Puente, Verso 2, Coro 2… y cada parte se puede repetir, subir, bajar o quitar."
+  ]},
   { "v": "1.7.0", "fecha": "2026-12-21", "items": [
     "Alabanzas: un solo botón «⚙️ Filtros» reúne Con audio, Falta original y los tonos; los filtros activos se ven al lado y se quitan con ✕.",
     "El Reproductor ahora es un botón grande y dorado, fácil de encontrar.",
