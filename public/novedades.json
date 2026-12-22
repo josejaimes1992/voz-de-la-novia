@@ -1,4 +1,9 @@
 [
+  { "v": "1.7.0", "fecha": "2026-12-21", "items": [
+    "Alabanzas: un solo botón «⚙️ Filtros» reúne Con audio, Falta original y los tonos; los filtros activos se ven al lado y se quitan con ✕.",
+    "El Reproductor ahora es un botón grande y dorado, fácil de encontrar.",
+    "En cada alabanza, el nuevo botón rojo «📺 Enviar a Culto en vivo» la agrega a la lista del culto (reemplaza a En vivo, Proyectar y PNG)."
+  ]},
   { "v": "1.6.9", "fecha": "2026-12-21", "items": [
     "Alabanzas: los tonos ahora están en un menú «🎼 Filtrar por tono» que se abre al tocarlo, y la lista se ve más ordenada.",
     "Se quitó el botón «App» de la parte de arriba."

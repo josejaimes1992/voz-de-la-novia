@@ -916,6 +916,10 @@ document.addEventListener('click',ev=>{
     case 'pjmd-del-no': PJ.mdel=null; pjRender(); break;
     case 'pjmd-del-yes': (async()=>{ try{ await api('/api/medios/'+ds.id,{method:'DELETE'}); PJ.mlist=(PJ.mlist||[]).filter(x=>x.id!==ds.id); if(PJ.mid===ds.id) PJ.mid=null; PJ.mdel=null; pjRender(true); }catch{ toast('No se pudo borrar.'); } })(); break;
     case 'culto-vivo': openProj({live:true}); break;
+    case 'send-culto': { const id=ds.id||V.songId; const so=S.songs.get(id); if(!so) break;
+      if(!PJ.open){ openProj({live:true}); }
+      if(PJ.songIds.includes(id)){ PJ.min=true; pjRender(); toast('«'+so.title+'» ya está en la lista de Culto en vivo'); break; }
+      PJ.songIds.push(id); pjPersist(); PJ.min=true; pjRender(); render(); toast('📺 «'+so.title+'» agregada a la lista de Culto en vivo'); break; }
     case 'pjgfx-copy': navigator.clipboard.writeText(location.origin+'/obs/graficos?v=6').then(()=>toast('URL de gráficos copiada')).catch(()=>toast('Copia la URL del campo de la izquierda.')); break;
     case 'pj-tab': if(ds.t==='bible'&&typeof BB!=='undefined'&&!BB.data){ bbLoad(); const w=setInterval(()=>{ if(BB.data||BB.err){ clearInterval(w); if(PJ.open&&PJ.tab==='bible') pjRender(true); } },300); setTimeout(()=>clearInterval(w),20000); }
       PJ.tab=ds.t; if(ds.t==='bible'&&V.view==='bible'){ V.tab='songs'; V.view='list'; } pjRender(true); break;

@@ -61,7 +61,7 @@
   Object.assign(window.WebSocket,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}); window.WebSocket.prototype=RWS.prototype;
   function salir(){ try{ sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-did'); localStorage.removeItem('vdn-token'); }catch{} location.replace('/mi-iglesia'); }
   /* Sin proyección aquí (eso está en el programa de la PC) */
-  const st=document.createElement('style'); st.textContent='[data-act="cif-new"],.ch-fab,#ch-panel{display:none!important}'; document.head.appendChild(st);
+  const st=document.createElement('style'); st.textContent='[data-act="cif-new"],[data-act="send-culto"],.ch-fab,#ch-panel{display:none!important}'; document.head.appendChild(st);
   /* Culto en vivo: se ve, y explica cómo proyectar al templo con el programa de la PC */
   window.VDN_SOPORTE='https://wa.me/51981305418?text='+encodeURIComponent('Dios le bendiga, hermano. Soy ________ del Tabernáculo ________, de ________ (ciudad y país). Necesito ayuda con Voz de la Novia: ________');
   /* Descarga directa: Windows (o Mac si la está usando en una Mac) */

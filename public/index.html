@@ -92,7 +92,11 @@ main{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:18px 60px}
 .search{flex:1 1 220px;min-width:0;position:relative}
 .search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}.kmenu{margin:-8px 0 18px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface,transparent);animation:kmIn .15s ease}@keyframes kmIn{from{opacity:0;transform:translateY(-4px)}}.kmenu-btn .kcar{margin-left:6px;transition:transform .15s}.kmenu-btn[aria-expanded="true"] .kcar{transform:rotate(180deg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}.send-culto{background:#c8382d!important;color:#fff!important;border-color:#c8382d!important;font-weight:700}.kmenu{margin:-6px 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface,transparent);animation:kmIn .15s ease}.kmenu .chips{margin-bottom:10px}.kmh{margin:0 0 6px;font:700 11px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kmf{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.fbar{align-items:center}.fcount{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px}
+.rp-big{display:inline-flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;border:0;cursor:pointer;background:linear-gradient(135deg,#e9c45a,#b8892b);color:#1a1408;font-family:var(--f-ui);text-align:left;box-shadow:0 6px 18px rgba(185,137,43,.3)}
+.rp-big:hover{filter:brightness(1.06)}.rp-big .rp-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#1a1408;color:#e9c45a;font-size:15px;padding-left:2px}
+.rp-big b{display:block;font-size:14.5px;line-height:1.1}.rp-big small{display:block;font-size:11.5px;opacity:.8}@keyframes kmIn{from{opacity:0;transform:translateY(-4px)}}.kmenu-btn .kcar{margin-left:6px;transition:transform .15s}.kmenu-btn[aria-expanded="true"] .kcar{transform:rotate(180deg)}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:13px;font-family:var(--f-mono);font-weight:500}
 .chip small{color:var(--muted);margin-left:4px;font-family:var(--f-ui)}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -802,8 +806,14 @@ function viewSongsInner(){
         <button class="btn ghost" data-act="open-excel">▦ Excel</button>
         ${S.isAdmin?'<button class="btn ghost" data-act="go-trash">🗑 Papelera</button>':''}</div></details></div>`:''}
   </div>
-  <div class="chips"><button class="chip aud-chip" data-act="audio-only" aria-pressed="${V.audioOnly}">🎧 Con audio<small>${songs.filter(s=>(s.audio||[]).length).length}</small></button><button class="chip rp-chip" data-act="rp-open" title="Reproducir alabanzas con audio y armar playlists">▶ Reproductor</button>${S.canWrite?`<button class="chip" data-act="missing" aria-pressed="${V.missingOnly}">Falta original<small>${songs.filter(s=>!(s.bodyPro&&s.bodyPro.trim())).length}</small></button>`:''}<button class="chip kmenu-btn" data-act="key-menu" aria-expanded="${!!V.keyOpen}" aria-pressed="${V.key!=='all'}"${V.key!=='all'&&V.key!=='?'?kc(parseKey(V.key)):''}>🎼 ${V.key==='all'?'Filtrar por tono':'Tono: '+esc(disp(V.key))}<small>${V.key==='all'?songs.length:(counts.get(V.key)||0)}</small><span class="kcar" aria-hidden="true">▾</span></button>${V.key!=='all'?`<button class="chip" data-act="key" data-k="all" title="Quitar el filtro de tono">✕ Quitar filtro</button>`:''}</div>
-  ${V.keyOpen?`<div class="chips kmenu" role="menu" aria-label="Filtrar por tono"><button class="chip" data-act="key" data-k="all" aria-pressed="${V.key==='all'}">Todos<small>${songs.length}</small></button>${order.map(c=>`<button class="chip kchip" data-act="key" data-k="${c}" aria-pressed="${V.key===c}"${c==='?'?'':kc(parseKey(c))}>${esc(disp(c))}<small>${counts.get(c)}</small></button>`).join('')}</div>`:''}<div id="song-res">`;
+  ${(()=>{ const nAud=songs.filter(s=>(s.audio||[]).length).length, nMiss=songs.filter(s=>!(s.bodyPro&&s.bodyPro.trim())).length;
+    const act=(V.audioOnly?1:0)+(V.missingOnly?1:0)+(V.key!=='all'?1:0);
+    const pills=[V.audioOnly?`<button class="chip" data-act="audio-only" aria-pressed="true" title="Quitar este filtro">🎧 Con audio ✕</button>`:'',V.missingOnly?`<button class="chip" data-act="missing" aria-pressed="true" title="Quitar este filtro">Falta original ✕</button>`:'',V.key!=='all'?`<button class="chip" data-act="key" data-k="all" aria-pressed="true"${V.key!=='?'?kc(parseKey(V.key)):''} title="Quitar este filtro">Tono: ${esc(disp(V.key))} ✕</button>`:''].join('');
+    return `<div class="chips fbar"><button class="rp-big" data-act="rp-open" title="Escuchar las alabanzas con audio y armar playlists"><span class="rp-ic" aria-hidden="true">▶</span><span><b>Reproductor</b><small>${nAud} alabanzas con audio</small></span></button>
+      <button class="chip kmenu-btn" data-act="key-menu" aria-expanded="${!!V.keyOpen}" aria-pressed="${act>0}">⚙️ Filtros${act?` <b class="fcount">${act}</b>`:''}<span class="kcar" aria-hidden="true">▾</span></button>${pills}${act>1?`<button class="chip ghost" data-act="filters-clear">Quitar todos</button>`:''}</div>
+    ${V.keyOpen?`<div class="kmenu" role="menu" aria-label="Filtros"><p class="kmh">Mostrar</p><div class="chips"><button class="chip aud-chip" data-act="audio-only" aria-pressed="${V.audioOnly}">🎧 Con audio<small>${nAud}</small></button>${S.canWrite?`<button class="chip" data-act="missing" aria-pressed="${V.missingOnly}">Falta original<small>${nMiss}</small></button>`:''}</div>
+      <p class="kmh">Tono</p><div class="chips"><button class="chip" data-act="key" data-k="all" aria-pressed="${V.key==='all'}">Todos<small>${songs.length}</small></button>${order.map(c=>`<button class="chip kchip" data-act="key" data-k="${c}" aria-pressed="${V.key===c}"${c==='?'?'':kc(parseKey(c))}>${esc(disp(c))}<small>${counts.get(c)}</small></button>`).join('')}</div>
+      <div class="kmf"><button class="btn sm" data-act="filters-clear">Quitar filtros</button><button class="btn sm pri" data-act="key-menu">Listo</button></div></div>`:''}`; })()}<div id="song-res">`;
   if(!songs.length) return h+`<div class="empty"><b>El cancionero está vacío</b>El director puede agregar la primera canción con “Nueva canción”. También puedes importar muchas a la vez desde Word, PDF o ChordPro con “Importar”.</div></div>`;
   if(!filtered.length) return h+`<div class="empty"><b>Sin resultados</b>${V.qmode==='title'?'Ningún nombre coincide. Prueba buscar en “Letra” o en “Todo”.':'Prueba con otra palabra, revisa la ortografía o quita el filtro de tono.'}</div></div>`;
   if(toks.length){
@@ -944,9 +954,8 @@ function viewSong(){
   <div class="ctrl">${controls(k,V.shift)}<span class="spacer"></span>
     <button class="btn" data-act="pdf-song" data-mode="letra">${ICON.pdf}PDF letra</button>
     <button class="btn" data-act="pdf-song" data-mode="acordes">${ICON.pdf}PDF acordes</button>
-    <button class="btn" data-act="live-song">${ICON.play}En vivo</button>
-    ${S.canWrite?(typeof PJ!=="undefined"&&PJ.open?`<button class="btn pri" data-act="proj-song" title="Mientras proyectas: pásala a la pantalla ya (o doble toque en la lista)">${ICON.screen}Proyectar ahora</button>`:`<button class="btn" data-act="proj-song">${ICON.screen}Proyectar</button>`):''}
-    ${S.canWrite?`<button class="btn" data-act="add-to-prog">${ICON.list}A programa</button><button class="btn" data-act="edit-song">${ICON.edit}Editar</button><button class="btn" data-act="obs-png" data-id="${esc(s.id)}" title="Imágenes transparentes de cada estrofa para OBS o videos">🖼 PNG</button><button class="btn ghost" data-act="history" data-id="${esc(s.id)}">Historial</button>${(s.audio||[]).length?`<button class="btn" data-act="cif-open" data-id="${esc(s.id)}">🎙 Sacar la letra del audio</button>`:''}`:''}
+    ${S.canWrite?`<button class="btn send-culto" data-act="send-culto" data-id="${esc(s.id)}" title="Agregarla a la lista de Culto en vivo">📺 Enviar a Culto en vivo</button>`:''}
+    ${S.canWrite?`<button class="btn" data-act="add-to-prog">${ICON.list}A programa</button><button class="btn" data-act="edit-song">${ICON.edit}Editar</button><button class="btn ghost" data-act="history" data-id="${esc(s.id)}">Historial</button>${(s.audio||[]).length?`<button class="btn" data-act="cif-open" data-id="${esc(s.id)}">🎙 Sacar la letra del audio</button>`:''}`:''}
   </div>
   ${(s.audio||[]).length&&window.audioSection?audioSection(s):''}
   ${V.chords?verBar(s):''}
@@ -1379,7 +1388,8 @@ document.addEventListener('click',async ev=>{
     case 'nota-set': V.latin=ds.v==='1'; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'nota': V.latin=!V.latin; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'group': V.group=ds.v==='1'; render(); break;
-    case 'key': V.key=ds.k; V.keyOpen=false; render(); break;
+    case 'key': V.key=ds.k; render(); break;
+    case 'filters-clear': V.key='all'; V.audioOnly=false; V.missingOnly=false; V.keyOpen=false; render(); break;
     case 'key-menu': V.keyOpen=!V.keyOpen; render(); break;
     case 'go-list': V.tab='songs'; go('list'); break;
     case 'theme-set': setTheme(ds.t); break;
@@ -1482,7 +1492,7 @@ render(); initStore(); loadSharedFromUrl(); if(window.Acordes) Acordes.load().th
 <script src="/reproductor.js?v=1"></script>
 <script src="/seleccion.js?v=1"></script>
 <script src="/fondos-mov.js?v=1"></script>
-<script src="/proyeccion.js?v=74"></script><script src="/tour.js?v=4"></script>
+<script src="/proyeccion.js?v=75"></script><script src="/tour.js?v=4"></script>
 <script src="/biblia.js?v=13"></script>
 <script src="/mensaje.js?v=22"></script>
 <script src="/chat.js?v=3"></script>
