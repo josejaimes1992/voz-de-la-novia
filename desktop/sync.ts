@@ -69,6 +69,7 @@ function startLoop() {
   setTimeout(() => gSync(false), 20_000); setInterval(() => gSync(false), 60_000);
   /* Registro central: avisa a vozdelanovia.com que esta iglesia existe (nombre, ciudad, usuarios, canciones, versión) */
   setTimeout(regPing, Number(Bun.env.VDN_REG_DELAY || 90_000)); setInterval(regPing, 6 * 3600_000);
+  setTimeout(() => nubeSync(), 25_000); setInterval(() => nubeSync(), 45_000);
   setInterval(() => { if (syncing || !ST) return;
     if (ST.mode === "cloud") syncNow(Date.now() - (ST.lastPull ?? 0) > 5 * 60_000);
     else if (Date.now() - (ST.lastPull ?? 0) > (online === false ? 60_000 : 6 * 3600_000)) syncNow(true); }, 30_000);
@@ -78,9 +79,9 @@ function startLoop() {
 const DIRS = () => ({ data: C.dataDir, brand: C.brandDir, fondos: C.fondosDir });
 const stamp = () => { const d = new Date(); const z = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}`; };
 const rnd = (n: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString("base64url");
-async function regPing() {
+async function regPing(): Promise<boolean> {
   try {
-    if (!ST || ST.mode === "cloud") return;
+    if (!ST || ST.mode === "cloud") return false;
     if (!(ST as any).regId) { (ST as any).regId = "pc_" + rnd(12); (ST as any).regSecret = rnd(24); await saveState(); }
     const cr = await C.db`SELECT data FROM docs WHERE col = 'config' AND id = 'church'`; const cfg = parseJ(cr[0]?.data) || {};
     const us: any[] = (await C.db`SELECT username, name, role, email, active FROM users`).filter((u: any) => u.active !== false && u.active !== 0 && u.active !== "0");
@@ -92,7 +93,27 @@ async function regPing() {
     await fetch(SOURCE + "/api/reg/ping", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15000),
       body: JSON.stringify({ id: (ST as any).regId, secret: (ST as any).regSecret, tipo: "pc", nombre: cfg.name || "", lugar: cfg.place || "", admin_email: admin, version: VERSION,
         users: us.filter(u => u.role !== "pending").length, songs: await cnt("songs"), programs: await cnt("programs"), miembros }) });
-  } catch {}
+    return true;
+  } catch (e) { console.error("regPing:", e); return false; }
+}
+/* ---------- Compartir la iglesia por internet (invitaciones): copia de alabanzas y programas en vozdelanovia.com ---------- */
+let nubeBusy = false, remote: any[] = [], remoteAt = 0;
+const regH = () => ({ "x-vdn-iglesia": (ST as any)?.regId || "", "x-vdn-clave": (ST as any)?.regSecret || "" });
+async function nubeSync(force = false) {
+  if (!ST || !(ST as any).nube || nubeBusy) return; nubeBusy = true;
+  try {
+    const H = regH();
+    const r = await fetch(SOURCE + "/api/reg/datos", { headers: H, signal: AbortSignal.timeout(30000) });
+    if (r.ok) { const j: any = await r.json(); if (j.rev && j.rev !== (ST as any).nubeRev && j.by !== "pc") { try { await mergeDatos(JSON.parse(j.data)); } catch {} (ST as any).nubeRev = j.rev; force = true; } }
+    const lc = await lastChange(C.db);
+    if (force || r.status === 404 || lc > ((ST as any).nubeUp || 0)) {
+      const d: any = await driveDatos(); d.by = "pc";
+      const u = await fetch(SOURCE + "/api/reg/datos", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify(d), signal: AbortSignal.timeout(60000) });
+      if (u.ok) { (ST as any).nubeRev = d.rev; (ST as any).nubeUp = Date.now(); }
+    }
+    const m = await fetch(SOURCE + "/api/reg/miembros", { headers: H, signal: AbortSignal.timeout(15000) }); if (m.ok) { remote = (await m.json()).miembros || []; remoteAt = Date.now(); }
+    await saveState();
+  } catch {} finally { nubeBusy = false; }
 }
 async function churchName() { try { const r = await C.db`SELECT data FROM docs WHERE col = 'config' AND id = 'church'`; return String(parseJ(r[0]?.data)?.name || ""); } catch { return ""; } }
 const safe = (t: string) => t.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
@@ -199,7 +220,7 @@ const gPage = (ok: boolean, msg = "") => new Response(`<!doctype html><html lang
 
 export async function authCfg() { return gConfig(); }
 export function desktopHtml(h: string) {
-  return h.replace("</body>", '<script src="/escritorio.js?v=10" defer></script></body>');
+  return h.replace("</body>", '<script src="/escritorio.js?v=11" defer></script></body>');
 }
 
 /* ---- Llamadas a la nube ---- */
@@ -380,6 +401,7 @@ async function status() {
   return { configured: nUsers > 0, mode: ST?.mode ?? null, cloud: ST?.cloud ?? null, user: ST?.cloudUser?.username ?? null,
     version: VERSION, update: latest && vnum(latest) > vnum(VERSION) ? latest : null, updateNotes: latest && vnum(latest) > vnum(VERSION) ? latestNotes.slice(0, 20) : [], native: Bun.env.VDN_NATIVE === "1",
     online, syncing, pending: pend, rvr: existsSync(`${C.dataDir}/rvr1960.json.gz`), nSermons: Number((await C.db`SELECT count(*) AS n FROM docs WHERE col = 'sermons'`)[0].n), lastPull: ST?.lastPull ?? null, lastPush: ST?.lastPush ?? null, lastTry, error: [lastError, ...partErrors].filter(Boolean).join(" · "), libros: librosProgress, needLogin: !!ST?.needLogin, sermons: sermonsProgress,
+    nube: !!(ST as any)?.nube, remotePending: remote.filter(x => x.rol === "pending").length,
     lan: Object.values(networkInterfaces()).flat().filter((n: any) => n && n.family === "IPv4" && !n.internal).map((n: any) => `http://${n.address}:${Bun.env.PORT || 4747}`), google: gStatus() };
 }
 
@@ -448,6 +470,23 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
     const cfg = { name: church, logo: "/vdn-emblem.jpg?v=1", place: String(b.place ?? "").trim().slice(0, 80) }; await putDoc("config", "church", cfg); C.setCfg(cfg);
     startLoop();
     return J({ token: await newSession(nu.id), user: C.publicUser(nu) });
+  }
+  if (p === "/api/desktop/invite" && req.method === "POST") {
+    const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "Solo el administrador puede invitar." }, 403);
+    if (!ST || ST.mode === "cloud") return J({ error: "Esta PC está conectada a otra nube." }, 400);
+    const b = await req.json().catch(() => ({}));
+    if (!(await regPing())) return J({ error: "Se necesita internet para crear la invitación." }, 503);
+    (ST as any).nube = true; await saveState(); await nubeSync(true);
+    try { const r = await fetch(SOURCE + "/api/reg/invite", { method: "POST", headers: { ...regH(), "content-type": "application/json" }, body: JSON.stringify({ nuevo: !!b.nuevo }), signal: AbortSignal.timeout(15000) });
+      const j: any = await r.json(); if (!r.ok) throw new Error(j.error || "error"); return J({ ...j, church: await churchName(), miembros: remote }); }
+    catch { return J({ error: "No se pudo crear la invitación. Revisa el internet." }, 503); }
+  }
+  if (p === "/api/desktop/miembros") {
+    const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "forbidden" }, 403);
+    if (!(ST as any)?.nube) return J({ miembros: [] });
+    try { const r = await fetch(SOURCE + "/api/reg/miembros", { method: req.method === "POST" ? "POST" : "GET", headers: { ...regH(), "content-type": "application/json" }, body: req.method === "POST" ? await req.text() : undefined, signal: AbortSignal.timeout(15000) });
+      const j: any = await r.json(); if (r.ok) { remote = j.miembros || []; remoteAt = Date.now(); } return J(j, r.status); }
+    catch { return J({ error: "Sin internet" }, 503); }
   }
   if (p === "/api/desktop/sync" && req.method === "POST") {
     if (!(await localUser(req))) return J({ error: "unauthorized" }, 401);

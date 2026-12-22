@@ -63,6 +63,35 @@
     try{ localStorage.removeItem('vdn-token'); }catch{} location.href='/'; }
   /* ---- Conectar teléfonos: código QR con la dirección de esta PC en el Wi-Fi ---- */
   window.vdnPhones=()=>phonesModal();
+  /* ---- Invitar hermanos: enlace por WhatsApp para entrar a esta iglesia desde cualquier lugar con su Google ---- */
+  window.vdnInvite=()=>inviteModal();
+  async function inviteModal(nuevo){ const t=tok(); if(!t){ alert('Primero ingresa con tu usuario de administrador.'); return; }
+    if(!window.qrcode) await new Promise(r=>{ const sc=document.createElement('script'); sc.src='/qrcode.js'; sc.onload=r; sc.onerror=r; document.head.appendChild(sc); });
+    let box=document.getElementById('vdn-inv'); if(!box){ box=document.createElement('div'); box.id='vdn-inv'; box.style.cssText='position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:14px'; document.body.appendChild(box); box.addEventListener('click',e=>{ if(e.target===box) box.hidden=true; }); }
+    const E=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const wrap=h=>`<div style="width:min(600px,100%);max-height:90vh;overflow:auto;background:#141416;color:#efece4;border:1px solid #6b5521;border-radius:18px;padding:20px;font:14.5px/1.5 system-ui,Segoe UI,sans-serif"><div style="display:flex;align-items:center;margin-bottom:8px"><b style="font-size:18px;flex:1;color:#e9c45a">👥 Invitar hermanos</b><button type="button" data-x style="all:unset;cursor:pointer;font-size:22px;color:#a7a395;padding:0 6px">×</button></div>${h}</div>`;
+    box.hidden=false; box.innerHTML=wrap('<p>⏳ Preparando la invitación… (se necesita internet)</p>'); box.querySelector('[data-x]').onclick=()=>box.hidden=true;
+    let d; try{ const r=await fetch('/api/desktop/invite',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({nuevo:!!nuevo})}); d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo.'); }
+    catch(x){ box.innerHTML=wrap(`<p style="color:#ff8a7a">${E(x.message||'No se pudo crear la invitación.')}</p>`); box.querySelector('[data-x]').onclick=()=>box.hidden=true; return; }
+    const msg=`Dios le bendiga 🙏 Te invito a unirte a *${d.church||'nuestra iglesia'}* en Voz de la Novia (alabanzas, programas, Biblia y Mensaje). Abre este enlace y entra con tu cuenta de Google:\n${d.url}`;
+    const qr=u=>{ try{ const q=qrcode(0,'M'); q.addData(u); q.make(); const n=q.getModuleCount(), sc=Math.max(4,Math.floor(200/(n+2))); const c=document.createElement('canvas'); c.width=c.height=sc*(n+2); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.fillStyle='#000'; for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+1)*sc,(r+1)*sc,sc,sc); return c.toDataURL(); }catch{ return ''; } };
+    const ROL={pending:'⏳ Espera tu aprobación',editor:'✏️ Puede editar',lector:'👁 Solo ver'};
+    const list=M=>{ const P=M.filter(m=>m.rol==='pending'), A=M.filter(m=>m.rol!=='pending');
+      return `${P.length?`<h3 style="margin:16px 0 6px;font-size:15px;color:#ffd27a">Solicitudes (${P.length})</h3>${P.map(m=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #2a2a2e"><span style="flex:1;min-width:180px">${E(m.email)}</span><button type="button" data-m="editor" data-e="${E(m.email)}" style="${B('#e9c45a','#1a1408')}">✔ Puede editar</button><button type="button" data-m="lector" data-e="${E(m.email)}" style="${B('#2a2a2e','#efece4')}">👁 Solo ver</button><button type="button" data-m="quitar" data-e="${E(m.email)}" style="${B('transparent','#ff8a7a')}">✕ Rechazar</button></div>`).join('')}`:''}
+      <h3 style="margin:16px 0 6px;font-size:15px">Hermanos con acceso por internet (${A.length})</h3>${A.length?A.map(m=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #2a2a2e"><span style="flex:1;min-width:180px">${E(m.email)}<br><small style="color:#a7a395">${ROL[m.rol]||E(m.rol)}</small></span><button type="button" data-m="${m.rol==='editor'?'lector':'editor'}" data-e="${E(m.email)}" style="${B('#2a2a2e','#efece4')}">${m.rol==='editor'?'Cambiar a solo ver':'Dejar editar'}</button><button type="button" data-m="quitar" data-e="${E(m.email)}" style="${B('transparent','#ff8a7a')}">Quitar</button></div>`).join(''):'<p style="color:#a7a395;margin:0">Todavía nadie. Cuando un hermano abra el enlace, aparecerá aquí para que lo apruebes.</p>'}`; };
+    const B=(bg,fg)=>`all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;background:${bg};color:${fg};border:1px solid #3a3022;font-weight:700;font-size:13px`;
+    const draw=M=>{ box.innerHTML=wrap(`<p style="margin:0 0 12px;color:#cfcab9">Manda este enlace por WhatsApp. El hermano lo abre, entra con <b>su cuenta de Google</b> y queda esperando tu aprobación. Después puede usar la iglesia desde su teléfono o cualquier computadora, <b>desde cualquier lugar</b>. Las alabanzas y programas se copian en vozdelanovia.com para eso.</p>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img alt="QR" src="${qr(d.url)}" style="width:150px;height:150px;border-radius:10px;background:#fff;image-rendering:pixelated"><div style="flex:1;min-width:200px"><div style="font:700 15px monospace;word-break:break-all;color:#ffe6a3">${E(d.url)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-ext style="${B('#25d366','#fff')};text-decoration:none">💬 Enviar por WhatsApp</a><button type="button" data-copy style="${B('#2a2a2e','#efece4')}">🔗 Copiar enlace</button></div>
+        <button type="button" data-new style="all:unset;cursor:pointer;color:#a7a395;font-size:12.5px;margin-top:8px;text-decoration:underline">Cambiar el enlace (el anterior deja de funcionar)</button></div></div>
+      <div id="inv-list">${list(M)}</div>`);
+      box.querySelector('[data-x]').onclick=()=>box.hidden=true;
+      box.querySelector('[data-copy]').onclick=async e=>{ try{ await navigator.clipboard.writeText(d.url); e.target.textContent='✔ Copiado'; }catch{ prompt('Copia el enlace:',d.url); } };
+      box.querySelector('[data-new]').onclick=()=>{ if(confirm('¿Crear un enlace nuevo? El anterior dejará de funcionar.')) inviteModal(true); };
+      const ext=box.querySelector('[data-ext]'); if(ext&&window.vdnNative) ext.onclick=e=>{ e.preventDefault(); vdnNative.openExternal(ext.href); };
+      box.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ const r=await fetch('/api/desktop/miembros',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({email:b.dataset.e,rol:b.dataset.m})}); const j=await r.json(); if(r.ok){ d.miembros=j.miembros; box.querySelector('#inv-list').innerHTML=list(j.miembros); draw(j.miembros); poll(); } else alert(j.error||'No se pudo.'); }catch{ alert('Sin internet.'); } }); };
+    draw(d.miembros||[]);
+  }
   async function phonesModal(){
     if(!window.qrcode) await new Promise(r=>{ const sc=document.createElement('script'); sc.src='/qrcode.js'; sc.onload=r; sc.onerror=r; document.head.appendChild(sc); });
     let lan=[]; try{ lan=(await (await fetch('/api/desktop/status')).json()).lan||[]; }catch{}
@@ -112,6 +141,7 @@
     if(S.mode==='local'||(S.mode==='cloud'&&!S.needLogin)){ menu.innerHTML='';
       mi(S.mode==='local'?'↻ Buscar Mensajes nuevos':'↻ Sincronizar ahora',doSync);
       mi('📱 Conectar teléfonos (código QR)',phonesModal);
+      if(S.mode==='local') mi('👥 Invitar hermanos por WhatsApp'+(S.remotePending?` · ${S.remotePending} ${S.remotePending===1?'solicitud':'solicitudes'}`:''),()=>inviteModal());
       { const g=S.google||{}; const t=tok();
         if(g.connected){ const ago=g.lastUp?Math.max(1,Math.round((Date.now()-g.lastUp)/60000)):0;
           mi(`☁️ Google Drive: ${g.email}${g.busy?' · guardando…':g.error?' · ⚠ '+g.error:ago?' · guardado hace '+(ago<60?ago+' min':Math.round(ago/60)+' h'):''}`,async()=>{ await fetch('/api/desktop/google/sync',{method:'POST',headers:{authorization:'Bearer '+t}}); alert('Guardando en Google Drive. Puedes seguir trabajando.'); poll(); });

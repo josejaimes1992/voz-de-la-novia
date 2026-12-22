@@ -168,11 +168,12 @@ async function logUser(actor: User, target: { id: number; name: string }, action
 const HTML = await Bun.file(appPath("./public/index.html")).text();
 /* La app completa para las iglesias que guardan sus datos en Google Drive (Mi iglesia) */
 const DRIVE_HTML = HTML
-  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><script src="/drive-mode.js?v=3"></script>')
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><script src="/drive-mode.js?v=4"></script>')
   .replace('const CHURCH="Tabernáculo Shalom Adonai";', 'const CHURCH=(function(){try{return sessionStorage.getItem("vdn-church")||"Mi iglesia"}catch(e){return "Mi iglesia"}})();')
   .replace(/<img class="vdn church"[^>]*>/, "")
   .replace('href="/" data-act="home"', 'href="/mi-iglesia/app" data-act="home"')
   .replace("const name=S.user&&S.user.name?", "const name=!window.VDN_DRIVE&&S.user&&S.user.name?")
+  .replace("S.canWrite=!!u&&u.role!=='pending';", "S.canWrite=!!u&&u.role!=='pending'&&u.role!=='lector';")
   .replaceAll("Tabernáculo Shalom Adonai", "Mi iglesia")
   .replace('<link rel="manifest" href="/manifest.webmanifest">', '<link rel="manifest" href="/mi-iglesia.webmanifest">')
   .replace("<title>", '<meta name="robots" content="noindex"><title>');
@@ -550,6 +551,7 @@ const SERVER = Bun.serve({
       if (p === "/mac" || p === "/android" || p === "/iphone" || p === "/descargas") return Response.redirect("/descargar", 302);
       /* Google Drive de cada iglesia: IDs públicos de la app (el "secreto" de escritorio no es secreto para Google en apps instaladas) */
       if (p === "/api/google/config") return json({ desktopId: Bun.env.GOOGLE_DESKTOP_ID || "", desktopSecret: Bun.env.GOOGLE_DESKTOP_SECRET || "", webId: Bun.env.GOOGLE_WEB_ID || "", mail: !!Bun.env.RESEND_KEY });
+      if (/^\/unirme\/[A-Za-z0-9_-]{4,20}$/.test(p) && !Bun.env.DESKTOP) return new Response(Bun.file(appPath("./public/unirme.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/panel" && !Bun.env.DESKTOP) return new Response(Bun.file(appPath("./public/panel.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia/app") return new Response(DRIVE_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia") return new Response(await Bun.file(appPath("./public/mi-iglesia.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });

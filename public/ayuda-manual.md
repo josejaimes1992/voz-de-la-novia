@@ -92,6 +92,14 @@
 - Si Windows o el antivirus bloquea el programa ("Acceso denegado"): abrir **Seguridad de Windows → Protección antivirus y contra amenazas → Historial de protección**, buscar **vdn-server** y elegir **Permitir en el dispositivo** o **Restaurar**. El programa se abre solo al permitirlo.
 - Importar desde **Holyrics**: en Alabanzas → Más → Importar.
 
+## Invitar hermanos (compartir la iglesia por internet)
+- En el programa de la PC, el administrador toca el **cuadrito de abajo a la izquierda** → **👥 Invitar hermanos por WhatsApp** (también está en el menú de su nombre).
+- Aparece un **enlace y un código QR**: **💬 Enviar por WhatsApp** o **🔗 Copiar enlace**. "Cambiar el enlace" crea uno nuevo y el anterior deja de funcionar.
+- El hermano abre el enlace (vozdelanovia.com/unirme/…), toca **Continuar con Google** y queda **esperando aprobación**.
+- El administrador vuelve a **Invitar hermanos** y en **Solicitudes** elige **✔ Puede editar**, **👁 Solo ver** o **✕ Rechazar**. Después puede cambiar el permiso o **Quitar** a alguien.
+- El hermano aprobado entra en **vozdelanovia.com/mi-iglesia** con su Google: en **Mis iglesias** aparece la iglesia y la abre desde el teléfono o cualquier computadora, desde cualquier lugar.
+- Lo que cambian los hermanos llega solo al programa de la PC (cada minuto, con internet) y al revés.
+
 ## Mi iglesia en el teléfono (Google Drive)
 - Entrar a vozdelanovia.com/mi-iglesia → botón de Google → elegir la iglesia (o **Crear mi iglesia**). Se ve como la app de Shalom con los datos de esa iglesia.
 - Lo que se guarda en el teléfono aparece en el programa de la PC (con "Ya tengo mi iglesia en Google") y al revés.

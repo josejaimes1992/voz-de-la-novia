@@ -1,4 +1,8 @@
 [
+  { "v": "1.8.8", "fecha": "2026-12-22", "items": [
+    "Nuevo «👥 Invitar hermanos por WhatsApp»: el administrador manda un enlace, el hermano entra con su cuenta de Google y, cuando lo apruebas (puede editar o solo ver), usa la iglesia desde su teléfono o cualquier computadora, desde cualquier lugar.",
+    "Lo que cambian los hermanos llega solo al programa de la PC, y lo de la PC les llega a ellos."
+  ]},
   { "v": "1.8.7", "fecha": "2026-12-22", "items": [
     "Culto en vivo: el recuadro «En pantalla · en directo» ahora muestra exactamente lo que se ve en el proyector (fondo, fondos en movimiento, letra, tamaño y logo)."
   ]},

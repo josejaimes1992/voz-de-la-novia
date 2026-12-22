@@ -1,0 +1,40 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Únete a tu iglesia · Voz de la Novia</title><link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#0b0906">
+<meta property="og:title" content="Te invitaron a tu iglesia en Voz de la Novia"><meta property="og:description" content="Entra con tu cuenta de Google para unirte: alabanzas, programas, Biblia y Mensaje."><meta property="og:image" content="https://vozdelanovia.com/icon-512.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b0906 url(/bienvenida-fondo.jpg) center/cover fixed;color:#f3ead7;font:16px/1.55 system-ui,Segoe UI,sans-serif}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,6,4,.72),rgba(8,6,4,.92));z-index:0}
+main{position:relative;z-index:1;min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.card{width:min(440px,100%);text-align:center;background:rgba(20,17,12,.88);border:1px solid #6b5521;border-radius:22px;padding:28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.emb{width:92px;height:92px;border-radius:50%;object-fit:cover;box-shadow:0 0 24px rgba(233,196,90,.35)}
+h1{font:700 24px Georgia,serif;color:#e9c45a;margin:14px 0 4px}.ch{font:700 22px Georgia,serif;margin:2px 0}.mu{color:#bdb39c;font-size:14.5px}
+.gw{display:flex;justify-content:center;margin:22px 0 10px;min-height:44px}
+.ok{background:#1f2a1f;border:1px solid #2f5a3a;color:#c8f2d4;border-radius:14px;padding:14px;margin-top:16px;text-align:left}.err{color:#ff9a8a;margin-top:12px}
+a.btn{display:inline-block;margin-top:14px;background:#e9c45a;color:#1a1408;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px}
+.sm{font-size:12.5px;color:#8f8672;margin-top:16px}.sm a{color:#bdb39c}
+</style></head><body><main><div class="card" id="c">
+<img class="emb" src="/bienvenida-emblema.png?v=1" alt="Voz de la Novia">
+<h1>¡Dios le bendiga! 🙏</h1>
+<p class="mu" id="t">Buscando la invitación…</p>
+<div class="gw" id="g"></div><p class="err" id="e" hidden></p>
+<p class="sm">Solo usamos tu correo para saber a qué iglesia perteneces. <a href="/privacidad">Privacidad</a></p>
+</div></main>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const $=s=>document.querySelector(s); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const code=location.pathname.split('/').pop(); let info=null;
+function err(m){ const e=$('#e'); e.hidden=false; e.textContent=m; }
+async function join(cred){ try{ const r=await fetch('/api/reg/join',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Google '+cred},body:JSON.stringify({code})}); const j=await r.json().catch(()=>({}));
+    if(!r.ok) return err(r.status===404?'Esta invitación ya no está activa. Pide un enlace nuevo al administrador.':'No se pudo completar. Intenta otra vez.');
+    $('#g').innerHTML=''; $('#c').insertAdjacentHTML('beforeend', j.estado==='activo'
+      ?`<div class="ok">✔ Ya eres parte de <b>${esc(info.nombre)}</b> con <b>${esc(j.email)}</b>.</div><a class="btn" href="/mi-iglesia?elegir=1">Entrar a mi iglesia</a>`
+      :`<div class="ok">✔ ¡Listo! Tu solicitud llegó a <b>${esc(info.nombre)}</b> con el correo <b>${esc(j.email)}</b>.<br><br>⏳ Cuando el administrador te apruebe, entra en <b>vozdelanovia.com/mi-iglesia</b> con esta misma cuenta de Google y verás tu iglesia.</div><a class="btn" href="/mi-iglesia?elegir=1">Ir a Mi iglesia</a>`); }
+  catch{ err('No se pudo conectar. Revisa tu internet.'); } }
+(async()=>{
+  try{ const r=await fetch('/api/reg/invite-info?code='+encodeURIComponent(code)); if(!r.ok) throw 0; info=await r.json(); }catch{ $('#t').textContent='Esta invitación no existe o ya no está activa. Pide un enlace nuevo al administrador de tu iglesia.'; return; }
+  $('#t').outerHTML=`<p class="mu">Te invitaron a unirte a</p><p class="ch">${esc(info.nombre)}</p>${info.lugar?`<p class="mu">📍 ${esc(info.lugar)}</p>`:''}<p class="mu" style="margin-top:10px">Entra con tu cuenta de Google para unirte. Verás sus alabanzas, programas, la Biblia y el Mensaje.</p>`;
+  const c=await (await fetch('/api/google/config')).json().catch(()=>({})); if(!c.webId) return err('Google no está disponible en este momento.');
+  const go=()=>{ if(!window.google||!google.accounts) return setTimeout(go,200); google.accounts.id.initialize({client_id:c.webId,callback:r=>join(r.credential)});
+    google.accounts.id.renderButton($('#g'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',locale:'es'}); }; go();
+})();
+</script></body></html>

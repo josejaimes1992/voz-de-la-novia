@@ -4,8 +4,9 @@
 (function(){
   const ss=k=>{ try{ return sessionStorage.getItem(k); }catch{ return null; } };
   let G=null; try{ G=JSON.parse(ss('vdn-g')||'null'); }catch{}
-  const DID=ss('vdn-did');
-  if(!G||!G.tok||!DID||G.exp<Date.now()+20000){ location.replace('/mi-iglesia'+(G&&DID?'?vencio=1':'')); return; }
+  const IG=ss('vdn-ig'); /* iglesia de la PC compartida por invitación: sus datos vienen de vozdelanovia.com */
+  const DID=IG?null:ss('vdn-did');
+  if(!G||!G.tok||(!DID&&!IG)||G.exp<Date.now()+20000){ location.replace('/mi-iglesia'+(G&&(DID||IG)?'?vencio=1':'')); return; }
   window.VDN_DRIVE=true;
   try{ if(!localStorage.getItem('vdn-novedades-vista')){ const x=new XMLHttpRequest(); x.open('GET','/novedades.json',false); x.send(); const N=JSON.parse(x.responseText); if(N[0]) localStorage.setItem('vdn-novedades-vista',N[0].v); } }catch{}
   try{ localStorage.setItem('vdn-token',JSON.stringify('drive')); }catch{}
@@ -14,10 +15,15 @@
   const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
   function gone(){ try{ sessionStorage.removeItem('vdn-g'); }catch{} location.replace('/mi-iglesia?vencio=1'); }
   async function gf(path,init={}){ const r=await real(API+path,{...init,headers:{...(init.headers||{}),Authorization:'Bearer '+TOK}}); if(r.status===401){ gone(); throw new Error('auth'); } if(!r.ok) throw new Error('Drive '+r.status); return r; }
-  async function read(){ const d=await (await gf(`/drive/v3/files/${DID}?alt=media`)).json(); d.songs=d.songs||[]; d.programs=d.programs||[]; d.playlists=d.playlists||[]; d.deleted=d.deleted||[]; D=d; lastRead=Date.now(); setChurch(d.church); return d; }
+  let ROL='admin';
+  async function readIg(){ const r=await real('/api/reg/ig/'+IG+'/datos',{headers:{Authorization:'Google '+TOK}}); if(r.status===401){ gone(); throw new Error('auth'); }
+    const j=await r.json().catch(()=>({})); if(r.status===403){ alert(j.error==='pendiente'?'Tu solicitud todavía espera la aprobación del administrador de la iglesia.':'Ya no tienes acceso a esta iglesia.'); location.replace('/mi-iglesia?elegir=1'); throw new Error('forbidden'); }
+    if(!r.ok) throw new Error('nube '+r.status); ROL=j.rol||'lector'; USER.role=ROL==='admin'?'admin':ROL==='lector'?'lector':'moderator'; return JSON.parse(j.data); }
+  async function read(){ const d=IG?await readIg():await (await gf(`/drive/v3/files/${DID}?alt=media`)).json(); d.songs=d.songs||[]; d.programs=d.programs||[]; d.playlists=d.playlists||[]; d.deleted=d.deleted||[]; D=d; lastRead=Date.now(); setChurch(d.church); return d; }
   function setChurch(n){ n=String(n||'Mi iglesia'); try{ sessionStorage.setItem('vdn-church',n); }catch{} document.title=n+' · Voz de la Novia'; const f=document.querySelector('.foot span'); if(f) f.textContent=n; }
   async function upload(obj){
     const body=JSON.stringify(obj);
+    if(IG){ const r=await real('/api/reg/ig/'+IG+'/datos',{method:'PUT',headers:{Authorization:'Google '+TOK,'Content-Type':'application/json'},body}); if(r.status===401){ gone(); throw new Error('auth'); } if(!r.ok) throw new Error('nube '+r.status); return; }
     try{ const r=await gf(`/upload/drive/v3/files/${DID}?uploadType=resumable&fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/json'},body:JSON.stringify({name:'datos.json'})});
       const loc=r.headers.get('Location'); if(loc){ const p=await real(loc,{method:'PUT',headers:{'Content-Type':'application/json'},body}); if(p.ok) return; } }catch(e){ if(String(e.message)==='auth') throw e; }
     await gf(`/upload/drive/v3/files/${DID}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
@@ -59,7 +65,7 @@
   /* El chat del equipo vive en el servidor de cada iglesia (PC): aquí no se conecta */
   const RWS=window.WebSocket; window.WebSocket=function(u,pr){ if(/\/ws\/equipo/.test(String(u))){ const f={readyState:1,send(){},close(){},addEventListener(){},removeEventListener(){}}; return f; } return new RWS(u,pr); };
   Object.assign(window.WebSocket,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}); window.WebSocket.prototype=RWS.prototype;
-  function salir(){ try{ sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-did'); localStorage.removeItem('vdn-token'); }catch{} location.replace('/mi-iglesia'); }
+  function salir(){ try{ sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); localStorage.removeItem('vdn-last-ig'); localStorage.removeItem('vdn-last-did'); localStorage.removeItem('vdn-token'); }catch{} location.replace('/mi-iglesia'); }
   /* Sin proyección aquí (eso está en el programa de la PC) */
   const st=document.createElement('style'); st.textContent='[data-act="cif-new"],[data-act="send-culto"],.ch-fab,#ch-panel{display:none!important}'; document.head.appendChild(st);
   /* Culto en vivo: se ve, y explica cómo proyectar al templo con el programa de la PC */
@@ -78,7 +84,7 @@
         <div class="menu"><button class="btn" id="dm-tour">🧭 Ver el recorrido</button><button class="btn" id="dm-cambiar">⛪ Cambiar o crear otra iglesia</button>
         <a class="btn" href="${DL.u}" download style="text-decoration:none;color:inherit">${DL.t.replace('⬇️','💻')} (para proyectar)</a><a class="btn" href="${window.VDN_SOPORTE}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 Soporte por WhatsApp</a><button class="btn" id="dm-salir">Salir</button></div>`);
       document.getElementById('dm-tour').onclick=()=>{ closeModal(); window.vdnTour&&vdnTour(true); };
-      document.getElementById('dm-cambiar').onclick=()=>{ try{ sessionStorage.removeItem('vdn-did'); }catch{} location.href='/mi-iglesia?elegir=1'; };
+      document.getElementById('dm-cambiar').onclick=()=>{ try{ sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); }catch{} location.href='/mi-iglesia?elegir=1'; };
       document.getElementById('dm-salir').onclick=salir; };
   });
 })();

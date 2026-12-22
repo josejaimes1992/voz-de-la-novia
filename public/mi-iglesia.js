@@ -6,7 +6,8 @@ const GL='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M4
 const API='https://www.googleapis.com';
 /* Al elegir la iglesia se abre la app completa (/mi-iglesia/app). ?simple=1 deja la vista sencilla. */
 const SIMPLE=new URLSearchParams(location.search).has('simple');
-function goApp(id,church){ try{ sessionStorage.setItem('vdn-did',id); localStorage.setItem('vdn-last-did',id); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); }catch{} location.replace('/mi-iglesia/app'); }
+function goIg(id,church){ try{ sessionStorage.setItem('vdn-ig',id); sessionStorage.removeItem('vdn-did'); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); localStorage.setItem('vdn-last-ig',id); localStorage.removeItem('vdn-last-did'); }catch{} location.replace('/mi-iglesia/app'); }
+function goApp(id,church){ try{ sessionStorage.removeItem('vdn-ig'); localStorage.removeItem('vdn-last-ig'); sessionStorage.setItem('vdn-did',id); localStorage.setItem('vdn-last-did',id); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); }catch{} location.replace('/mi-iglesia/app'); }
 let CID='', TOK='', tc=null, D=null, DID='', V={tab:'songs',q:'',song:null,prog:null,shift:0,chords:true,edit:null};
 const ELEGIR=new URLSearchParams(location.search).has('elegir');
 const WANT_NEW=new URLSearchParams(location.search).has('crear');
@@ -73,7 +74,12 @@ async function load(pick){
     const [names,reg]=await Promise.all([Promise.all(L.map(async x=>{ try{ const p=x.parents&&x.parents[0]; return p?(await (await g(`/drive/v3/files/${p}?fields=name`)).json()).name.replace(/^Voz de la Novia – /,''):'Iglesia'; }catch{ return 'Iglesia'; } })),regMine()]);
     const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
     const others=reg.filter(r=>r.tipo!=='drive'&&!names.some(n=>norm(n)===norm(r.nombre)));
-    if(!ELEGIR){ if(last&&L.some(x=>x.id===last)) return openChurch(last); if(L.length===1&&!others.length) return openChurch(L[0].id); if(!L.length&&!others.length) return createView(0); }
+    const READ=['admin','moderator','editor','lector']; const canIg=r=>r.nube&&READ.includes(r.rol);
+    let lastIg=null; try{ lastIg=localStorage.getItem('vdn-last-ig'); }catch{}
+    if(!ELEGIR){ if(lastIg&&others.some(r=>r.id===lastIg&&canIg(r))) return goIg(lastIg,others.find(r=>r.id===lastIg).nombre);
+      if(last&&L.some(x=>x.id===last)) return openChurch(last); if(L.length===1&&!others.length) return openChurch(L[0].id);
+      if(!L.length&&others.length===1&&canIg(others[0])) return goIg(others[0].id,others[0].nombre);
+      if(!L.length&&!others.length) return createView(0); }
     chooser(L,names,others);
   }catch(e){ if(String(e.message)==='auth') return home(); home('No se pudieron leer los datos de tu iglesia. Inténtalo otra vez.'); }
 }
@@ -82,10 +88,13 @@ function chooser(L,names,others){
   $('#app').innerHTML=`<h2 style="margin-bottom:4px">⛪ Mis iglesias</h2>${email?`<p style="color:var(--mu);margin:0 0 14px;font-size:13.5px">Con la cuenta ${esc(email)}</p>`:''}
     <div class="list">${L.map((x,i)=>`<button class="row" data-pick="${x.id}"><span><b>${esc(names[i])}</b><small>📱 Google Drive · toca para entrar</small></span><span class="k">›</span></button>`).join('')}
     ${others.map(r=>r.tipo==='nube'?`<a class="row" href="${esc(r.abrir)}" style="text-decoration:none;color:inherit"><span><b>${esc(r.nombre)}</b><small>☁️ En la nube · toca para abrir</small></span><span class="k">›</span></a>`
+      :r.nube&&['admin','moderator','editor','lector'].includes(r.rol)?`<button class="row" data-ig="${esc(r.id)}" data-n="${esc(r.nombre)}"><span><b>${esc(r.nombre)}</b>${r.lugar?`<small style="display:block">📍 ${esc(r.lugar)}</small>`:''}<small style="display:block">💻 Iglesia compartida · ${r.rol==='lector'?'solo ver':'puedes editar'} · toca para entrar</small></span><span class="k">›</span></button>`
+      :r.rol==='pending'?`<div class="row" style="cursor:default"><span><b>${esc(r.nombre)}</b><small style="display:block">⏳ Tu solicitud espera la aprobación del administrador.</small></span></div>`
       :`<div class="row" style="cursor:default"><span><b>${esc(r.nombre)}</b>${r.lugar?`<small style="display:block">📍 ${esc(r.lugar)}</small>`:''}<small style="display:block">💻 Está en el programa de la computadora de la iglesia. Para usarla en el teléfono, conéctate al mismo Wi-Fi y escanea el código QR de <b>«Conectar teléfono»</b> en la PC.</small></span></div>`).join('')}</div>
     <button class="btn gold" id="c-new" style="width:100%;height:48px;margin-top:14px">+ Crear una iglesia nueva</button>
     <p class="note" style="text-align:center"><button class="back" id="c-out">Salir y entrar con otra cuenta</button></p>`;
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>load(b.dataset.pick));
+  document.querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>goIg(b.dataset.ig,b.dataset.n));
   $('#c-new').onclick=()=>createView(L.length); $('#c-out').onclick=()=>$('#h-out').click(); }
 function createView(has){
   $('#tabs').hidden=true; $('#h-out').hidden=false;
@@ -225,5 +234,5 @@ function render(){ document.querySelectorAll('#tabs button').forEach(b=>b.setAtt
   $('#q').oninput=e=>{ V.q=e.target.value; draw(); }; $('#s-new').onclick=()=>songEditor(null); draw();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ V.tab=b.dataset.tab; V.song=null; V.prog=null; render(); });
-$('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-gmail'); sessionStorage.removeItem('vdn-did'); localStorage.removeItem('vdn-last-did'); }catch{} TOK=''; D=null; home(); };
+$('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-gmail'); sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); localStorage.removeItem('vdn-last-did'); localStorage.removeItem('vdn-last-ig'); }catch{} TOK=''; D=null; home(); };
 if(TOK) load(); else home(new URLSearchParams(location.search).has('vencio')?'Por seguridad, Google pide confirmar cada hora. Toca el botón de Google para seguir.':undefined);
