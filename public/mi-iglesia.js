@@ -26,7 +26,7 @@ async function cfg(){ if(CID) return CID; const j=await (await fetch('/api/googl
 async function login(){ try{ if(!await cfg()) return home('La conexión con Google aún no está activada. Inténtalo más tarde.');
     if(!window.google||!google.accounts) return home('No se pudo cargar Google. Revisa tu internet y vuelve a intentarlo.');
     tc=tc||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/drive.file openid email',callback:r=>{ if(r.error) return home('No se dio permiso en Google.'); TOK=r.access_token; try{ sessionStorage.setItem('vdn-g',JSON.stringify({tok:TOK,exp:Date.now()+(r.expires_in||3600)*1000})); }catch{} load(); }});
-    tc.requestAccessToken({prompt:''});
+    tc.requestAccessToken({prompt:'select_account'});
   }catch(e){ home('No se pudo entrar con Google.'); } }
 async function g(path,init={}){ const r=await fetch(API+path,{...init,headers:{...(init.headers||{}),Authorization:'Bearer '+TOK}});
   if(r.status===401){ TOK=''; try{ sessionStorage.removeItem('vdn-g'); }catch{} throw new Error('auth'); } if(!r.ok) throw new Error('Drive '+r.status); return r; }
@@ -98,12 +98,14 @@ function chooser(L,names,others){
   $('#c-new').onclick=()=>createView(L.length); $('#c-out').onclick=()=>$('#h-out').click(); }
 function createView(has){
   $('#tabs').hidden=true; $('#h-out').hidden=false;
-  $('#app').innerHTML=`<h2>Crear mi iglesia</h2><p style="color:var(--mu)">Se creará en el Google Drive de esta cuenta la carpeta de tu iglesia. Después podrás agregar alabanzas y programas desde aquí o desde el programa de Windows/Mac.</p>
+  const em=sessionStorage.getItem('vdn-gmail')||'';
+  $('#app').innerHTML=`${em&&!has?`<div class="note" style="margin:0 0 14px;padding:12px;border:1px solid var(--line,#2a3a3a);border-radius:12px">No encontramos ninguna iglesia en la cuenta <b>${esc(em)}</b>.<br>¿Tu iglesia está en otra cuenta de Google? <button class="back" id="c-other" style="display:inline;padding:0">Entrar con otra cuenta</button></div>`:''}<h2>Crear mi iglesia</h2><p style="color:var(--mu)">Se creará en el Google Drive de esta cuenta la carpeta de tu iglesia. Después podrás agregar alabanzas y programas desde aquí o desde el programa de Windows/Mac.</p>
     <label class="f">Nombre de la iglesia<input id="c-name" placeholder="Ej. Tabernáculo Betel" maxlength="80"></label>
     <label class="f">Ciudad y país<input id="c-place" placeholder="Ej. Lima, Perú" maxlength="80"></label>
     <button class="btn gold" id="c-go" style="width:100%;height:50px">Crear mi iglesia</button>
     ${has?`<p class="note"><button class="back" id="c-skip">Ya tengo una iglesia en esta cuenta → abrirla</button></p>`:''}`;
   setTimeout(()=>$('#c-name').focus(),50);
+  const co=$('#c-other'); if(co) co.onclick=()=>{ $('#h-out').click(); setTimeout(login,300); };
   if(has) $('#c-skip').onclick=()=>{ location.href='/mi-iglesia?elegir=1'; };
   $('#c-go').onclick=async()=>{ const name=$('#c-name').value.trim(); if(name.length<2) return toast('Escribe el nombre de tu iglesia.'); const b=$('#c-go'); b.disabled=true; b.textContent='Creando…';
     try{ const fr=await (await g('/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:`Voz de la Novia – ${name}`,mimeType:'application/vnd.google-apps.folder',appProperties:{vdn:'iglesia'},description:'Datos de Voz de la Novia de tu iglesia (vozdelanovia.com). No los muevas ni los borres.'})})).json();

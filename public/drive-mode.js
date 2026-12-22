@@ -87,7 +87,7 @@
         const url='https://vozdelanovia.com/mi-iglesia'; let img=''; try{ const q=qrcode(0,'M'); q.addData(url); q.make(); img=q.createDataURL(6,2); }catch{}
         modal('📱 Abrir en el teléfono',`<div style="text-align:center">${img?`<img src="${img}" alt="Código QR" style="width:220px;height:220px;border-radius:12px;background:#fff;padding:6px;image-rendering:pixelated">`:''}
           <p style="margin:12px 0 6px">Apunta con la cámara del teléfono al código (o entra a <b>vozdelanovia.com/mi-iglesia</b>).</p>
-          <p class="muted" style="margin:0;font-size:13.5px">Toca el botón de Google y entra con la <b>misma cuenta de Google de la iglesia</b>. Funciona con cualquier internet, no hace falta estar en el mismo Wi-Fi.</p></div>`); };
+          <p class="muted" style="margin:0;font-size:13.5px">Toca el botón de Google y entra con la <b>misma cuenta de Google de la iglesia</b>${ss('vdn-gmail')?`: <b>${ss('vdn-gmail')}</b>`:''}. Funciona con cualquier internet, no hace falta estar en el mismo Wi-Fi.</p></div>`); };
       document.getElementById('dm-tour').onclick=()=>{ closeModal(); window.vdnTour&&vdnTour(true); };
       document.getElementById('dm-cambiar').onclick=()=>{ try{ sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); }catch{} location.href='/mi-iglesia?elegir=1'; };
       document.getElementById('dm-salir').onclick=salir; };
