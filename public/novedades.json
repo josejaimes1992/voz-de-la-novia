@@ -1,4 +1,7 @@
 [
+  { "v": "1.7.4", "fecha": "2026-12-21", "items": [
+    "Arreglado: después de que sonaba un acorde, el programa quedaba ocupando el procesador sin parar y podía colgarse o cerrarse. Ya no pasa."
+  ]},
   { "v": "1.7.3", "fecha": "2026-12-21", "items": [
     "Acorde directo: con doble clic en la sílaba (o mantener presionado en el teléfono) aparece una casilla pequeña justo encima: escribe C o Do y Enter, sin abrir la ventana de acordes.",
     "El editor de canciones funciona más liviano."

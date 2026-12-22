@@ -99,8 +99,14 @@ let unlocked=false;
 function unlockMedia(){
   if(unlocked) return; unlocked=true;
   try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch{}
-  try{ const a=document.createElement('audio'); a.setAttribute('playsinline',''); a.loop=true; a.volume=0.01;
-    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); window.__vdnSilent=a; }catch{}
+  /* Solo en iPhone/iPad: un audio en silencio para que suene aunque esté en modo silencio.
+     (Antes era un archivo vacío en bucle: en Windows/Android dejaba el procesador ocupado y podía colgar el programa) */
+  const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!iOS) return;
+  try{ const n=8000, buf=new Uint8Array(44+n), v=new DataView(buf.buffer); const w=(o,t)=>{ for(let i=0;i<t.length;i++) buf[o+i]=t.charCodeAt(i); };
+    w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,8000,true); v.setUint32(28,8000,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true); buf.fill(128,44);
+    const a=document.createElement('audio'); a.setAttribute('playsinline',''); a.loop=true; a.volume=0.01; a.src=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+    const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); window.__vdnSilent=a; }catch{}
 }
 function audio(){
   unlockMedia();
