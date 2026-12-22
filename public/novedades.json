@@ -1,4 +1,8 @@
 [
+  { "v": "1.7.7", "fecha": "2026-12-21", "items": [
+    "Corrector: respeta las mayúsculas. Si la letra está TODA EN MAYÚSCULAS, la corrección también (DEJARÉ, ESTÁ, ÉL); si está en minúsculas, sigue en minúsculas.",
+    "Corrector: ahora también corrige «sé que» (Sé que a casa llegaré)."
+  ]},
   { "v": "1.7.6", "fecha": "2026-12-21", "items": [
     "Nuevo corrector de tildes para letras de alabanza: entiende la frase y corrige cantaré, Él vive, no está, yo sé, tú eres, Jesús, corazón, aquí, más…",
     "Corrección automática (se puede apagar): corrige al terminar cada palabra, tanto con acordes como en «Solo letra», sin mover los acordes.",

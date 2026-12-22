@@ -5,6 +5,10 @@
   const L='A-Za-zÁÉÍÓÚÜÑáéíóúüñ';
   const WRE=new RegExp('['+L+']+','g');
   const low=s=>s.toLowerCase(); const strip=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  /* Respeta cómo estaba escrita la palabra: TODO EN MAYÚSCULAS sigue en mayúsculas, Inicial sigue con inicial */
+  const isUp=c=>c!==c.toLowerCase()&&c===c.toUpperCase();
+  function keepCase(to,from,ls){ if(from.length>1&&from===from.toUpperCase()&&from!==from.toLowerCase()) return to.toUpperCase();
+    if(isUp(from[0])||ls) return to[0].toUpperCase()+to.slice(1); return to; }
   const cap=(s,like)=>like&&like[0]===like[0].toUpperCase()&&like[0]!==like[0].toLowerCase()?s[0].toUpperCase()+s.slice(1):s;
 
   /* Palabras que siempre llevan tilde (o mayúscula) */
@@ -69,14 +73,14 @@
       else if(lw==='estas'&&(atEnd||(nl&&ESTA_NEXT.has(nl))||pl==='tú'||pl==='tu'||pl==='no')){ to='estás'; why='«estás» (verbo estar) lleva tilde'; }
       else if(lw==='tu'&&(atEnd||(nl&&TU_NEXT.has(nl))||(pl&&PREP.has(pl)&&atEnd)||pl==='y'&&(atEnd||(nl&&TU_NEXT.has(nl))))){ to='tú'; why='«tú» (persona) lleva tilde; «tu» sin tilde es «tu casa»'; }
       else if(lw==='mi'&&pl&&PREP.has(pl)&&(atEnd||nl==='me'||nl==='mismo'||nl==='también'||nl==='y')){ to='mí'; why='«mí» después de «a, para, por…» lleva tilde'; }
-      else if(lw==='se'&&(pl==='yo'||pl==='ya'&&nl==='que'||pl==='bien'&&nl==='que'||(pl==='no'&&atEnd)||(pl==='lo'&&atEnd))){ to='sé'; why='«sé» (verbo saber) lleva tilde'; }
+      else if(lw==='se'&&(nl==='que'&&(ls||['si','sí','ya','bien','no','pero','mas','y','hoy','bien','porque'].includes(pl))||pl==='yo'||pl==='ya'&&nl==='que'||pl==='bien'&&nl==='que'||(pl==='no'&&atEnd)||(pl==='lo'&&atEnd))){ to='sé'; why='«sé» (verbo saber) lleva tilde'; }
       else if(lw==='si'&&(atEnd&&pl!=='como')||lw==='si'&&nl==='señor'){ to='sí'; why='«sí» (afirmación) lleva tilde'; }
       else if(lw==='mas'&&(atEnd||['que','de','allá','alla','alto','grande','fuerte','y','cerca','dulce','bello','hermoso','santo','puro','precioso','bendito'].includes(nl)||['y','nada','mucho','cada','aún','aun','día','dia','cada','siempre'].includes(pl))){ to='más'; why='«más» (cantidad) lleva tilde'; }
       else if(lw==='aun'&&(atEnd||['más','mas','no','hay','estás','estas','vive','espera','sigue'].includes(nl))){ to='aún'; why='«aún» (todavía) lleva tilde'; }
       else if(['que','como','donde','quien','cuando','cuanto','cual'].includes(lw)&&(text[x.s-1]==='¿'||text[x.s-1]==='¡'||(pl==='sé'||pl==='se')&&pl!=null&&prev&&low(words[i-2]?.w||'')==='no')){ to={que:'qué',como:'cómo',donde:'dónde',quien:'quién',cuando:'cuándo',cuanto:'cuánto',cual:'cuál'}[lw]; why='en preguntas y exclamaciones lleva tilde'; }
       else { const f=future(w); if(f){ to=f.to; sure=f.sure; why=f.sure?'futuro: «yo cantaré» lleva tilde':'si es futuro («él cantará») lleva tilde'; }
         else if(MAYBE[lw]&&!(pl==='yo'||pl==='te'&&/o$/.test(lw)&&lw!=='creo')){ to=MAYBE[lw][0]; sure=false; why=MAYBE[lw][1]; } }
-      if(to){ to=ls?to[0].toUpperCase()+to.slice(1):cap(to,w); add(x,to,sure,why); return; }
+      if(to){ to=keepCase(to,w,ls); if(to===w) return; add(x,to,sure,why); return; }
       /* Primera letra de cada línea en mayúscula */
       if(ls&&/^[a-záéíóúñ]/.test(w)) add(x,w[0].toUpperCase()+w.slice(1),true,'inicio de línea con mayúscula');
     });
