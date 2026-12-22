@@ -78,7 +78,9 @@ async function load(pick){
     const others=reg.filter(r=>(r.tipo!=='drive'||r.nube)&&!names.some(n=>norm(n)===norm(r.nombre)));
     const READ=['admin','moderator','editor','lector','pending']; const canIg=r=>r.nube&&READ.includes(r.rol);
     let lastIg=null; try{ lastIg=localStorage.getItem('vdn-last-ig'); }catch{}
-    if(!ELEGIR){ if(lastIg&&others.some(r=>r.id===lastIg&&canIg(r))) return goIg(lastIg,others.find(r=>r.id===lastIg).nombre);
+    /* Con varias iglesias siempre se elige a mano; solo al volver de una sesión vencida se regresa a la misma */
+    const VENCIO=new URLSearchParams(location.search).has('vencio'), total=L.length+others.filter(canIg).length;
+    if(!ELEGIR&&(VENCIO||total<=1)){ if(lastIg&&others.some(r=>r.id===lastIg&&canIg(r))) return goIg(lastIg,others.find(r=>r.id===lastIg).nombre);
       if(last&&L.some(x=>x.id===last)) return openChurch(last); if(L.length===1&&!others.length) return openChurch(L[0].id);
       if(!L.length&&others.length===1&&canIg(others[0])) return goIg(others[0].id,others[0].nombre);
       if(!L.length&&!others.length) return createView(0); }

@@ -70,6 +70,10 @@
   /* El chat del equipo vive en el servidor de cada iglesia (PC): aquí no se conecta */
   const RWS=window.WebSocket; window.WebSocket=function(u,pr){ if(/\/ws\/equipo/.test(String(u))){ const f={readyState:1,send(){},close(){},addEventListener(){},removeEventListener(){}}; return f; } return new RWS(u,pr); };
   Object.assign(window.WebSocket,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}); window.WebSocket.prototype=RWS.prototype;
+  /* Botón «Cambiar de iglesia» del inicio */
+  const chg=()=>{ try{ sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); sessionStorage.removeItem('vdn-ig-key'); sessionStorage.removeItem('vdn-did-bk'); }catch{} location.href='/mi-iglesia?elegir=1'; };
+  document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-act="vdn-chg-ig"]')){ e.preventDefault(); e.stopImmediatePropagation(); chg(); } },true);
+  { const st2=document.createElement('style'); st2.textContent='.vdn-chg{display:flex;align-items:center;gap:6px;margin:-4px 0 14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface,transparent);color:var(--ink);font:600 13.5px var(--f-ui);cursor:pointer;max-width:100%}.vdn-chg span{font-weight:800;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'; document.head.appendChild(st2); }
   /* ---- Invitar hermanos: la iglesia pasa a la nube de vozdelanovia.com (el administrador sigue siendo el dueño) ---- */
   async function invite(nuevo){
     let id=IG, key=IGKEY;
@@ -128,7 +132,7 @@
   window.addEventListener('load',()=>{
     window.openUserMenu=function(){ const nm=String((D&&D.church)||'Mi iglesia').replace(/[<>&"]/g,'');
       modal(nm,`<p class="muted" style="margin:0 0 12px">⛪ ${IG?(ROL==="admin"?"Iglesia compartida: tú eres el administrador. Las alabanzas y programas están en vozdelanovia.com (con copia en tu Google Drive).":"Iglesia compartida contigo"+(ROL==="lector"?" (solo ver).":"."))+(ss("vdn-gmail")?" Cuenta: "+ss("vdn-gmail"):""):"Tus alabanzas y programas se guardan en el Google Drive de tu iglesia."}</p>
-        <div class="menu">${(!IG||IGKEY)?'<button class="btn" id="dm-inv" style="border-color:#25d366">👥 Invitar hermanos por WhatsApp</button>':''}${PHONE?'':'<button class="btn" id="dm-qr">📱 Abrir en el teléfono (código QR)</button>'}<button class="btn" id="dm-tour">🧭 Ver el recorrido</button><button class="btn" id="dm-cambiar">⛪ Cambiar o crear otra iglesia</button>
+        <div class="menu"><button class="btn" id="dm-cambiar" style="border-color:var(--accent)">⛪ Cambiar de iglesia</button>${(!IG||IGKEY)?'<button class="btn" id="dm-inv" style="border-color:#25d366">👥 Invitar hermanos por WhatsApp</button>':''}${PHONE?'':'<button class="btn" id="dm-qr">📱 Abrir en el teléfono (código QR)</button>'}<button class="btn" id="dm-tour">🧭 Ver el recorrido</button>
         ${PHONE?'':`<a class="btn" href="${DL.u}" download style="text-decoration:none;color:inherit">${DL.t.replace('⬇️','💻')} (para proyectar)</a>`}<a class="btn" href="${window.VDN_SOPORTE}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 Soporte por WhatsApp</a><button class="btn" id="dm-salir">Salir</button></div>`);
       const inv=document.getElementById('dm-inv'); if(inv) inv.onclick=()=>invite(false);
       const qrb=document.getElementById('dm-qr'); if(qrb) qrb.onclick=async()=>{ if(!window.qrcode) await new Promise(r=>{ const sc=document.createElement('script'); sc.src='/qrcode.js'; sc.onload=r; sc.onerror=r; document.head.appendChild(sc); });

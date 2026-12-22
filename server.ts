@@ -168,12 +168,13 @@ async function logUser(actor: User, target: { id: number; name: string }, action
 const HTML = await Bun.file(appPath("./public/index.html")).text();
 /* La app completa para las iglesias que guardan sus datos en Google Drive (Mi iglesia) */
 const DRIVE_HTML = HTML
-  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><script src="/drive-mode.js?v=9"></script>')
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><script src="/drive-mode.js?v=10"></script>')
   .replace('const CHURCH="Tabernáculo Shalom Adonai";', 'const CHURCH=(function(){try{return sessionStorage.getItem("vdn-church")||"Mi iglesia"}catch(e){return "Mi iglesia"}})();')
   .replace(/<img class="vdn church"[^>]*>/, "")
   .replace('href="/" data-act="home"', 'href="/mi-iglesia/app" data-act="home"')
   .replace("const name=S.user&&S.user.name?", "const name=!window.VDN_DRIVE&&S.user&&S.user.name?")
   .replace("S.canWrite=!!u&&u.role!=='pending';", "S.canWrite=!!u&&u.role!=='pending'&&u.role!=='lector';")
+  .replace('<div class="home-hi"><div><h2>${hi}${name}</h2><p>Una fe. Un Mensaje. Una voz.</p></div></div>', '<div class="home-hi"><div><h2>${hi}${name}</h2><p>Una fe. Un Mensaje. Una voz.</p></div></div><button type="button" class="vdn-chg" data-act="vdn-chg-ig">⛪ <span>${esc(CHURCH)}</span> · Cambiar de iglesia</button>')
   .replaceAll("Tabernáculo Shalom Adonai", "Mi iglesia")
   .replace('<link rel="manifest" href="/manifest.webmanifest">', '<link rel="manifest" href="/mi-iglesia.webmanifest">')
   .replace("<title>", '<meta name="robots" content="noindex"><title>');
