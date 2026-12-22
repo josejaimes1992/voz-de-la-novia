@@ -1,4 +1,7 @@
 [
+  { "v": "1.9.7", "fecha": "2026-12-22", "items": [
+    "Programa de PC: al «Bajar mi iglesia de Google Drive», si la cuenta tiene varias iglesias ahora te pregunta cuál quieres bajar (antes tomaba la más reciente sola)."
+  ]},
   { "v": "1.9.6", "fecha": "2026-12-22", "items": [
     "Página de inicio: nuevo botón «¿Tienes dudas?» con el asistente, para preguntar qué se puede hacer con la app antes de instalarla."
   ]},

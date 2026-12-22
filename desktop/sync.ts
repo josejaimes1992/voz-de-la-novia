@@ -200,7 +200,10 @@ async function gFinish(P: any) {
   if (P.intent === "restore") {
     P.msg = "Buscando tu iglesia en Google Drive…";
     const ch = await findChurches(); if (!ch.length) throw new Error(`En la cuenta ${email} no hay ninguna iglesia de Voz de la Novia. Revisa que sea la cuenta correcta o elige "Crear mi iglesia con Google".`);
-    const f = ch.find((c: any) => c.id === x.folder) || ch[0];
+    const f = ch.find((c: any) => c.id === x.folder);
+    if (!f) { if (ch.length === 1) { x.folder = ch[0].id; P.extra = x; return gFinish(P); }
+      /* La cuenta tiene varias iglesias: que la persona elija cuál bajar */
+      P.choices = ch.map((c: any) => ({ id: c.id, name: String(c.name || "").replace(/^Voz de la Novia – /, "") || "Mi iglesia", at: c.modifiedTime || "" })); P.status = "choose"; P.msg = ""; return; }
     P.msg = "Bajando tu iglesia…";
     const rr: any = await gRestore(f.id, f.name, (buf) => restoreBackup(C.db, DIRS(), buf), gDir);
     if (rr && rr.datosOnly) {
@@ -211,11 +214,11 @@ async function gFinish(P: any) {
       ST = { mode: "local", cloud: SOURCE, srcIds: [] } as any; if (j.reg && j.regKey) { (ST as any).regId = j.reg; (ST as any).regSecret = j.regKey; } await saveState();
       const cfg = { name: String(j.church || "").trim().slice(0, 80) || String(f.name || "").replace(/^Voz de la Novia – /, "") || "Mi iglesia", logo: "/vdn-emblem.jpg?v=1", place: String(j.place || "").slice(0, 80) }; await putDoc("config", "church", cfg); C.setCfg(cfg);
       await mergeDatos({ ...j, by: "web" }); startLoop(); gMark(await lastChange(C.db));
-      P.result = { token: await newSession(nu.id), user: C.publicUser(nu), church: cfg.name, others: ch.length - 1, username, password: pw }; P.status = "done"; gSync(true); return;
+      P.result = { token: await newSession(nu.id), user: C.publicUser(nu), church: cfg.name, username, password: pw }; P.status = "done"; gSync(true); return;
     }
     await afterRestore(); gMark(await lastChange(C.db));
     const [adm] = await C.db`SELECT * FROM users WHERE role = 'admin' ORDER BY id LIMIT 1`; const u = adm || (await C.db`SELECT * FROM users ORDER BY id LIMIT 1`)[0];
-    P.result = { token: await newSession(u.id), user: C.publicUser(u), church: String(f.name || "").replace(/^Voz de la Novia – /, ""), others: ch.length - 1 }; P.status = "done"; return;
+    P.result = { token: await newSession(u.id), user: C.publicUser(u), church: String(f.name || "").replace(/^Voz de la Novia – /, "") }; P.status = "done"; return;
   }
   P.result = { ok: true, email }; P.status = "done"; gSync(true);
 }
@@ -442,7 +445,14 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
   }
   if (p === "/api/desktop/google/poll") {
     const P = gPending(new URL(req.url).searchParams.get("state") || ""); if (!P) return J({ status: "error", error: "El ingreso venció. Inténtalo otra vez." });
-    return J({ status: P.status, msg: P.msg || gStatus().progress || "", error: P.error || "", result: P.status === "done" ? P.result : undefined });
+    return J({ status: P.status, msg: P.msg || gStatus().progress || "", error: P.error || "", result: P.status === "done" ? P.result : undefined, choices: P.status === "choose" ? P.choices : undefined, email: P.status === "choose" ? gStatus().email : undefined });
+  }
+  if (p === "/api/desktop/google/choose" && req.method === "POST") {
+    if (configured) return J({ error: "Este programa ya tiene una iglesia configurada." }, 409);
+    const b = await req.json().catch(() => ({})); const P: any = gPending(String(b.state || ""));
+    if (!P || P.status !== "choose" || !(P.choices || []).some((c: any) => c.id === b.folder)) return J({ error: "El ingreso venció. Inténtalo otra vez." }, 400);
+    P.extra = { ...(P.extra || {}), folder: String(b.folder) }; P.status = "working"; P.msg = "Bajando tu iglesia…";
+    gFinish(P).catch((e: any) => { P.status = "error"; P.error = String(e?.message || e); }); return J({ ok: true });
   }
   if (p === "/api/desktop/google/sync" && req.method === "POST") { const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "forbidden" }, 403); gSync(true); return J(gStatus()); }
   if (p === "/api/desktop/google/disconnect" && req.method === "POST") { const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "forbidden" }, 403); await gDisconnect(); return J(gStatus()); }
