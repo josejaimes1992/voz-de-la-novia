@@ -92,6 +92,55 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
 .supp b{color:#fff}
 .supp a{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:#25d366;color:#062b16;font:700 15px Figtree,system-ui,sans-serif;text-decoration:none}
 .supp a svg{width:22px;height:22px}
+
+/* ---------- Barra superior ---------- */
+.nav{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:flex-end;gap:4px;padding:12px clamp(12px,2.4vw,28px)}
+.nav a{padding:8px 12px;border-radius:999px;font:600 14px Figtree,sans-serif;color:#e6f1f2;text-decoration:none;text-shadow:0 1px 6px #000}
+.nav a:hover{background:rgba(3,16,22,.6);color:var(--cy)}
+@media (max-width:760px){.nav{display:none}}
+.more{margin-top:14px;font:600 15px Figtree,sans-serif;color:#e6f1f2;text-decoration:none;display:inline-flex;align-items:center;gap:8px;text-shadow:0 1px 6px #000}
+.more:hover{color:var(--gd)}.more svg{width:18px;height:18px;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(4px)}}
+
+/* ---------- Funciones ---------- */
+.ft{padding:clamp(56px,9vh,100px) 20px clamp(30px,5vh,60px);background:radial-gradient(ellipse 70% 40% at 50% 0%,rgba(240,199,94,.07),transparent 70%),#04141b;border-top:1px solid rgba(240,199,94,.22)}
+.rows{display:flex;flex-direction:column;gap:clamp(56px,10vh,110px);margin-top:clamp(40px,7vh,80px)}
+.row{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(24px,4vw,60px);align-items:center}
+.row.rev{grid-template-columns:1fr 1.25fr}.row.rev .shot{order:2}
+.row.tall{grid-template-columns:.8fr 1.2fr}
+.shot{position:relative;margin:0;border-radius:20px;overflow:hidden;aspect-ratio:3/2;background:#020a0e;border:1px solid rgba(240,199,94,.25);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
+.row.tall .shot{aspect-ratio:2/3;max-width:420px;justify-self:center;width:100%}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity 1.1s ease,transform 6s ease}
+.shot img.on{opacity:1;transform:scale(1)}
+.shot figcaption{position:absolute;left:14px;bottom:14px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(3,12,16,.78);border:1px solid rgba(240,199,94,.45);font:600 13px Figtree,sans-serif;color:#ffe9b0;backdrop-filter:blur(6px);transition:opacity .4s}
+.dots{position:absolute;right:14px;bottom:18px;z-index:2;display:flex;gap:6px}
+.dots button{width:9px;height:9px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.4);cursor:pointer}.dots button.on{background:var(--gd);width:22px;border-radius:6px}
+.txt .lab{display:inline-flex;align-items:center;gap:8px;font:700 12px Figtree,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gd)}
+.txt .lab svg{width:18px;height:18px}
+.txt h3{margin:10px 0 0;font:700 clamp(26px,2.6vw,38px)/1.15 Cinzel,Georgia,serif;color:#fff}
+.txt>p{margin:12px 0 0;color:var(--mu);font-size:clamp(15px,1.15vw,17.5px)}
+.txt>p b{color:#fff}
+.txt ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.txt li{position:relative;padding-left:30px;color:#dce9eb;font-size:15.5px;line-height:1.45}
+.txt li::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:rgba(240,199,94,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0c75e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat;border:1px solid rgba(240,199,94,.45)}
+.txt li b{color:#fff}
+.ask{display:inline-flex;align-items:center;gap:10px;margin-top:22px;height:52px;padding:0 22px 0 8px;border-radius:999px;border:1px solid #6b5521;background:#14110c;color:#e9c45a;font:700 16px Figtree,sans-serif;cursor:pointer;box-shadow:0 0 24px rgba(233,196,90,.18)}
+.ask img{width:38px;height:38px;border-radius:50%;object-fit:cover;box-shadow:0 0 12px rgba(255,190,80,.7)}
+.ask:hover{filter:brightness(1.15)}
+@media (max-width:860px){.row,.row.rev,.row.tall{grid-template-columns:1fr}.row.rev .shot{order:0}.shot{border-radius:16px}}
+
+/* ---------- Y además ---------- */
+.plus{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:clamp(28px,4vh,44px)}
+.pc{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.pc .ico{width:44px;height:44px;border-radius:12px}.pc .ico svg.i{width:24px;height:24px}
+.pc h4{margin:12px 0 4px;font:700 17px Figtree,sans-serif;color:#fff}
+.pc p{margin:0;font-size:14.5px;color:var(--mu);line-height:1.45}
+.plat{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:clamp(34px,6vh,60px) auto 0;max-width:760px}
+.plat span{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(3,16,22,.6);font:600 14.5px Figtree,sans-serif;color:#eaf2f3}
+.plat svg.i{width:18px;height:18px;color:var(--cy)}
+.ctaf{display:flex;justify-content:center;margin-top:26px}
+@media (prefers-reduced-motion:reduce){.shot img{transition:none;transform:none}.more svg{animation:none}}
+
 @media (max-width:640px){
   .hero{padding-top:18px}
   .cta{flex-direction:column;align-items:stretch;width:min(380px,100%)}
@@ -113,9 +162,23 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></symbol>
   <symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M6.5 11H5.5v9.5h13V11h-1"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-wheat" viewBox="0 0 24 24"><path d="M12 22V6"/><path d="M12 9c-3-.3-4.8-2.3-4.8-5 3 .3 4.8 2.3 4.8 5zM12 9c3-.3 4.8-2.3 4.8-5-3 .3-4.8 2.3-4.8 5zM12 13.5c-3-.3-4.8-2.3-4.8-5 3 .3 4.8 2.3 4.8 5zM12 13.5c3-.3 4.8-2.3 4.8-5-3 .3-4.8 2.3-4.8 5z"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8.5 9h7M8.5 12.5h4.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.3 9.2 4.7 4.7 0 0 0 7 18.5z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a14 14 0 0 1 19 0M5.8 12a9 9 0 0 1 12.4 0M9 15.5a4.4 4.4 0 0 1 6 0"/><circle cx="12" cy="19" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-church" viewBox="0 0 24 24"><path d="M12 2.5v4M10 4.5h4M5 21V11l7-4.5 7 4.5v10"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21M3 21h18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 </svg>
 
 <header class="hero">
+  <nav class="nav" aria-label="Secciones"><a href="#funciones">Funciones</a><a href="#descargas">Descargas</a><a href="#" onclick="window.vdnProfesor&&vdnProfesor();return false">¿Tienes dudas?</a><a href="/mi-iglesia">Mi iglesia</a></nav>
   <img class="emb" src="/bienvenida-emblema.png?v=1" alt="Emblema de Voz de la Novia" width="112" height="98">
   <p class="hi">¡Bienvenidos a</p>
   <h1>VOZ DE LA <em>NOVIA!</em></h1>
@@ -130,10 +193,138 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
     <a class="btn pri" href="#descargas">Ir a la aplicación</a>
     <a class="btn" href="/mi-iglesia"><svg class="i"><use href="#i-phone"/></svg>Entrar a Mi iglesia</a>
   </div>
+  <a class="more" href="#funciones">Mira todo lo que puedes hacer <svg class="i"><use href="#i-down"/></svg></a>
   <p class="shal">¿Eres del <b>Tabernáculo Shalom Adonai</b>? <a href="https://shalom.vozdelanovia.com/">Entra a tu nube →</a></p>
   <div class="hspace"></div>
   <p class="powered">POWERED BY: <i>Tabernáculo Shalom Adonai</i></p>
 </header>
+
+<section class="ft" id="funciones">
+  <div class="wrap">
+    <span class="kicker">Lo que tiene Voz de la Novia</span>
+    <h2>Todo el culto en un solo lugar</h2>
+    <p class="lead">Alabanzas con acordes, Biblia, el Mensaje, proyección en el templo y transmisión en vivo. Pensado para <b>devocionalistas, músicos y predicadores</b>.</p>
+
+    <div class="rows">
+      <article class="row">
+        <figure class="shot" data-show><img src="/landing/telefono.webp" alt="Una alabanza con letra y acordes en el teléfono" data-cap="En el teléfono" loading="lazy"><img src="/landing/culto-vivo.webp" alt="Lista de alabanzas en Culto en vivo" data-cap="Busca por nombre, frase o tono" loading="lazy"><figcaption></figcaption></figure>
+        <div class="txt">
+          <span class="lab"><svg class="i"><use href="#i-music"/></svg>Alabanzas</span>
+          <h3>Letras y acordes, siempre a la mano</h3>
+          <p>Todas las alabanzas de tu iglesia con su letra y sus acordes, en la computadora, la tableta o el teléfono.</p>
+          <ul>
+            <li><b>Cambia el tono</b> con un toque y elige acordes en <b>A‑G</b> o <b>Do‑Si</b>.</li>
+            <li><b>Diagramas</b> para guitarra, ukelele y piano, con capo.</li>
+            <li><b>Audios</b> de cada alabanza para ensayar, con velocidad lenta.</li>
+            <li>Versiones de una misma alabanza, <b>PDF</b> de letra o acordes, y búsqueda por nombre, frase o tono.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="row rev">
+        <figure class="shot" data-show><img src="/landing/editor.webp" alt="Editor de acordes con la ventana para elegir acorde" data-cap="Editor de acordes" loading="lazy"><figcaption></figcaption></figure>
+        <div class="txt">
+          <span class="lab"><svg class="i"><use href="#i-pen"/></svg>Editor</span>
+          <h3>Poner acordes es muy fácil</h3>
+          <p>Toca la sílaba exacta y elige el acorde: desde los básicos hasta <b>maj7, sus4, dim</b> o con bajo.</p>
+          <ul>
+            <li><b>Rápido:</b> doble clic sobre la sílaba, escribe el acorde y Enter.</li>
+            <li><b>Estructura</b> con un toque: Intro, Verso, Coro, Puente, Final…</li>
+            <li><b>Corrector ortográfico</b> que pone las tildes por ti.</li>
+            <li>Escúchalo antes de ponerlo y mira la vista previa al instante.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="row tall">
+        <figure class="shot" data-show><img src="/landing/atril.webp" alt="Tableta en un atril mostrando una alabanza" data-cap="En el atril" loading="lazy"><figcaption></figcaption></figure>
+        <div class="txt">
+          <span class="lab"><svg class="i"><use href="#i-tab"/></svg>Para los músicos</span>
+          <h3>Tu tableta es tu cancionero</h3>
+          <p>Pon la tableta en el atril y olvídate de las hojas. Cada músico ve la alabanza en <b>su tono</b>, con letra grande y clara.</p>
+          <ul>
+            <li><b>Programas del culto:</b> arma la lista de alabanzas y compártela por <b>WhatsApp</b>.</li>
+            <li>Cada programa muestra <b>quién lo preparó</b>.</li>
+            <li>El equipo ve los cambios al momento.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="row rev">
+        <figure class="shot" data-show><img src="/landing/biblia.webp" alt="Biblia con los libros por colores en Culto en vivo" data-cap="Biblia RVR 1960" loading="lazy"><img src="/landing/culto-vivo.webp" alt="Pantalla de Culto en vivo" data-cap="Vista previa y En pantalla" loading="lazy"><figcaption></figcaption></figure>
+        <div class="txt">
+          <span class="lab"><svg class="i"><use href="#i-pc"/></svg>Culto en vivo</span>
+          <h3>Proyecta en el templo sin complicaciones</h3>
+          <p>Desde una sola pantalla controlas lo que ve la congregación: <b>alabanzas, Biblia, Mensaje, textos, medios y títulos</b>.</p>
+          <ul>
+            <li><b>Biblia Reina‑Valera 1960</b> con los libros por colores y <b>cita rápida</b>.</li>
+            <li>Ves exactamente lo que está <b>en pantalla</b> antes de pasar al siguiente.</li>
+            <li><b>Lista de hoy</b>, logo de tu iglesia, pantalla en negro y fondos en movimiento.</li>
+            <li>Funciona <b>sin internet</b> en la computadora del templo.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="row">
+        <figure class="shot" data-show><img src="/landing/mensaje-templo.webp" alt="Párrafo del Mensaje proyectado en el templo" data-cap="El Mensaje en el templo" loading="lazy"><figcaption></figcaption></figure>
+        <div class="txt">
+          <span class="lab"><svg class="i"><use href="#i-wheat"/></svg>Mensaje</span>
+          <h3>El Mensaje de la Hora, párrafo por párrafo</h3>
+          <p>Los sermones, listos para leer y proyectar mientras se predica.</p>
+          <ul>
+            <li><b>Busca una frase</b> en todos los mensajes o por título y código.</li>
+            <li>Proyecta el <b>párrafo</b> o resalta solo una <b>cita</b>.</li>
+            <li>Material de Interés para estudiar.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="row rev">
+        <figure class="shot" data-show><img src="/landing/obs-2en2.webp" alt="Transmisión 2 en 2: predicador y texto del Mensaje" data-cap="2 en 2: video y texto" loading="lazy"><img src="/landing/obs-tercio.webp" alt="Letra de la alabanza sobre la cámara" data-cap="Letra sobre la cámara" loading="lazy"><figcaption></figcaption></figure>
+        <div class="txt">
+          <span class="lab"><svg class="i"><use href="#i-live"/></svg>Transmisión</span>
+          <h3>Transmite el culto con OBS</h3>
+          <p>Lleva el culto a los hermanos que están lejos, con un acabado profesional y el <b>logo de tu iglesia</b>.</p>
+          <ul>
+            <li><b>2 en 2:</b> el predicador a un lado y el texto del Mensaje o la Biblia al otro.</li>
+            <li><b>Letra sobre la cámara</b> durante las alabanzas.</li>
+            <li>Se configura en minutos con el botón <b>Configurar transmisión</b>.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="row">
+        <figure class="shot" data-show><img src="/landing/ayuda-ia.webp" alt="Asistente de ayuda respondiendo cómo poner acordes" data-cap="«¿Necesitas ayuda?»" loading="lazy"><figcaption></figcaption></figure>
+        <div class="txt">
+          <span class="lab"><svg class="i"><use href="#i-chat"/></svg>Asistente</span>
+          <h3>Un asistente que te enseña paso a paso</h3>
+          <p>¿No sabes cómo hacer algo? Pregúntale a la ayuda con tus propias palabras y te lo explica con los nombres exactos de los botones.</p>
+          <ul>
+            <li>Disponible dentro de la app con el botón <b>«¿Necesitas ayuda?»</b>.</li>
+            <li>Pensado para hermanos con poca experiencia en computadoras.</li>
+            <li>Y si hace falta, <b>soporte por WhatsApp</b> con una persona.</li>
+          </ul>
+          <button type="button" class="ask" onclick="window.vdnProfesor&&vdnProfesor()"><img src="/ayuda-luz.jpg" alt="">Pruébalo ahora: pregúntale</button>
+        </div>
+      </article>
+    </div>
+
+    <span class="kicker" style="margin-top:clamp(70px,11vh,120px)">Y además</span>
+    <h2>Pensado para toda la iglesia</h2>
+    <div class="plus">
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-users"/></svg></span><h4>Invita a los hermanos</h4><p>Comparte tu iglesia con un código QR o por WhatsApp. Tú decides quién solo ve y quién puede editar.</p></div>
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-cloud"/></svg></span><h4>Tus datos, en tu Google Drive</h4><p>Tu iglesia se guarda en la cuenta de Google de tu iglesia, con copia de seguridad.</p></div>
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-wifi"/></svg></span><h4>Funciona sin internet</h4><p>En la computadora del templo todo sigue funcionando aunque se corte la conexión.</p></div>
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-phone"/></svg></span><h4>Teléfonos conectados</h4><p>Escanea el QR de la computadora y controla la proyección o sigue las alabanzas desde el teléfono.</p></div>
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-list"/></svg></span><h4>Programas del culto</h4><p>Arma, duplica y comparte el programa; cada uno muestra quién lo preparó.</p></div>
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-play"/></svg></span><h4>Reproductor y audios</h4><p>Sube los audios de tus alabanzas y escúchalos en el reproductor para ensayar.</p></div>
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-hist"/></svg></span><h4>Historial de cambios</h4><p>Ves quién cambió cada alabanza y cuándo, y puedes recuperar lo anterior.</p></div>
+      <div class="pc"><span class="ico"><svg class="i"><use href="#i-church"/></svg></span><h4>Con la identidad de tu iglesia</h4><p>Tu nombre, tu logo y tus fondos en la proyección y en la transmisión.</p></div>
+    </div>
+    <div class="plat"><span><svg class="i"><use href="#i-pc"/></svg>Windows</span><span><svg class="i"><use href="#i-mac"/></svg>Mac</span><span><svg class="i"><use href="#i-phone"/></svg>Android</span><span><svg class="i"><use href="#i-tab"/></svg>iPhone y iPad</span><span><svg class="i"><use href="#i-web"/></svg>Web</span></div>
+    <div class="ctaf"><a class="btn pri" href="#descargas">Elegir mi versión</a></div>
+  </div>
+</section>
 
 <main class="dl" id="descargas">
   <div class="wrap">
@@ -271,6 +462,16 @@ kbd{font:600 12.5px Figtree,sans-serif;padding:1px 6px;border-radius:6px;backgro
     if(!j) return; var v=String(j.tag_name||'').replace(/^escritorio-v/,''); if(v) document.getElementById('ver').textContent=' (versión '+v+')';
     (j.assets||[]).forEach(function(a){ document.querySelectorAll('[data-size="'+a.name+'"]').forEach(function(e){ e.textContent=Math.round(a.size/1048576)+' MB'; }); });
   }).catch(function(){});
+})();
+</script>
+<script>
+(function(){ /* Imágenes que se desvanecen y van cambiando */
+  var red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-show]').forEach(function(f){ var im=[].slice.call(f.querySelectorAll('img')), cap=f.querySelector('figcaption'), i=0, t=null, dots=null;
+    function go(n){ i=(n+im.length)%im.length; im.forEach(function(x,k){ x.classList.toggle('on',k===i); }); cap.textContent=im[i].dataset.cap||''; if(dots) [].forEach.call(dots.children,function(d,k){ d.classList.toggle('on',k===i); }); }
+    if(im.length>1){ dots=document.createElement('div'); dots.className='dots'; im.forEach(function(_,k){ var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Imagen '+(k+1)); b.onclick=function(){ go(k); start(); }; dots.appendChild(b); }); f.appendChild(dots); }
+    function start(){ clearInterval(t); if(im.length>1&&!red) t=setInterval(function(){ go(i+1); },4500); }
+    go(0); start(); });
 })();
 </script>
 <script src="/dl-ayuda.js?v=2"></script>

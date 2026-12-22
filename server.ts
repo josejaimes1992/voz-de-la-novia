@@ -585,6 +585,7 @@ const SERVER = Bun.serve({
       if (p === "/api/proyector" && req.method === "GET") return json(C.P);
       if (p === "/logo.jpg") return new Response(LOGO, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } });
       if (STATIC[p]) return new Response(Bun.file(appPath("./public" + p)), { headers: { "content-type": STATIC[p], "cache-control": "public, max-age=3600" } });
+      if (/^\/landing\/[a-z0-9-]+\.webp$/.test(p)) { const f = Bun.file(appPath("./public" + p)); if (await f.exists()) return new Response(f, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }); }
 
       const am = p.match(/^\/audio\/([^/]+)$/);
       if (am && (req.method === "GET" || req.method === "HEAD")) {
