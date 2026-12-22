@@ -92,7 +92,7 @@ main{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:18px 60px}
 .search{flex:1 1 220px;min-width:0;position:relative}
 .search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}.kmenu{margin:-8px 0 18px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface,transparent);animation:kmIn .15s ease}@keyframes kmIn{from{opacity:0;transform:translateY(-4px)}}.kmenu-btn .kcar{margin-left:6px;transition:transform .15s}.kmenu-btn[aria-expanded="true"] .kcar{transform:rotate(180deg)}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:13px;font-family:var(--f-mono);font-weight:500}
 .chip small{color:var(--muted);margin-left:4px;font-family:var(--f-ui)}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -505,7 +505,7 @@ body.live-on .ch-fab,body.live-on .rp-bar,body.live-on #dk-sync{display:none!imp
   </div>
   <button class="live-btn" id="live-btn" data-act="culto-vivo" hidden title="Abrir la consola de proyección: alabanzas, Biblia y Mensaje"><i></i>Culto en vivo</button>
   <button class="nota theme-btn" id="theme-btn" data-act="theme-next" title="Cambiar tema: oscuro, día o sepia"><i></i><span>Tema</span></button>
-  <a class="nota" id="app-link" href="/instalar" style="font-family:var(--f-ui);font-weight:600;text-decoration:none;display:inline-flex;align-items:center" title="Instalar la app en el teléfono o compartirla">📲 App</a>
+  <a class="nota" id="app-link" hidden href="/instalar" style="font-family:var(--f-ui);font-weight:600;text-decoration:none;display:inline-flex;align-items:center" title="Instalar la app en el teléfono o compartirla">📲 App</a>
   <button class="nota" id="auth" data-act="auth" style="font-family:var(--f-ui);font-weight:600">Ingresar</button>
 </div></header>
 <main id="view"><div class="loading">Abriendo Voz de la Novia…</div></main>
@@ -802,8 +802,8 @@ function viewSongsInner(){
         <button class="btn ghost" data-act="open-excel">▦ Excel</button>
         ${S.isAdmin?'<button class="btn ghost" data-act="go-trash">🗑 Papelera</button>':''}</div></details></div>`:''}
   </div>
-  <div class="chips"><button class="chip aud-chip" data-act="audio-only" aria-pressed="${V.audioOnly}">🎧 Con audio<small>${songs.filter(s=>(s.audio||[]).length).length}</small></button><button class="chip rp-chip" data-act="rp-open" title="Reproducir alabanzas con audio y armar playlists">▶ Reproductor</button>${S.canWrite?`<button class="chip" data-act="missing" aria-pressed="${V.missingOnly}">Falta original<small>${songs.filter(s=>!(s.bodyPro&&s.bodyPro.trim())).length}</small></button>`:''}<button class="chip" data-act="key" data-k="all" aria-pressed="${V.key==='all'}">Todos<small>${songs.length}</small></button>
-  ${order.map(c=>`<button class="chip kchip" data-act="key" data-k="${c}" aria-pressed="${V.key===c}"${c==='?'?'':kc(parseKey(c))}>${esc(disp(c))}<small>${counts.get(c)}</small></button>`).join('')}</div><div id="song-res">`;
+  <div class="chips"><button class="chip aud-chip" data-act="audio-only" aria-pressed="${V.audioOnly}">🎧 Con audio<small>${songs.filter(s=>(s.audio||[]).length).length}</small></button><button class="chip rp-chip" data-act="rp-open" title="Reproducir alabanzas con audio y armar playlists">▶ Reproductor</button>${S.canWrite?`<button class="chip" data-act="missing" aria-pressed="${V.missingOnly}">Falta original<small>${songs.filter(s=>!(s.bodyPro&&s.bodyPro.trim())).length}</small></button>`:''}<button class="chip kmenu-btn" data-act="key-menu" aria-expanded="${!!V.keyOpen}" aria-pressed="${V.key!=='all'}"${V.key!=='all'&&V.key!=='?'?kc(parseKey(V.key)):''}>🎼 ${V.key==='all'?'Filtrar por tono':'Tono: '+esc(disp(V.key))}<small>${V.key==='all'?songs.length:(counts.get(V.key)||0)}</small><span class="kcar" aria-hidden="true">▾</span></button>${V.key!=='all'?`<button class="chip" data-act="key" data-k="all" title="Quitar el filtro de tono">✕ Quitar filtro</button>`:''}</div>
+  ${V.keyOpen?`<div class="chips kmenu" role="menu" aria-label="Filtrar por tono"><button class="chip" data-act="key" data-k="all" aria-pressed="${V.key==='all'}">Todos<small>${songs.length}</small></button>${order.map(c=>`<button class="chip kchip" data-act="key" data-k="${c}" aria-pressed="${V.key===c}"${c==='?'?'':kc(parseKey(c))}>${esc(disp(c))}<small>${counts.get(c)}</small></button>`).join('')}</div>`:''}<div id="song-res">`;
   if(!songs.length) return h+`<div class="empty"><b>El cancionero está vacío</b>El director puede agregar la primera canción con “Nueva canción”. También puedes importar muchas a la vez desde Word, PDF o ChordPro con “Importar”.</div></div>`;
   if(!filtered.length) return h+`<div class="empty"><b>Sin resultados</b>${V.qmode==='title'?'Ningún nombre coincide. Prueba buscar en “Letra” o en “Todo”.':'Prueba con otra palabra, revisa la ortografía o quita el filtro de tono.'}</div></div>`;
   if(toks.length){
@@ -1379,7 +1379,8 @@ document.addEventListener('click',async ev=>{
     case 'nota-set': V.latin=ds.v==='1'; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'nota': V.latin=!V.latin; lsSet('cancionero-latin',V.latin); render(); if(V.live) renderLive(); break;
     case 'group': V.group=ds.v==='1'; render(); break;
-    case 'key': V.key=ds.k; render(); break;
+    case 'key': V.key=ds.k; V.keyOpen=false; render(); break;
+    case 'key-menu': V.keyOpen=!V.keyOpen; render(); break;
     case 'go-list': V.tab='songs'; go('list'); break;
     case 'theme-set': setTheme(ds.t); break;
     case 'share-make': { const p=S.programs.get(V.programId); if(!p) break; const wa=window.open('','_blank');
