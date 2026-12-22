@@ -1405,12 +1405,27 @@ function songEntry(s,shift,note){ const k=songKey(s); return {song:s,shift,keyTe
 /* ============ Eventos ============ */
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,3200); }
 /* Botón «Atrás» del navegador/teléfono: cada pantalla queda en el historial para volver a la anterior */
-function navState(){ const o={}; for(const k of ['view','tab','songId','programId']) o[k]=V[k]; return o; }
+function navState(){ const o={}; for(const k of ['view','tab','songId','programId']) o[k]=V[k]; if(V.view==='edit') o.editTok=V.editTok; return o; }
 var navRestoring=false;
-addEventListener('popstate',e=>{ const st=e.state&&e.state.vdn; if(!st) return; navRestoring=true;
-  try{ if(typeof closeModal==='function') closeModal(); if(V.view==='edit'&&st.view!=='edit') V.draft=null; if(st.view==='song'&&st.songId&&!S.songs.has(st.songId)) st.view='list'; if(st.view==='edit'&&!V.draft) st.view=st.songId&&S.songs.has(st.songId)?'song':'list'; go(st.view,{...st}); } finally{ navRestoring=false; } });
+addEventListener('popstate',e=>{ const st=e.state&&e.state.vdn; if(!st) return;
+  if(V.view==='edit'&&V.draft){ if(st.view==='edit'&&st.editTok===V.editTok) return;
+    const tg=st.view==='edit'?{view:st.songId&&S.songs.has(st.songId)?'song':'list',extra:{songId:st.songId,tab:st.tab}}:{view:st.view,extra:{...st}};
+    try{ history.pushState({vdn:navState()},''); }catch{} askLeave(tg); return; }
+  navRestoring=true;
+  try{ if(typeof closeModal==='function') closeModal(); if(st.view==='song'&&st.songId&&!S.songs.has(st.songId)) st.view='list'; if(st.view==='edit'&&!V.draft) st.view=st.songId&&S.songs.has(st.songId)?'song':'list'; go(st.view,{...st}); } finally{ navRestoring=false; } });
 try{ history.replaceState({vdn:navState()},''); }catch{}
+/* Salir de Editar: siempre hay que elegir Guardar o Descartar */
+function askLeave(pending){ V.pendingNav=pending;
+  $('#modal-root').innerHTML=`<div class="scrim" data-act="leave-stay"><div class="modal" role="dialog" aria-label="Salir de editar" data-stop style="width:min(440px,100%)">
+    <header><h3>¿Guardar los cambios?</h3><button class="btn ghost" data-act="leave-stay" aria-label="Seguir editando">${ICON.x}</button></header>
+    <div class="body" style="display:grid;gap:10px"><p style="margin:0">Estás editando <b>${esc((V.draft&&($('#e-title')?.value||V.draft.title))||'esta canción')}</b>. Antes de salir, elige qué hacer con los cambios.</p>
+      <button class="btn pri" data-act="leave-save" style="height:46px">💾 Guardar cambios</button>
+      <button class="btn danger" data-act="leave-discard" style="height:46px">Descartar cambios</button>
+      <button class="btn ghost" data-act="leave-stay">Seguir editando</button></div></div></div>`; }
+addEventListener('beforeunload',e=>{ if(V.view==='edit'&&V.draft){ e.preventDefault(); e.returnValue=''; } });
 function go(view,extra={}){
+  if(V.view==='edit'&&V.draft&&view!=='edit'){ askLeave({view,extra}); return; }
+  if(view==='edit'&&V.view!=='edit') V.editTok=Date.now();
   if(V.view==='list'&&view!=='list') V.listY=window.scrollY;
   const before=JSON.stringify(navState());
   Object.assign(V,{view,confirm:null},extra);
@@ -1475,8 +1490,11 @@ document.addEventListener('click',async ev=>{
     case 'new-song': V.placer=false; V.etab='basica'; V.draft={id:newId('c'),title:'',author:'',key:'',category:'',body:'',notes:''}; go('edit'); break;
     case 'edit-song': V.placer=false; V.etab=(V.ver==='original'?'original':'basica'); V.draft={...S.songs.get(V.songId)}; go('edit'); break;
     case 'cancel-edit': V.draft=null; S.songs.has(V.songId)?go('song'):go('list'); break;
+    case 'leave-stay': closeModal(); V.pendingNav=null; break;
+    case 'leave-discard': { const pn=V.pendingNav; V.pendingNav=null; closeModal(); V.draft=null; if(pn) go(pn.view,pn.extra); break; }
+    case 'leave-save': { const pn=V.pendingNav; V.pendingNav=null; closeModal(); V.afterSave=pn; const b=document.querySelector('[data-act="save-song"]'); if(b) b.click(); break; }
     case 'convert': { const ta=edTA(); ta.value=convertChordsOverLyrics(ta.value); ta.dispatchEvent(new Event('input')); toast('Acordes convertidos. Revisa la vista previa.'); break; }
-    case 'save-song': { const d=readDraft(); if(!d.title){ toast('Ponle un título a la canción.'); $('#e-title').focus(); break; } if(!S.songs.has(d.id)&&V.confirm!=='dup-save'){ const dup=findDuplicate(d,[...S.songs.values()],d.id); if(dup){ V.confirm='dup-save'; V.dupInfo=dup; render(); toast('Esta canción parece que ya existe. Revisa el aviso.'); break; } } if(V.confirm==='dup-save') V.confirm=null; delete d.ejemplo; delete d.updatedBy; delete d.updatedAt; { const o=S.songs.get(d.id); if(o&&window.cifChordSig){ if(cifChordSig(o.body)!==cifChordSig(d.body)) delete d.chordsAuto; if(cifChordSig(o.bodyPro)!==cifChordSig(d.bodyPro)) delete d.chordsProAuto; const lyr=t=>String(t||'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim(); if(lyr(o.body)!==lyr(d.body)) delete d.lyricsAuto; } } if(await writeDoc('songs',d)){ V.draft=null; V.songId=d.id; V.shift=0; go('song'); toast('Canción guardada.'); } break; }
+    case 'save-song': { const d=readDraft(); if(!d.title){ toast('Ponle un título a la canción.'); $('#e-title').focus(); break; } if(!S.songs.has(d.id)&&V.confirm!=='dup-save'){ const dup=findDuplicate(d,[...S.songs.values()],d.id); if(dup){ V.confirm='dup-save'; V.dupInfo=dup; render(); toast('Esta canción parece que ya existe. Revisa el aviso.'); break; } } if(V.confirm==='dup-save') V.confirm=null; delete d.ejemplo; delete d.updatedBy; delete d.updatedAt; { const o=S.songs.get(d.id); if(o&&window.cifChordSig){ if(cifChordSig(o.body)!==cifChordSig(d.body)) delete d.chordsAuto; if(cifChordSig(o.bodyPro)!==cifChordSig(d.bodyPro)) delete d.chordsProAuto; const lyr=t=>String(t||'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim(); if(lyr(o.body)!==lyr(d.body)) delete d.lyricsAuto; } } if(await writeDoc('songs',d)){ V.draft=null; V.songId=d.id; V.shift=0; const pn=V.afterSave; V.afterSave=null; if(pn) go(pn.view,pn.extra); else go('song'); toast('Canción guardada.'); } else V.afterSave=null; break; }
     case 'del-song': readDraft(); V.confirm='del-song'; render(); break;
     case 'del-song-yes': await removeDoc('songs',V.draft.id); V.draft=null; go('list'); toast('Canción enviada a la papelera. Puedes rescatarla durante 60 días.'); break;
     case 'confirm-no': if(V.view==='edit') readDraft(); V.confirm=null; render(); break;
