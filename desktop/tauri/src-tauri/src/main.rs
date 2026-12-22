@@ -32,7 +32,10 @@ fn start_server() -> Result<Option<Child>, String> {
     let srv = dir.join(if cfg!(windows) { "vdn-server.exe" } else { "vdn-server" });
     let mut c = Command::new(&srv);
     c.env("VDN_NO_OPEN", "1").env("VDN_NATIVE", "1").env("VDN_PARENT_PID", std::process::id().to_string()).env("VDN_VERSION", env!("CARGO_PKG_VERSION"));
-    if let Ok(log) = std::fs::File::create(data_dir().join("servidor.log")) {
+    /* El registro se guarda agregando (no se pierde lo que pasó antes de un reinicio); si crece mucho se empieza de nuevo */
+    let lp = data_dir().join("servidor.log");
+    if std::fs::metadata(&lp).map(|m| m.len() > 2_000_000).unwrap_or(false) { let _ = std::fs::remove_file(&lp); }
+    if let Ok(log) = std::fs::OpenOptions::new().create(true).append(true).open(&lp) {
         if let Ok(l2) = log.try_clone() { c.stdout(log).stderr(l2); }
     }
     #[cfg(windows)]
@@ -184,6 +187,19 @@ fn main() {
                 while !server_up() && t0.elapsed() < Duration::from_secs(60) { std::thread::sleep(Duration::from_millis(250)); }
                 if server_up() { let _ = main.navigate(app_url("/")); }
                 else { let _ = main.eval("var e=document.getElementById('e');e.style.display='block';e.textContent='El servidor no respondió. Cierra y vuelve a abrir el programa.'"); }
+                /* Vigilante: si el servidor interno se cae (antivirus, cierre inesperado), se vuelve a abrir solo y se recarga la ventana */
+                let mut fails = 0u32;
+                loop {
+                    std::thread::sleep(Duration::from_secs(3));
+                    if server_up() { fails = 0; continue; }
+                    fails += 1;
+                    if fails < 2 { continue; }
+                    { let st = handle.state::<Server>(); let mut g = st.0.lock().unwrap(); if let Some(mut c) = g.take() { let _ = c.kill(); } }
+                    match start_server() { Ok(child) => { *handle.state::<Server>().0.lock().unwrap() = child; } Err(_) => { continue; } }
+                    let t1 = Instant::now();
+                    while !server_up() && t1.elapsed() < Duration::from_secs(40) { std::thread::sleep(Duration::from_millis(250)); }
+                    if server_up() { let _ = main.navigate(app_url("/")); fails = 0; }
+                }
             });
             Ok(())
         })
