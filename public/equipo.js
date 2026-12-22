@@ -57,6 +57,7 @@ function openUserMenu(){
     <div class="menu">
       ${S.isAdmin&&S.pending?`<button class="btn" data-act="t-users">👤 ${S.pending} ${S.pending===1?'persona espera':'personas esperan'} aprobación</button>`:''}
       ${S.isAdmin?`<button class="btn" data-act="t-changes">Cambios del equipo ${S.unread?`<span class="badge">${S.unread}</span>`:''}</button><button class="btn" data-act="t-users">Gestor de usuarios</button>`:''}
+      ${window.vdnPhones?`<button class="btn" onclick="closeModal();vdnPhones()">📱 Conectar teléfonos (código QR)</button>`:''}
       ${S.isAdmin&&window.vdnInvite?`<button class="btn" onclick="closeModal();vdnInvite()">👥 Invitar hermanos por WhatsApp</button>`:''}
       <button class="btn" data-act="t-profile">Mi perfil (nombre, correo y foto)</button>
       ${!window.__VDN_NATIVE__&&!window.VDN_DRIVE?`<a class="btn" href="/mi-iglesia?elegir=1" style="text-decoration:none;color:inherit">⛪ Mis iglesias / cambiar de iglesia</a>`:''}
