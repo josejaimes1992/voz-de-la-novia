@@ -166,7 +166,7 @@ async function logUser(actor: User, target: { id: number; name: string }, action
 const HTML = await Bun.file(appPath("./public/index.html")).text();
 /* La app completa para las iglesias que guardan sus datos en Google Drive (Mi iglesia) */
 const DRIVE_HTML = HTML
-  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><script src="/drive-mode.js?v=1"></script><script src="/tour.js?v=1"></script>')
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8"><script src="/drive-mode.js?v=2"></script><script src="/tour.js?v=2"></script>')
   .replace('const CHURCH="Tabernáculo Shalom Adonai";', 'const CHURCH=(function(){try{return sessionStorage.getItem("vdn-church")||"Mi iglesia"}catch(e){return "Mi iglesia"}})();')
   .replace(/<img class="vdn church"[^>]*>/, "")
   .replace('href="/" data-act="home"', 'href="/mi-iglesia/app" data-act="home"')

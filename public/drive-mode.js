@@ -61,13 +61,19 @@
   Object.assign(window.WebSocket,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}); window.WebSocket.prototype=RWS.prototype;
   function salir(){ try{ sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-did'); localStorage.removeItem('vdn-token'); }catch{} location.replace('/mi-iglesia'); }
   /* Sin proyección aquí (eso está en el programa de la PC) */
-  const st=document.createElement('style'); st.textContent='#live-btn,[data-act="culto-vivo"],[data-act="cif-new"],.ch-fab,#ch-panel{display:none!important}'; document.head.appendChild(st);
+  const st=document.createElement('style'); st.textContent='[data-act="cif-new"],.ch-fab,#ch-panel{display:none!important}'; document.head.appendChild(st);
+  /* Culto en vivo: se ve, y explica cómo proyectar al templo con el programa de la PC */
+  window.VDN_SOPORTE='https://wa.me/51981305418?text='+encodeURIComponent('Dios le bendiga, hermano. Soy ________ del Tabernáculo ________, de ________ (ciudad y país). Necesito ayuda con Voz de la Novia: ________');
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-act="culto-vivo"]'); if(!b) return; e.preventDefault(); e.stopImmediatePropagation();
+    modal('📺 Culto en vivo',`<p style="margin:0 0 10px">Desde <b>Culto en vivo</b> se proyectan en la pantalla del templo las alabanzas, la Biblia, el Mensaje y los <b>títulos</b>, con fondos en movimiento y salida para OBS.</p>
+      <p style="margin:0 0 14px">Para eso, instala el programa en la computadora conectada al proyector y entra con <b>“Ya tengo mi iglesia en Google”</b>. Tus alabanzas y programas aparecerán allí automáticamente.</p>
+      <div class="menu"><a class="btn pri" href="/bienvenida#descargas" style="text-decoration:none">💻 Descargar para Windows / Mac</a><a class="btn" href="${window.VDN_SOPORTE}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 ¿Dudas? Escribir a soporte</a></div>`); },true);
   /* Menú de la cuenta: iglesia, cambiar, recorrido, salir */
   window.addEventListener('load',()=>{
     window.openUserMenu=function(){ const nm=String((D&&D.church)||'Mi iglesia').replace(/[<>&"]/g,'');
       modal(nm,`<p class="muted" style="margin:0 0 12px">⛪ Tus alabanzas y programas se guardan en el Google Drive de tu iglesia.</p>
         <div class="menu"><button class="btn" id="dm-tour">🧭 Ver el recorrido</button><button class="btn" id="dm-cambiar">⛪ Cambiar o crear otra iglesia</button>
-        <a class="btn" href="/bienvenida#descargas" style="text-decoration:none;color:inherit">💻 Programa para proyectar (Windows / Mac)</a><button class="btn" id="dm-salir">Salir</button></div>`);
+        <a class="btn" href="/bienvenida#descargas" style="text-decoration:none;color:inherit">💻 Programa para proyectar (Windows / Mac)</a><a class="btn" href="${window.VDN_SOPORTE}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 Soporte por WhatsApp</a><button class="btn" id="dm-salir">Salir</button></div>`);
       document.getElementById('dm-tour').onclick=()=>{ closeModal(); window.vdnTour&&vdnTour(true); };
       document.getElementById('dm-cambiar').onclick=()=>{ try{ sessionStorage.removeItem('vdn-did'); }catch{} location.href='/mi-iglesia?elegir=1'; };
       document.getElementById('dm-salir').onclick=salir; };
