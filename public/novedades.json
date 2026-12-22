@@ -1,4 +1,7 @@
 [
+  { "v": "1.6.4", "fecha": "2026-12-21", "items": [
+    "En Mi iglesia, el botón de descarga de «Culto en vivo» baja el programa de Windows directo (o el de Mac si estás en una Mac)."
+  ]},
   { "v": "1.6.3", "fecha": "2026-12-21", "items": [
     "Mi iglesia en el teléfono muestra «Culto en vivo» y explica cómo proyectar en el templo con el programa de la computadora.",
     "Nuevo saludo de bienvenida en el recorrido y botón de soporte por WhatsApp para cualquier duda."
