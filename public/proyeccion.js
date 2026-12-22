@@ -308,7 +308,7 @@ function pjMode(m){ const r=PJ.remote||{}; if(r.mode===m) m='text'; if(m==='text
 const PJ_TAB_IC=(()=>{ const sv=d=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   return { songs:sv('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
     bible:sv('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H19v-3"/><path d="M12 7v7M9.5 9.5h5"/>'),
-    msg:sv('<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>'),
+    msg:sv('<path d="M12 22V6"/><path d="M12 9c-3-.3-4.8-2.3-4.8-5 3 .3 4.8 2.3 4.8 5z"/><path d="M12 9c3-.3 4.8-2.3 4.8-5-3 .3-4.8 2.3-4.8 5z"/><path d="M12 13.5c-3-.3-4.8-2.3-4.8-5 3 .3 4.8 2.3 4.8 5z"/><path d="M12 13.5c3-.3 4.8-2.3 4.8-5-3 .3-4.8 2.3-4.8 5z"/><path d="M12 18c-3-.3-4.8-2.3-4.8-5 3 .3 4.8 2.3 4.8 5z"/><path d="M12 18c3-.3 4.8-2.3 4.8-5-3 .3-4.8 2.3-4.8 5z"/><path d="M12 6c-1.3-1.2-1.3-3 0-4.2 1.3 1.2 1.3 3 0 4.2z"/>'),
     txt:sv('<path d="M4 6h16M4 11h16M4 16h10"/><path d="M17 15l3 3-3 3"/>'),
     media:sv('<rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="8.5" cy="9" r="1.8"/><path d="M21 15l-5-5-9 8"/>'),
     gfx:sv('<rect x="2" y="13" width="20" height="7" rx="2"/><path d="M6 16.5h8"/><path d="M5 9V4h14v5M12 4v5"/>') }; })();
