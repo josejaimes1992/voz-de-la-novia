@@ -1,4 +1,7 @@
 [
+  { "v": "1.8.5", "fecha": "2026-12-21", "items": [
+    "Programa de la PC: la opción para empezar de nuevo ahora se llama «⟲ Empezar de nuevo (borrar esta iglesia de la PC)» y antes de borrar guarda una copia de seguridad."
+  ]},
   { "v": "1.8.4", "fecha": "2026-12-21", "items": [
     "«¿Necesitas ayuda?» ya no tapa el botón del chat (se pone a su lado) y tiene un botón «–» para minimizarlo a una pestaña pequeña en el borde."
   ]},

@@ -56,7 +56,7 @@
   async function doSync(){ const t=tok(); if(!t){ alert('Ingresa con tu usuario para sincronizar.'); return; } S.syncing=true; draw();
     try{ S=await (await fetch('/api/desktop/sync',{method:'POST',headers:{authorization:'Bearer '+t}})).json(); }catch{} draw(); if(window.loadData) try{ loadData(); }catch{} }
   async function doReset(){ const t=tok(); if(!t){ alert('Primero ingresa con tu usuario de administrador (botón Ingresar).'); return; }
-    const msg=S.mode==='local'?'Esto borra las alabanzas, programas y usuarios de ESTA PC y vuelve a la pantalla de bienvenida, para que puedas conectarte con la nube de tu iglesia.\nLa Biblia y los Mensajes se conservan.\n\nEscribe tu contraseña para confirmar:':'Esto desconecta esta PC de la nube y vuelve a la pantalla de bienvenida. Lo que no se haya subido se perderá.\n\nEscribe tu contraseña para confirmar:';
+    const msg=S.mode==='local'?'Esto borra la iglesia de ESTA PC (alabanzas, programas y usuarios) y vuelve a la pantalla de bienvenida para crear otra iglesia o conectarte a la tuya.\nAntes se guarda una copia de seguridad por si acaso.\nLa Biblia y los Mensajes se conservan.\n\nEscribe tu contraseña para confirmar:':'Esto desconecta esta PC de la nube y vuelve a la pantalla de bienvenida. Lo que no se haya subido se perderá.\n\nEscribe tu contraseña para confirmar:';
     const pw=prompt(msg); if(!pw) return;
     const r=await fetch('/api/desktop/reset',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({password:pw})});
     const d=await r.json().catch(()=>({})); if(!r.ok){ alert(d.error||'No se pudo.'); return; }
@@ -125,7 +125,7 @@
             else if(x.status==='error'){ clearInterval(iv); alert(x.error||'No se pudo conectar.'); } },1500); }); }
       mi('💾 Hacer copia de seguridad ahora',doBackup);
       mi('♻️ Restaurar una copia de seguridad…',doRestoreMenu);
-      mi(S.mode==='local'?'☁ Conectar con la nube de mi iglesia (empezar de nuevo)':'⟲ Desconectar y empezar de nuevo',doReset);
+      mi(S.mode==='local'?'⟲ Empezar de nuevo (borrar esta iglesia de la PC)':'⟲ Desconectar y empezar de nuevo',doReset);
       menu.hidden=!menu.hidden; return; }
     if(S.mode!=='cloud'&&S.mode!=='local') return;
     const t=tok(); if(!t){ alert('Ingresa con tu usuario para sincronizar.'); return; }

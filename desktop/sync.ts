@@ -199,7 +199,7 @@ const gPage = (ok: boolean, msg = "") => new Response(`<!doctype html><html lang
 
 export async function authCfg() { return gConfig(); }
 export function desktopHtml(h: string) {
-  return h.replace("</body>", '<script src="/escritorio.js?v=9" defer></script></body>');
+  return h.replace("</body>", '<script src="/escritorio.js?v=10" defer></script></body>');
 }
 
 /* ---- Llamadas a la nube ---- */
@@ -459,6 +459,7 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
     const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "Solo el administrador puede hacerlo." }, 403);
     const b = await req.json().catch(() => ({}));
     if (!(await Bun.password.verify(String(b.password ?? ""), u.pass_hash))) return J({ error: "Contraseña incorrecta." }, 400);
+    try { await backupNow("Manual"); } catch {}
     await C.db.begin(async (tx: any) => {
       await tx`DELETE FROM sessions`; await tx`DELETE FROM changes`; await tx`DELETE FROM user_log`;
       await tx`DELETE FROM docs WHERE col IN ('songs', 'programs', 'trash', 'desktop', 'config', 'settings')`;
