@@ -1,3 +1,4 @@
+import { EN } from "./i18n.ts";
 /* Voz de la Novia — Mensajes (sermones) del hermano William Branham
    Se importan desde archivos que sube el equipo (PDF o texto). Se guardan en la base de datos,
    no en el repositorio, y solo se entregan a usuarios con sesión. */
@@ -156,6 +157,7 @@ type Meta = { title: string; place: string };
 let CAT: { at: number; map: Map<string, Meta> } | null = null;
 const fixCase = (t: string) => String(t || "").replace(/\s+/g, " ").trim();
 async function catalog(): Promise<Map<string, Meta>> {
+  if (EN) return new Map(); /* versión en inglés: los títulos y lugares vienen con los mensajes */
   if (CAT && Date.now() - CAT.at < 24 * 3600_000) return CAT.map;
   const r = await fetch("https://tabernaculozoe.org/dove/controller/list_by_date.php", { method: "POST", headers: { "user-agent": "Mozilla/5.0", "content-type": "application/x-www-form-urlencoded", "x-requested-with": "XMLHttpRequest" }, body: "" });
   const d: any = await r.json(); const map = new Map<string, Meta>();

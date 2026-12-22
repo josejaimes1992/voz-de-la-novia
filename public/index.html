@@ -602,7 +602,7 @@ function keyLabel(idx,minor,latin){
 const KEY_HUE=[0,195,35,85,130,305,55,215,280,170,335,250]; /* C Db D Eb E F F# G Ab A Bb B */
 function kc(k){ if(!k) return ' style="--kh:220;--ks:8%"'; return ` style="--kh:${KEY_HUE[((k.idx%12)+12)%12]}"${k.minor?' data-minor':''}`; }
 function keyCanon(idx,minor){ return keyLabel(idx,minor,false); }
-function keyLong(idx,minor){ const n=(minor?MIN_NAMES:MAJ_NAMES)[((idx%12)+12)%12]; return LAT[n[0]]+n.slice(1).replace('#','♯').replace('b','♭')+(minor?' menor':' mayor'); }
+function keyLong(idx,minor){ const n=(minor?MIN_NAMES:MAJ_NAMES)[((idx%12)+12)%12]; return (window.VDN_LANG==='en'?n[0]:LAT[n[0]])+n.slice(1).replace('#','♯').replace('b','♭')+(minor?' menor':' mayor'); }
 function useFlatFor(k,shift){ if(!k) return false; const i=((k.idx+shift)%12+12)%12; return k.minor?FLAT_MIN.has(i):FLAT_MAJ.has(i); }
 function normShift(s){ s=((s%12)+12)%12; return s>6?s-12:s; }
 const ALL_KEYS=[]; for(let i=0;i<12;i++) ALL_KEYS.push(keyCanon(i,false)); for(let i=0;i<12;i++) ALL_KEYS.push(keyCanon(i,true));

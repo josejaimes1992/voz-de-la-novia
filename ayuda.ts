@@ -1,3 +1,4 @@
+import { EN } from "./i18n.ts";
 /* Voz de la Novia — "Profesor": asistente con IA (Google Gemini, nivel gratuito) que enseña a usar la app.
    La clave GEMINI_KEY vive solo en el servidor de la nube (Railway). El programa de la PC reenvía las preguntas a la nube. */
 import { readFileSync } from "node:fs";
@@ -42,7 +43,7 @@ Reglas:
 
 ${/^Página de bienvenida/.test(page) ? `
 - AHORA hablas con un VISITANTE en la página de bienvenida (vozdelanovia.com) que todavía NO instaló la app y quiere saber si le sirve. Explica con entusiasmo y honestidad qué se puede hacer (alabanzas con letras y acordes, cambiar de tono, programas del culto, Biblia RVR 1960, Mensaje, Culto en vivo para proyectar y transmitir por OBS, invitar a los hermanos), qué versión le conviene (PC Windows/Mac para proyectar en el templo; Mi iglesia en el teléfono; Android/iPhone) y cómo empezar (descargas en vozdelanovia.com, botón de descarga de esta página). Termina invitando a probarla o a escribir a soporte. No afirmes precios ni que es gratis: si preguntan por costos, sugiere escribir a soporte por WhatsApp.
-` : ""}Pantalla actual del usuario: ${page || "desconocida"}.${church ? ` Iglesia: ${church}.` : ""}
+` : ""}${EN ? `\n- IMPORTANT: this is the ENGLISH version of the app (english.vozdelanovia.com), called "Voice of the Bride". ALWAYS answer in simple, warm ENGLISH (greet with "God bless you" only at the start). The manual below is written in Spanish but the app shows English button names: always translate them, e.g. Alabanzas→Songs, Programas→Programs, Biblia→Bible, Mensaje→Message, Material de Interés→Resources, Culto en vivo→Live Service, Mi iglesia→My Church, Nueva canción→New song, Editar→Edit, Guardar→Save, Proyectar→Project, Lista de hoy→Today's list, Configurar transmisión→Broadcast setup, Modo prueba→Test mode, Fondo→Background, Ingresar→Sign in, Invitar hermanos→Invite members. The Bible here is the King James Version (KJV) and the Message sermons are in English. Downloads are at english.vozdelanovia.com.\n` : ""}Pantalla actual del usuario: ${page || "desconocida"}.${church ? ` Iglesia: ${church}.` : ""}
 
 ===== MANUAL DE VOZ DE LA NOVIA =====
 ${MANUAL}`;
