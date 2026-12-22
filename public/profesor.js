@@ -10,10 +10,10 @@
     h=h.split('\n').map(l=>/^\s*(\d+)[.)]\s+/.test(l)?`<div class="pf-li"><span>${l.match(/^\s*(\d+)/)[1]}</span><div>${l.replace(/^\s*\d+[.)]\s+/,'')}</div></div>`:/^\s*[-*•]\s+/.test(l)?`<div class="pf-li"><span>•</span><div>${l.replace(/^\s*[-*•]\s+/,'')}</div></div>`:l?`<p>${l}</p>`:'').join('');
     return h.replace(/(\+51 981 305 418)/g,'<a href="https://wa.me/51981305418" target="_blank" rel="noopener">$1</a>'); }
   function css(){ if(document.getElementById('pf-css')) return; const s=document.createElement('style'); s.id='pf-css'; s.textContent=`
-    .pf-fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:61;height:46px;padding:0 16px 0 12px;border-radius:999px;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;background:#14110c;color:#e9c45a;font:700 14px var(--f-ui,system-ui);box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid #6b5521}
-    .pf-fab .ic{font-size:20px}.pf-fab:hover{filter:brightness(1.12)}
+    .pf-fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:61;height:46px;padding:0 16px 0 7px;border-radius:999px;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;background:#14110c;color:#e9c45a;font:700 14px var(--f-ui,system-ui);box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid #6b5521}
+    .pf-fab .ic{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 10px rgba(255,190,80,.7)}.pf-fab:hover{filter:brightness(1.12)}
     .pf{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:min(400px,calc(100vw - 24px));height:min(600px,calc(100vh - 90px));display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink,#111);border:1px solid #6b5521;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden;font-family:var(--f-ui,system-ui)}
-    .pf-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#14110c;color:#f3ead7}.pf-h .av{width:36px;height:36px;border-radius:50%;background:#e9c45a;color:#1a1408;display:grid;place-items:center;font-size:20px}
+    .pf-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#14110c;color:#f3ead7}.pf-h .av{width:38px;height:38px;border-radius:50%;object-fit:cover;box-shadow:0 0 12px rgba(255,190,80,.6)}
     .pf-h b{display:block;font-size:15px;color:#e9c45a}.pf-h small{font-size:11.5px;opacity:.75}.pf-h button{margin-left:auto;background:none;border:0;color:#f3ead7;font-size:20px;cursor:pointer;padding:4px 8px}
     .pf-b{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
     .pf-m{max-width:88%;padding:9px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}.pf-m p{margin:0 0 6px}.pf-m p:last-child{margin:0}
@@ -29,23 +29,23 @@
   function save(){ try{ sessionStorage.setItem(SS,JSON.stringify(M.slice(-30))); }catch{} }
   function draw(){ let p=document.getElementById('pf'); if(!open){ if(p) p.remove(); fab(); return; }
     const f=document.getElementById('pf-fab'); if(f) f.remove();
-    if(!p){ p=document.createElement('div'); p.id='pf'; p.className='pf'; p.setAttribute('role','dialog'); p.setAttribute('aria-label','Profesor de Voz de la Novia'); document.body.appendChild(p);
-      p.innerHTML=`<div class="pf-h"><span class="av">🎓</span><div><b>Profesor de Voz de la Novia</b><small>Pregúntame cómo usar la app</small></div><button type="button" data-pf="new" title="Nueva conversación" style="font-size:15px">↺</button><button type="button" data-pf="close" aria-label="Cerrar">✕</button></div>
+    if(!p){ p=document.createElement('div'); p.id='pf'; p.className='pf'; p.setAttribute('role','dialog'); p.setAttribute('aria-label','Ayuda de Voz de la Novia'); document.body.appendChild(p);
+      p.innerHTML=`<div class="pf-h"><img class="av" src="/ayuda-luz.jpg" alt=""><div><b>Ayuda de Voz de la Novia</b><small>Pregúnteme cómo usar la app</small></div><button type="button" data-pf="new" title="Nueva conversación" style="font-size:15px">↺</button><button type="button" data-pf="close" aria-label="Cerrar">✕</button></div>
         <div class="pf-b" id="pf-b"></div><div class="pf-f"><textarea id="pf-in" placeholder="Escribe tu pregunta…" rows="1"></textarea><button type="button" data-pf="send" aria-label="Enviar">➤</button></div>
         <div class="pf-note">Responde una IA (Google Gemini) y puede equivocarse. No escribas contraseñas ni datos personales.</div>`;
       const ta=p.querySelector('#pf-in'); ta.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&!ev.shiftKey){ ev.preventDefault(); send(); } }); setTimeout(()=>ta.focus(),50); }
     const b=p.querySelector('#pf-b');
-    b.innerHTML=`<div class="pf-m a"><p>¡Dios le bendiga! 🙏 Soy el <b>Profesor</b>. Pregúnteme cómo hacer cualquier cosa en Voz de la Novia y se lo explico paso a paso.</p></div>`
+    b.innerHTML=`<div class="pf-m a"><p>¡Dios le bendiga! 🙏 Soy su <b>asistente de ayuda</b>. Pregúnteme cómo hacer cualquier cosa en Voz de la Novia y se lo explico paso a paso.</p></div>`
       +M.map(m=>`<div class="pf-m ${m.role==='user'?'u':'a'}">${m.role==='user'?`<p>${e(m.text)}</p>`:md(m.text)}</div>`).join('')
       +(busy?'<div class="pf-m a pf-dots"><span></span><span></span><span></span></div>':'')
       +(!M.length&&!busy?`<div class="pf-sug">${SUG.map(s=>`<button type="button" data-pf="sug">${e(s)}</button>`).join('')}</div>`:'');
     b.scrollTop=b.scrollHeight; p.querySelector('[data-pf="send"]').disabled=busy; }
-  function fab(){ if(!on||open||document.getElementById('pf-fab')) return; css(); const f=document.createElement('button'); f.id='pf-fab'; f.className='pf-fab'; f.type='button'; f.dataset.pf='open'; f.title='Pregúntale al Profesor cómo usar la app'; f.innerHTML='<span class="ic">🎓</span><span class="tx">Profesor</span>'; document.body.appendChild(f); }
+  function fab(){ if(!on||open||document.getElementById('pf-fab')) return; css(); const f=document.createElement('button'); f.id='pf-fab'; f.className='pf-fab'; f.type='button'; f.dataset.pf='open'; f.title='¿Necesitas ayuda? Pregunta cómo usar la app'; f.innerHTML='<img class="ic" src="/ayuda-luz.jpg" alt=""><span class="tx">¿Necesitas ayuda?</span>'; document.body.appendChild(f); }
   async function send(q){ const ta=document.getElementById('pf-in'); const text=(q||(ta&&ta.value)||'').trim(); if(!text||busy) return; if(ta) ta.value='';
     M.push({role:'user',text}); busy=true; save(); draw();
     try{ const r=await fetch('/api/ayuda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:M.slice(-12),page:page()})}); const j=await r.json().catch(()=>({}));
       if(j.text) M.push({role:'model',text:j.text});
-      else M.push({role:'model',text:{limite:'Hizo muchas preguntas seguidas. Espere un ratito y vuelva a intentar 🙏',limite_dia:'Por hoy el Profesor ya respondió muchas preguntas. Vuelva mañana o escriba a soporte: +51 981 305 418',ocupado:'El Profesor está ocupado en este momento. Intente de nuevo en un minuto.',sin_internet:'Para hablar con el Profesor se necesita internet.',apagado:'El Profesor todavía no está activado.',clave:'El Profesor no pudo conectarse con Google (clave). Ya se avisó al administrador.'}[j.error]||'No pude responder ahora. Intente de nuevo, o escriba a soporte: +51 981 305 418'});
+      else M.push({role:'model',text:{limite:'Hizo muchas preguntas seguidas. Espere un ratito y vuelva a intentar 🙏',limite_dia:'Por hoy la ayuda ya respondió muchas preguntas. Vuelva mañana o escriba a soporte: +51 981 305 418',ocupado:'La ayuda está ocupada en este momento. Intente de nuevo en un minuto.',sin_internet:'Para usar la ayuda se necesita internet.',apagado:'La ayuda todavía no está activada.',clave:'La ayuda no pudo conectarse con Google (clave). Ya se avisó al administrador.'}[j.error]||'No pude responder ahora. Intente de nuevo, o escriba a soporte: +51 981 305 418'});
     }catch{ M.push({role:'model',text:'No pude conectarme. Revise su internet e intente de nuevo.'}); }
     busy=false; save(); draw(); }
   document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('[data-pf]'); if(!b) return; const a=b.dataset.pf;

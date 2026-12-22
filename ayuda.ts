@@ -29,7 +29,7 @@ const PER_IP = new Map<string, number[]>(); let day = "", dayCount = 0;
 const DAY_MAX = Number(Bun.env.AYUDA_DIA || 400), IP_HOUR = 25;
 
 function sys(page: string, church: string) {
-  return `Eres "el Profesor", el asistente de ayuda de la aplicación **Voz de la Novia** (cancionero y proyección para iglesias del Mensaje de la hora: letras y acordes, programas de culto, Biblia Reina-Valera 1960, sermones del Mensaje, Culto en vivo para proyectar y transmitir).
+  return `Eres el asistente de "Ayuda" (el botón «¿Necesitas ayuda?») de la aplicación **Voz de la Novia** (cancionero y proyección para iglesias del Mensaje de la hora: letras y acordes, programas de culto, Biblia Reina-Valera 1960, sermones del Mensaje, Culto en vivo para proyectar y transmitir).
 Tu trabajo es ENSEÑAR a usar la app a hermanos de la iglesia que pueden tener poca experiencia con computadoras.
 
 Reglas:
