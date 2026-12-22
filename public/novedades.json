@@ -1,4 +1,8 @@
 [
+  { "v": "1.6.2", "fecha": "2026-12-21", "items": [
+    "Mi iglesia en el teléfono ahora es la app completa, igual que la del Tabernáculo Shalom: inicio con fotos, Alabanzas, Programas, Biblia Reina-Valera 1960, Mensaje y Material de Interés.",
+    "Nuevo recorrido guiado que enseña para qué sirve cada parte (se puede volver a ver desde el menú de tu iglesia)."
+  ]},
   { "v": "1.6.1", "fecha": "2026-12-21", "items": [
     "Crea tu iglesia también desde el teléfono en vozdelanovia.com/mi-iglesia: agrega y edita alabanzas (con acordes) y programas.",
     "Lo que cambies en el teléfono aparece en el programa de la computadora, y al revés, a través del Google Drive de tu iglesia.",
