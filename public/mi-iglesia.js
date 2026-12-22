@@ -16,8 +16,8 @@ function toast(t){ const d=document.createElement('div'); d.className='toast'; d
 
 /* ---------- Entrar con Google ---------- */
 function home(msg){ $('#tabs').hidden=true; $('#h-out').hidden=true;
-  $('#app').innerHTML=`<div class="hero"><div class="in"><img class="emb" src="/bienvenida-emblema.png?v=1" alt=""><div class="nm">VOZ DE LA <em>NOVIA</em></div>
-  <h1>Tu iglesia, en tu teléfono</h1><p>Crea tu iglesia o entra a la que ya tienes con la <b>cuenta de Google de tu iglesia</b>. Tus alabanzas y programas se guardan en su Google Drive.</p>
+  $('#app').innerHTML=`<div class="hero"><div class="in"><a href="/" title="Ir a la página principal" style="color:inherit;text-decoration:none"><img class="emb" src="/bienvenida-emblema.png?v=1" alt="Voz de la Novia"><div class="nm">VOZ DE LA <em>NOVIA</em></div></a>
+  <h1>Gestiona tu cuenta</h1><p>Crea tu iglesia o entra a la que ya tienes con la <b>cuenta de Google de tu iglesia</b>. Tus alabanzas y programas se guardan en su Google Drive.</p>
   ${msg?`<p class="err">${esc(msg)}</p>`:''}<div class="sp"></div>
   <button class="gbtn" id="go">${GL}Continuar con Google</button>
   <p class="hint">Te recomendamos una cuenta solo para la iglesia (por ejemplo, tabernaculobetel@gmail.com). Voz de la Novia solo puede ver los archivos que ella misma guardó.<br><a href="/privacidad">Privacidad</a> · <a href="/bienvenida">Descargar para computadora</a> · <a href="https://shalom.vozdelanovia.com/">Soy de Shalom</a></p></div></div>`;
@@ -248,9 +248,10 @@ if(TOK) load(); else home(new URLSearchParams(location.search).has('vencio')?'Po
   const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const FORCE=new URLSearchParams(location.search).has('instalar');
+  const MOBILE=IOS||/Android|Mobile/i.test(navigator.userAgent); if(!MOBILE) return; /* en la computadora no se ofrece instalar la app del teléfono */
   let BIP=null; if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
   const no=()=>{ try{ return localStorage.getItem('vdn-inst-no')==='1'; }catch{ return false; } };
-  function steps(){ const ios=IOS; const d=document.createElement('div'); d.className='inst-bg'; d.innerHTML=`<div class="inst-box"><h3>📲 Instalar la app</h3>${ios?`<ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> <span style="font-size:18px">⬆︎</span> (abajo en el centro).</li><li>Elige <b>«Agregar a inicio»</b> y luego <b>Agregar</b>.</li><li>Abre <b>Mi iglesia</b> desde tu pantalla de inicio.</li></ol>`:`<ol><li>En <b>Chrome</b>, toca el menú <b>⋮</b> (arriba a la derecha).</li><li>Elige <b>«Instalar aplicación»</b> o <b>«Agregar a la pantalla principal»</b>.</li><li>Abre <b>Mi iglesia</b> desde tu pantalla de inicio.</li></ol><p class="inst-alt">¿Prefieres el archivo? <a href="/dl/android">Descargar la app de Android</a></p>`}<button type="button" class="btn gold" id="inst-ok">Entendido</button></div>`;
+  function steps(){ const ios=IOS; const d=document.createElement('div'); d.className='inst-bg'; d.innerHTML=`<div class="inst-box"><h3>📲 Instalar la app</h3>${ios?`<ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> <span style="font-size:18px">⬆︎</span> (abajo en el centro).</li><li>Elige <b>«Agregar a inicio»</b> y luego <b>Agregar</b>.</li><li>Abre <b>Voz de la Novia</b> desde tu pantalla de inicio.</li></ol>`:`<ol><li>En <b>Chrome</b>, toca el menú <b>⋮</b> (arriba a la derecha).</li><li>Elige <b>«Instalar aplicación»</b> o <b>«Agregar a la pantalla principal»</b>.</li><li>Abre <b>Voz de la Novia</b> desde tu pantalla de inicio.</li></ol><p class="inst-alt">¿Prefieres el archivo? <a href="/dl/android">Descargar la app de Android</a></p>`}<button type="button" class="btn gold" id="inst-ok">Entendido</button></div>`;
     document.body.appendChild(d); d.querySelector('#inst-ok').onclick=()=>d.remove(); d.onclick=e=>{ if(e.target===d) d.remove(); }; }
   function bar(){ if(STANDALONE||document.getElementById('inst')||(no()&&!FORCE)) return;
     const b=document.createElement('div'); b.id='inst'; b.className='inst'; b.innerHTML=`<span class="inst-ic">📲</span><span class="inst-t"><b>Instala la app de tu iglesia</b><small>Ábrela desde tu pantalla de inicio, como cualquier app.</small></span><button type="button" class="inst-go">Instalar</button><button type="button" class="inst-x" aria-label="Cerrar">✕</button>`;

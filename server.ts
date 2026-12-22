@@ -556,7 +556,7 @@ const SERVER = Bun.serve({
       if (p === "/panel" && !Bun.env.DESKTOP) return new Response(Bun.file(appPath("./public/panel.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia/app") return new Response(DRIVE_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia") return new Response(await Bun.file(appPath("./public/mi-iglesia.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
-      if (p === "/mi-iglesia.webmanifest") return new Response(Bun.file(appPath("./public/mi-iglesia.webmanifest")), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
+      if (p === "/mi-iglesia.webmanifest") return new Response(Bun.file(appPath("./public/mi-iglesia.webmanifest")), { headers: { "content-type": "application/manifest+json", "cache-control": "no-cache" } });
       if (p === "/equipo") return new Response(await Bun.file(appPath("./public/equipo.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/privacidad" || p === "/terminos") return new Response(await Bun.file(appPath(`./public${p}.html`)).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/bienvenida" || p === "/bienvenida.html") return new Response(await Bun.file(appPath("./public/bienvenida.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });

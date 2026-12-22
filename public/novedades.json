@@ -1,4 +1,8 @@
 [
+  { "v": "1.9.4", "fecha": "2026-12-22", "items": [
+    "Mi iglesia: en la computadora ya no se ofrece «Instalar la app» (solo en el teléfono). La pantalla de entrada dice «Gestiona tu cuenta» y tiene botón 🏠 Inicio; tocar el logo vuelve a la página principal.",
+    "La app instalada en el teléfono ahora se llama «Voz de la Novia»."
+  ]},
   { "v": "1.9.3", "fecha": "2026-12-22", "items": [
     "Mi iglesia: si tu cuenta de Google tiene varias iglesias, al entrar eliges a cuál conectarte.",
     "Nuevo botón «⛪ Cambiar de iglesia» en el inicio y primero en el menú de la iglesia."
