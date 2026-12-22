@@ -81,8 +81,13 @@
   window.addEventListener('load',()=>{
     window.openUserMenu=function(){ const nm=String((D&&D.church)||'Mi iglesia').replace(/[<>&"]/g,'');
       modal(nm,`<p class="muted" style="margin:0 0 12px">⛪ Tus alabanzas y programas se guardan en el Google Drive de tu iglesia.</p>
-        <div class="menu"><button class="btn" id="dm-tour">🧭 Ver el recorrido</button><button class="btn" id="dm-cambiar">⛪ Cambiar o crear otra iglesia</button>
+        <div class="menu"><button class="btn" id="dm-qr">📱 Abrir en el teléfono (código QR)</button><button class="btn" id="dm-tour">🧭 Ver el recorrido</button><button class="btn" id="dm-cambiar">⛪ Cambiar o crear otra iglesia</button>
         <a class="btn" href="${DL.u}" download style="text-decoration:none;color:inherit">${DL.t.replace('⬇️','💻')} (para proyectar)</a><a class="btn" href="${window.VDN_SOPORTE}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 Soporte por WhatsApp</a><button class="btn" id="dm-salir">Salir</button></div>`);
+      document.getElementById('dm-qr').onclick=async()=>{ if(!window.qrcode) await new Promise(r=>{ const sc=document.createElement('script'); sc.src='/qrcode.js'; sc.onload=r; sc.onerror=r; document.head.appendChild(sc); });
+        const url='https://vozdelanovia.com/mi-iglesia'; let img=''; try{ const q=qrcode(0,'M'); q.addData(url); q.make(); img=q.createDataURL(6,2); }catch{}
+        modal('📱 Abrir en el teléfono',`<div style="text-align:center">${img?`<img src="${img}" alt="Código QR" style="width:220px;height:220px;border-radius:12px;background:#fff;padding:6px;image-rendering:pixelated">`:''}
+          <p style="margin:12px 0 6px">Apunta con la cámara del teléfono al código (o entra a <b>vozdelanovia.com/mi-iglesia</b>).</p>
+          <p class="muted" style="margin:0;font-size:13.5px">Toca el botón de Google y entra con la <b>misma cuenta de Google de la iglesia</b>. Funciona con cualquier internet, no hace falta estar en el mismo Wi-Fi.</p></div>`); };
       document.getElementById('dm-tour').onclick=()=>{ closeModal(); window.vdnTour&&vdnTour(true); };
       document.getElementById('dm-cambiar').onclick=()=>{ try{ sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); }catch{} location.href='/mi-iglesia?elegir=1'; };
       document.getElementById('dm-salir').onclick=salir; };
