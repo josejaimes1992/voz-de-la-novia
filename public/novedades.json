@@ -1,4 +1,9 @@
 [
+  { "v": "1.7.6", "fecha": "2026-12-21", "items": [
+    "Nuevo corrector de tildes para letras de alabanza: entiende la frase y corrige cantaré, Él vive, no está, yo sé, tú eres, Jesús, corazón, aquí, más…",
+    "Corrección automática (se puede apagar): corrige al terminar cada palabra, tanto con acordes como en «Solo letra», sin mover los acordes.",
+    "Botón «🔍 Revisar ortografía»: lista los posibles errores para corregirlos uno por uno o todos juntos."
+  ]},
   { "v": "1.7.5", "fecha": "2026-12-21", "items": [
     "El botón «Atrás» del navegador o del teléfono ahora vuelve a la pantalla anterior de la app (antes salía de la página).",
     "Editar canción: nuevo modo «✎ Solo letra» para ver y corregir la letra sin acordes; los acordes se quedan en su lugar.",

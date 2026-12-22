@@ -243,6 +243,13 @@ main{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:18px 60px}
 .pl-t i{font-style:normal;border-radius:3px}.pl-t i:hover{background:var(--accent);color:var(--accent-ink)}
 .pl-qg{display:grid;grid-template-columns:86px 1fr;gap:6px;align-items:start;margin-top:6px}.pl-qg>span{font:600 11.5px var(--f-ui);color:var(--muted);padding-top:7px}
 .pl-free{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 12.5px var(--f-ui);color:var(--muted)}.pl-free input{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 14px var(--f-ui)}
+.orto-bar{display:flex;gap:6px;flex-wrap:wrap}.orto-auto[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.orto-box{border:1px solid var(--accent);border-radius:12px;padding:10px;background:var(--surface,transparent);max-height:340px;overflow:auto}
+.orto-h{display:flex;align-items:center;gap:6px;margin-bottom:8px}.orto-h .sp{flex:1}.orto-ok{display:flex;align-items:center;gap:8px;justify-content:space-between;color:var(--ok,#2a8a4a);font-weight:600}
+.orto-it{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.orto-t{flex:1;min-width:0;font-size:14px}.orto-from{text-decoration:line-through;color:var(--muted)}.orto-to{color:var(--accent)}
+.orto-why{display:block;color:var(--muted);font-size:12px}.orto-q{color:#c77d00;font-weight:700}.orto-ctx{font-family:var(--f-display);font-size:13.5px;color:var(--muted);margin-top:2px}.orto-ctx mark{background:#ffe08a;color:#222;border-radius:3px;padding:0 2px}
+.orto-b{display:flex;gap:4px;flex:none}.orto-it.maybe .orto-to{color:#c77d00}
+.orto-flash{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.2s;background:#1f6b3a;color:#fff;padding:8px 14px;border-radius:999px;font:600 13px var(--f-ui);z-index:90;pointer-events:none}.orto-flash.on{opacity:1;transform:translateX(-50%)}
 .body.plain{font-family:var(--f-display);font-size:17px;line-height:1.6;min-height:360px}
 .seg.emode button{font-size:13px}
 .sec-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sec-bar>span{font:700 11px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
@@ -998,6 +1005,8 @@ function viewEdit(){
         <div class="seg" role="tablist" aria-label="Versión"><button data-act="etab" data-v="basica" aria-pressed="${(V.etab||'basica')==='basica'}">Acordes básicos</button><button data-act="etab" data-v="original" aria-pressed="${V.etab==='original'}">Versión original (acordes reales)</button></div>
         <div class="seg emode" role="tablist" aria-label="Qué ver al escribir"><button data-act="emode" data-v="acordes" aria-pressed="${V.emode!=='letra'}">🎸 Con acordes</button><button data-act="emode" data-v="letra" aria-pressed="${V.emode==='letra'}" title="Ver y corregir solo la letra; los acordes se mantienen en su lugar">✎ Solo letra · corregir ortografía</button></div>
         ${V.emode==='letra'?`<p class="muted" style="margin:0;font-size:12.5px">Aquí ves solo la letra. Las palabras mal escritas salen <u style="text-decoration:red wavy underline">subrayadas en rojo</u>: haz clic derecho (o mantén presionado en el teléfono) para ver la corrección. Los acordes no se pierden.</p>`:''}
+        <div class="orto-bar"><button type="button" class="btn sm" data-orto="review">🔍 Revisar ortografía</button><button type="button" class="btn sm orto-auto" data-orto="auto" aria-pressed="${!window.Orto||Orto.autoOn()}" title="Corrige tildes al terminar cada palabra: cantaré, Él, está, Jesús…">⚡ Corrección automática: <b>${!window.Orto||Orto.autoOn()?'Sí':'No'}</b></button></div>
+        <div id="orto-box" class="orto-box" hidden></div>
         <textarea id="e-plain" class="body plain" spellcheck="true" lang="es" autocorrect="on" autocapitalize="sentences" ${V.emode==='letra'?'':'hidden'}></textarea>
         <textarea id="e-body" class="body" spellcheck="false" placeholder="# Estrofa 1&#10;[G]Escribe aquí la [C]letra" ${V.etab==='original'||V.emode==='letra'?'hidden':''}>${esc(d.body)}</textarea>
         <textarea id="e-pro" class="body" spellcheck="false" placeholder="Versión con los acordes reales del autor. Pulsa “Copiar de la básica” para empezar." ${V.etab==='original'&&V.emode!=='letra'?'':'hidden'}>${esc(d.bodyPro||'')}</textarea>
@@ -1522,7 +1531,7 @@ render(); initStore(); loadSharedFromUrl(); if(window.Acordes) Acordes.load().th
 <script src="/auditoria.js?v=8"></script>
 <script src="/equipo.js?v=6"></script>
 <script src="/cuentas.js?v=3"></script>
-<script src="/placer.js?v=6"></script>
+<script src="/placer.js?v=6"></script><script src="/ortografia.js?v=1"></script>
 <script src="/afinador.js?v=1"></script>
 <script src="/audios.js?v=3"></script>
 <script src="/reproductor.js?v=1"></script>
