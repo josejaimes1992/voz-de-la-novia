@@ -243,6 +243,8 @@ main{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:18px 60px}
 .pl-t i{font-style:normal;border-radius:3px}.pl-t i:hover{background:var(--accent);color:var(--accent-ink)}
 .pl-qg{display:grid;grid-template-columns:86px 1fr;gap:6px;align-items:start;margin-top:6px}.pl-qg>span{font:600 11.5px var(--f-ui);color:var(--muted);padding-top:7px}
 .pl-free{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 12.5px var(--f-ui);color:var(--muted)}.pl-free input{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 14px var(--f-ui)}
+.body.plain{font-family:var(--f-display);font-size:17px;line-height:1.6;min-height:360px}
+.seg.emode button{font-size:13px}
 .sec-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sec-bar>span{font:700 11px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .pl-gap{height:10px}
 .pl-w{display:inline-grid;justify-items:start;border:1px dashed transparent;background:none;border-radius:6px;padding:1px 3px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px;align-content:end}
@@ -983,7 +985,7 @@ function viewEdit(){
   ${isNew?`<div class="banner" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px"><span style="flex:1;min-width:200px">¿Tienes la grabación? La app puede sacar la letra y los acordes desde el audio.</span><button class="btn pri" data-act="cif-new">🎙 Crear desde un audio</button></div>`:''}
   <div class="form">
     <div class="grid2">
-      <label class="f">Título<input id="e-title" value="${esc(d.title)}" placeholder="Ej. Cuán grande es Él"></label>
+      <label class="f">Título<input id="e-title" spellcheck="true" lang="es" value="${esc(d.title)}" placeholder="Ej. Cuán grande es Él"></label>
       <label class="f">Autor / compositor<input id="e-author" value="${esc(d.author||'')}"></label>
       <label class="f">Tono original<select id="e-key"><option value="">Sin tono</option>${ALL_KEYS.map(k=>`<option value="${k}" ${keyMatch(d.key,k)?'selected':''}>${esc(keyText(parseKey(k)))} — ${esc(keyLong(parseKey(k).idx,parseKey(k).minor))}</option>`).join('')}</select></label>
       <label class="f">Tempo (BPM)<input id="e-bpm" type="number" min="30" max="240" inputmode="numeric" value="${esc(d.bpm||'')}" placeholder="Ej. 72"></label>
@@ -994,8 +996,11 @@ function viewEdit(){
     <div class="edit-split">
       <div style="display:grid;gap:8px;min-width:0">
         <div class="seg" role="tablist" aria-label="Versión"><button data-act="etab" data-v="basica" aria-pressed="${(V.etab||'basica')==='basica'}">Acordes básicos</button><button data-act="etab" data-v="original" aria-pressed="${V.etab==='original'}">Versión original (acordes reales)</button></div>
-        <textarea id="e-body" class="body" spellcheck="false" placeholder="# Estrofa 1&#10;[G]Escribe aquí la [C]letra" ${V.etab==='original'?'hidden':''}>${esc(d.body)}</textarea>
-        <textarea id="e-pro" class="body" spellcheck="false" placeholder="Versión con los acordes reales del autor. Pulsa “Copiar de la básica” para empezar." ${V.etab==='original'?'':'hidden'}>${esc(d.bodyPro||'')}</textarea>
+        <div class="seg emode" role="tablist" aria-label="Qué ver al escribir"><button data-act="emode" data-v="acordes" aria-pressed="${V.emode!=='letra'}">🎸 Con acordes</button><button data-act="emode" data-v="letra" aria-pressed="${V.emode==='letra'}" title="Ver y corregir solo la letra; los acordes se mantienen en su lugar">✎ Solo letra · corregir ortografía</button></div>
+        ${V.emode==='letra'?`<p class="muted" style="margin:0;font-size:12.5px">Aquí ves solo la letra. Las palabras mal escritas salen <u style="text-decoration:red wavy underline">subrayadas en rojo</u>: haz clic derecho (o mantén presionado en el teléfono) para ver la corrección. Los acordes no se pierden.</p>`:''}
+        <textarea id="e-plain" class="body plain" spellcheck="true" lang="es" autocorrect="on" autocapitalize="sentences" ${V.emode==='letra'?'':'hidden'}></textarea>
+        <textarea id="e-body" class="body" spellcheck="false" placeholder="# Estrofa 1&#10;[G]Escribe aquí la [C]letra" ${V.etab==='original'||V.emode==='letra'?'hidden':''}>${esc(d.body)}</textarea>
+        <textarea id="e-pro" class="body" spellcheck="false" placeholder="Versión con los acordes reales del autor. Pulsa “Copiar de la básica” para empezar." ${V.etab==='original'&&V.emode!=='letra'?'':'hidden'}>${esc(d.bodyPro||'')}</textarea>
         <div class="sec-bar" role="group" aria-label="Agregar partes de la canción"><span>Estructura</span>${['Intro','Verso','Pre-coro','Coro','Puente','Interludio','Final'].map(t=>`<button class="chip" data-act="sec-add" data-t="${t}" title="Agrega «${t}» donde está el cursor">+ ${t}</button>`).join('')}</div>
         <div class="actions"><button class="btn pri" data-act="pl-toggle" aria-pressed="${!!V.placer}">${V.placer?'Ver vista previa':'🎹 Poner acordes con clic'}</button><button class="btn" data-act="convert">Convertir acordes de arriba</button>${V.etab==='original'?'<button class="btn" data-act="copy-basic">Copiar de la básica</button>':''}</div>
       </div>
@@ -1015,7 +1020,18 @@ function bindEditor(){
   const upd=()=>{ const ta=edTA(); if(!ta||!document.body.contains(pv)) return; if(V.placer&&window.plRender) return plRender(); pv.innerHTML=renderSheet(ta.value,{chords:true,key:parseKey(ks.value)}); };
   let t; for(const ta of [$('#e-body'),$('#e-pro')]) ta.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(upd,120); });
   ks.addEventListener('change',upd); upd();
+  /* Solo letra: se edita el texto sin acordes y los acordes se vuelven a colocar donde estaban */
+  const pl=$('#e-plain'); if(pl){ let last=lyricSplit(edTA().value); pl.value=last.plain;
+    pl.addEventListener('input',()=>{ const ta=edTA(); const cur=lyricSplit(ta.value); const nv=pl.value; ta.value=lyricMerge(cur,nv); last={plain:nv}; ta.dispatchEvent(new Event('input')); }); }
 }
+function lyricSplit(t){ const chords=[]; let plain=''; const re=/\[([^\]]*)\]/g; let i=0, m;
+  while((m=re.exec(t))){ plain+=t.slice(i,m.index); chords.push({o:plain.length,c:m[1]}); i=m.index+m[0].length; }
+  plain+=t.slice(i); return {plain,chords}; }
+function lyricMerge(old,nv){ const a=old.plain; let p=0; const L=Math.min(a.length,nv.length); while(p<L&&a[p]===nv[p]) p++;
+  let q=0; while(q<L-p&&a[a.length-1-q]===nv[nv.length-1-q]) q++;
+  const endOld=a.length-q, delta=nv.length-a.length;
+  const ch=old.chords.map(x=>({c:x.c,o:x.o<=p?x.o:(x.o>=endOld?x.o+delta:p)}));
+  let out='', i=0; for(const x of ch){ out+=nv.slice(i,x.o)+'['+x.c+']'; i=x.o; } return out+nv.slice(i); }
 function readDraft(){
   const d=V.draft; d.title=$('#e-title').value.trim(); d.author=$('#e-author').value.trim(); d.key=$('#e-key').value; d.category=$('#e-cat').value.trim(); d.body=$('#e-body').value; d.bodyPro=$('#e-pro').value; d.notes=$('#e-notes').value.trim(); d.bpm=Number($('#e-bpm').value)||''; d.capo=Number($('#e-capo').value)||0; return d;
 }
@@ -1042,7 +1058,7 @@ async function loadSharedFromUrl(){
   try{ const r=await fetch('/api/shared/'+encodeURIComponent(t)); if(!r.ok) throw 0; const d=await r.json(); const p={...d.program,_shared:true};
     S.sharedProgs=[p]; S.programs.set(p.id,p); V.tab='programs'; V.programId=p.id; go('program'); }
   catch{ toast('Ese programa ya no está compartido o el enlace no es válido.'); }
-  try{ history.replaceState(null,'','/'); }catch{}
+  try{ history.replaceState({vdn:navState()},'','/'); }catch{}
 }
 function viewProgram(){
   const p=S.programs.get(V.programId); if(!p){ V.view='programs'; return viewPrograms(); }
@@ -1379,9 +1395,18 @@ function songEntry(s,shift,note){ const k=songKey(s); return {song:s,shift,keyTe
 
 /* ============ Eventos ============ */
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,3200); }
+/* Botón «Atrás» del navegador/teléfono: cada pantalla queda en el historial para volver a la anterior */
+function navState(){ const o={}; for(const k of ['view','tab','songId','programId']) o[k]=V[k]; return o; }
+var navRestoring=false;
+addEventListener('popstate',e=>{ const st=e.state&&e.state.vdn; if(!st) return; navRestoring=true;
+  try{ if(typeof closeModal==='function') closeModal(); if(V.view==='edit'&&st.view!=='edit') V.draft=null; if(st.view==='song'&&st.songId&&!S.songs.has(st.songId)) st.view='list'; if(st.view==='edit'&&!V.draft) st.view=st.songId&&S.songs.has(st.songId)?'song':'list'; go(st.view,{...st}); } finally{ navRestoring=false; } });
+try{ history.replaceState({vdn:navState()},''); }catch{}
 function go(view,extra={}){
   if(V.view==='list'&&view!=='list') V.listY=window.scrollY;
-  Object.assign(V,{view,confirm:null},extra); render();
+  const before=JSON.stringify(navState());
+  Object.assign(V,{view,confirm:null},extra);
+  if(!navRestoring){ const now=navState(); if(JSON.stringify(now)!==before){ try{ history.pushState({vdn:now},''); }catch{} } }
+  render();
   if(view==='list'&&V.lastSongId){ const row=document.querySelector(`#view [data-act="open-song"][data-id="${CSS.escape(V.lastSongId)}"]`);
     if(row){ row.scrollIntoView({block:'center'}); row.classList.add('was-here'); setTimeout(()=>row.classList.remove('was-here'),2200); return; }
     if(V.listY!=null){ window.scrollTo(0,V.listY); return; } }
@@ -1419,6 +1444,7 @@ document.addEventListener('click',async ev=>{
     case 'missing': V.missingOnly=!V.missingOnly; render(); break;
     case 'audio-only': V.audioOnly=!V.audioOnly; render(); break;
     case 'etab': readDraft(); V.etab=ds.v; render(); break;
+    case 'emode': readDraft(); V.emode=ds.v; if(ds.v==='letra') V.placer=false; render(); break;
     case 'copy-basic': { const pro=$('#e-pro'); if(pro.value.trim()&&V.confirm!=='copy'){ V.confirm='copy'; toast('La versión original ya tiene texto. Pulsa otra vez para reemplazarla.'); break; } V.confirm=null; pro.value=$('#e-body').value; pro.dispatchEvent(new Event('input')); break; }
     case 'history': openHistory('songs',ds.id); break;
     case 'qmode': V.qmode=ds.v; render(); { const n=$('#q'); if(n){ n.focus(); const L=n.value.length; try{ n.setSelectionRange(L,L);}catch{} } } break;
@@ -1496,7 +1522,7 @@ render(); initStore(); loadSharedFromUrl(); if(window.Acordes) Acordes.load().th
 <script src="/auditoria.js?v=8"></script>
 <script src="/equipo.js?v=6"></script>
 <script src="/cuentas.js?v=3"></script>
-<script src="/placer.js?v=5"></script>
+<script src="/placer.js?v=6"></script>
 <script src="/afinador.js?v=1"></script>
 <script src="/audios.js?v=3"></script>
 <script src="/reproductor.js?v=1"></script>

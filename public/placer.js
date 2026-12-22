@@ -68,7 +68,7 @@ function plApply(text){
   const ta=edTA(); const lines=ta.value.split('\n'); let line=lines[PL.li]||'';
   if(PL.existing) line=line.slice(0,PL.existing.start)+(text?'['+text+']':'')+line.slice(PL.existing.end);
   else if(text) line=line.slice(0,PL.pos)+'['+text+']'+line.slice(PL.pos);
-  lines[PL.li]=line; ta.value=lines.join('\n'); closeModal(); plRender(); ta.dispatchEvent(new Event('input'));
+  lines[PL.li]=line; ta.value=lines.join('\n'); closeModal(); plRender(); plSyncPlain(); ta.dispatchEvent(new Event('input'));
 }
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act, d=el.dataset;
@@ -99,7 +99,7 @@ function plSecAdd(t){ const ta=edTA(); if(!ta) return; let v=ta.value; const lin
   if(before&&!before.endsWith('\n')) before+='\n'; if(before.trim()&&!before.endsWith('\n\n')) before+='\n';
   const ins='# '+name+'\n'; ta.value=before+ins+(after.startsWith('\n')||!after?'':'\n')+after;
   const c=(before+ins).length; ta.focus(); try{ ta.setSelectionRange(c,c); }catch{}
-  ta.dispatchEvent(new Event('input')); if(V.placer) plRender(); toast('Se agregó «'+name+'». Escribe la letra debajo.'); }
+  plSyncPlain(); ta.dispatchEvent(new Event('input')); if(V.placer) plRender(); toast('Se agregó «'+name+'». Escribe la letra debajo.'); }
 function plSecOp(a,li){ const ta=edTA(); const lines=ta.value.split('\n'); const S2=plSecs(lines); const k=S2.findIndex(x=>x.li===li); if(k<0) return; const sec=S2[k];
   const block=lines.slice(sec.li,sec.end);
   if(a==='sec-dup'){ while(block.length&&!block[block.length-1].trim()) block.pop(); const L=lines.slice(); while(L.length&&!L[L.length-1].trim()) L.pop(); L.push('',...block); ta.value=L.join('\n'); toast('«'+sec.name+'» se repitió al final.'); }
@@ -108,7 +108,7 @@ function plSecOp(a,li){ const ta=edTA(); const lines=ta.value.split('\n'); const
     const fix=b=>{ const x=b.slice(); while(x.length&&!x[x.length-1].trim()) x.pop(); x.push(''); return x; };
     const first=a==='sec-up'?o:sec, A=a==='sec-up'?fix(block):fix(ob), B=a==='sec-up'?fix(ob):fix(block);
     const second=a==='sec-up'?sec:o; lines.splice(first.li,second.end-first.li,...A,...B); ta.value=lines.join('\n').replace(/\n+$/,'\n'); }
-  ta.dispatchEvent(new Event('input')); if(V.placer) plRender(); }
+  plSyncPlain(); ta.dispatchEvent(new Event('input')); if(V.placer) plRender(); }
 
 /* ---------- Acorde rápido: doble clic / mantener presionado → escribir "C", "Do", "Am7", "G/B"… ---------- */
 const PLQ={t:null,skipClick:false,lp:null,li:0,pos:0,target:null};
@@ -148,7 +148,7 @@ function plqPut(next){ const inp=document.getElementById('plq-in'); if(!inp) ret
 function plApplyQ(text){ const ta=edTA(); const lines=ta.value.split('\n'); let line=lines[PL.li]||'';
   if(PL.existing) line=line.slice(0,PL.existing.start)+(text?'['+text+']':'')+line.slice(PL.existing.end);
   else if(text) line=line.slice(0,PL.pos)+'['+text+']'+line.slice(PL.pos);
-  lines[PL.li]=line; ta.value=lines.join('\n'); plRender(); ta.dispatchEvent(new Event('input')); }
+  lines[PL.li]=line; ta.value=lines.join('\n'); plRender(); plSyncPlain(); ta.dispatchEvent(new Event('input')); }
 /* Tab: salta a la palabra siguiente para seguir poniendo acordes sin soltar el teclado */
 function plqNext(){ const all=[...document.querySelectorAll('#e-prev .pl-w:not(.end)')]; const li=PLQ.li;
   const cur=all.findIndex(b=>Number(b.dataset.li)===li&&Number(b.dataset.pos)>=PLQ.pos); const nx=all[cur>=0?cur+1:0];
@@ -166,3 +166,5 @@ document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.clo
   else if(a==='pick'){ const inp=document.getElementById('plq-in'); inp.value=b.dataset.v; plqPut(false); }
   else if(a==='del'){ plApplyQ(''); plqClose(); }
   else if(a==='more'){ const li=PLQ.li,pos=PLQ.pos; plqClose(); plOpen(li,pos); } },true);
+
+function plSyncPlain(){ const pl=document.getElementById('e-plain'); if(pl&&!pl.hidden&&window.lyricSplit) pl.value=lyricSplit(edTA().value).plain; }
