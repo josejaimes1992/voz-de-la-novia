@@ -103,7 +103,7 @@ function plSecAdd(t){ const ta=edTA(); if(!ta) return; let v=ta.value; const lin
 function plSecOp(a,li){ const ta=edTA(); const lines=ta.value.split('\n'); const S2=plSecs(lines); const k=S2.findIndex(x=>x.li===li); if(k<0) return; const sec=S2[k];
   const block=lines.slice(sec.li,sec.end);
   if(a==='sec-dup'){ while(block.length&&!block[block.length-1].trim()) block.pop(); const L=lines.slice(); while(L.length&&!L[L.length-1].trim()) L.pop(); L.push('',...block); ta.value=L.join('\n'); toast('«'+sec.name+'» se repitió al final.'); }
-  else if(a==='sec-del'){ if(!confirm('¿Quitar «'+sec.name+'» con su letra?')) return; lines.splice(sec.li,sec.end-sec.li); ta.value=lines.join('\n'); }
+  else if(a==='sec-del'){ if(PLQ.delArm!==li){ PLQ.delArm=li; setTimeout(()=>{ if(PLQ.delArm===li) PLQ.delArm=null; },3000); toast('Toca ✕ otra vez para quitar «'+sec.name+'».'); return; } PLQ.delArm=null; lines.splice(sec.li,sec.end-sec.li); ta.value=lines.join('\n'); }
   else { const j=a==='sec-up'?k-1:k+1; if(j<0||j>=S2.length) return; const o=S2[j]; const ob=lines.slice(o.li,o.end);
     const fix=b=>{ const x=b.slice(); while(x.length&&!x[x.length-1].trim()) x.pop(); x.push(''); return x; };
     const first=a==='sec-up'?o:sec, A=a==='sec-up'?fix(block):fix(ob), B=a==='sec-up'?fix(ob):fix(block);
@@ -123,23 +123,23 @@ function plqClose(){ const b=document.getElementById('plq'); if(b) b.remove(); }
 function plqOpen(target,li,pos){ plqClose(); clearTimeout(PLQ.t);
   const ta=edTA(); const line=ta.value.split('\n')[li]||''; PL.li=li; PL.pos=pos; PL.existing=null;
   if(line[pos]==='['){ const j=line.indexOf(']',pos); if(j>0) PL.existing={start:pos,end:j+1,text:line.slice(pos+1,j)}; }
-  const r=target.getBoundingClientRect(); const box=document.createElement('div'); box.id='plq'; box.className='plq'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Acorde rápido');
-  box.innerHTML=`<div class="plq-row"><input id="plq-in" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="C, Do, Am7, G/B…" value="${esc(PL.existing?PL.existing.text:'')}"><button type="button" class="plq-ok" data-plq="ok" aria-label="Poner">✓</button></div>
-    <div class="plq-desc" id="plq-desc">Escribe la nota: <b>C</b> o <b>Do</b></div><div class="plq-sug" id="plq-sug"></div>
-    <div class="plq-foot"><button type="button" data-plq="more">Más acordes…</button>${PL.existing?'<button type="button" data-plq="del">Quitar</button>':''}<span>Enter: poner · Tab: siguiente</span></div>`;
+  /* Solo una casilla pequeña justo encima de la sílaba: se escribe el acorde y Enter */
+  const word=target.closest('.pl-w')||target; const r=target.getBoundingClientRect(), rw=word.getBoundingClientRect();
+  const box=document.createElement('div'); box.id='plq'; box.className='plq';
+  box.innerHTML=`<input id="plq-in" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="C / Do" value="${esc(PL.existing?PL.existing.text:'')}" aria-label="Acorde"><div class="plq-sug" id="plq-sug"></div>`;
   document.body.appendChild(box);
-  const W=Math.min(320,innerWidth-16); box.style.width=W+'px';
-  let x=r.left+r.width/2-W/2; x=Math.max(8,Math.min(x,innerWidth-W-8)); let y=r.bottom+8; if(y+190>innerHeight) y=Math.max(8,r.top-198);
+  let x=Math.max(6,Math.min(r.left-6,innerWidth-136)); let y=rw.top-40; if(y<6) y=rw.bottom+4;
   box.style.left=x+'px'; box.style.top=y+'px';
   const inp=box.querySelector('#plq-in'); inp.focus(); inp.select(); plqUpd();
   inp.addEventListener('input',plqUpd);
   inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); plqPut(false); } else if(e.key==='Tab'){ e.preventDefault(); plqPut(true); } else if(e.key==='Escape'){ e.preventDefault(); plqClose(); } });
   PLQ.li=li; PLQ.pos=pos; PLQ.target=target; }
-function plqUpd(){ const inp=document.getElementById('plq-in'); if(!inp) return; const v=inp.value; const k=plqCanon(v); const desc=document.getElementById('plq-desc'), sug=document.getElementById('plq-sug');
-  if(!v.trim()){ desc.innerHTML='Escribe la nota: <b>C</b> o <b>Do</b>'; sug.innerHTML=''; return; }
-  if(!k){ desc.innerHTML='<span style="color:var(--danger)">No se reconoce todavía…</span>'; sug.innerHTML=''; return; }
-  desc.innerHTML=`<b style="color:var(--chord)">${esc(fmtChord(k.txt,0,false,V.latin))}</b> · ${esc(plqDesc(k.c))}`;
-  sug.innerHTML=PLQ_SUF.map(([q])=>{ const t=SHARP[k.c.root]+q; return `<button type="button" class="chip${q===k.c.suf&&k.c.bass==null?' on':''}" data-plq="pick" data-v="${esc(t)}">${esc(fmtChord(t,0,false,V.latin))}</button>`; }).join(''); }
+function plqUpd(){ const inp=document.getElementById('plq-in'); if(!inp) return; const v=inp.value; const k=plqCanon(v); const sug=document.getElementById('plq-sug');
+  inp.classList.toggle('bad',!!v.trim()&&!k);
+  if(!k){ sug.innerHTML=''; return; }
+  /* Pocas sugerencias, solo para completar con un toque (no es una lista de todos los acordes) */
+  const base=SHARP[k.c.root]; const opts=[...new Set([k.txt,base,base+'m',base+'7',base+'maj7',base+'m7'])].slice(0,5);
+  sug.innerHTML=opts.map(t=>`<button type="button" data-plq="pick" data-v="${esc(t)}" class="${t===k.txt?'on':''}">${esc(fmtChord(t,0,false,V.latin))}</button>`).join(''); }
 function plqPut(next){ const inp=document.getElementById('plq-in'); if(!inp) return; const v=inp.value.trim();
   if(!v){ if(PL.existing) plApplyQ(''); plqClose(); if(next) plqNext(); return; }
   const k=plqCanon(v); if(!k){ toast('Ese acorde no se reconoce. Ej.: C, Do, Am7, Cmaj7, G/B'); inp.focus(); return; }

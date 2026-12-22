@@ -79,6 +79,6 @@
     /* La primera vez que se abre Culto en vivo (no en el teléfono: allí no se proyecta) */
     if(window.VDN_DRIVE) return;
     const mo=new MutationObserver(()=>{ if(ls('vdn-tour-culto')){ mo.disconnect(); return; } const pj=document.querySelector('.pj.pjw'); if(pj&&!busy()&&innerWidth>=900){ mo.disconnect(); setTimeout(()=>{ if(document.querySelector('.pj.pjw')&&!ls('vdn-tour-culto')) window.vdnTourCulto(); },900); } });
-    mo.observe(document.body,{childList:true,subtree:true});
+    const pr=document.getElementById('proj-root'); if(pr) mo.observe(pr,{childList:true});
   });
 })();

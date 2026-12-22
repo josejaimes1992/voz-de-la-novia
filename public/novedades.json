@@ -1,4 +1,8 @@
 [
+  { "v": "1.7.3", "fecha": "2026-12-21", "items": [
+    "Acorde directo: con doble clic en la sílaba (o mantener presionado en el teléfono) aparece una casilla pequeña justo encima: escribe C o Do y Enter, sin abrir la ventana de acordes.",
+    "El editor de canciones funciona más liviano."
+  ]},
   { "v": "1.7.2", "fecha": "2026-12-21", "items": [
     "Acordes rápidos: doble clic en una sílaba (o mantener presionado en el teléfono), escribe C o Do (o Am7, Cmaj7, G/B…) y Enter. Salen sugerencias para tocarlas y Tab pasa a la palabra siguiente."
   ]},
