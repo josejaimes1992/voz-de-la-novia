@@ -209,6 +209,11 @@ const FONTS = new Set(["Figtree", "Montserrat", "Poppins", "Merriweather", "Oswa
 const VOZ_LIMIT = new Map<string, { n: number; t: number }>();
 const STYLE_DEFAULT = { bg: "#000000", img: "", dim: 0.35, color: "#ffffff", ref: "#e9c45a", font: "Figtree", upper: false, upperRead: false, size: 1, sizeBible: 1, sizeMsg: 1, margin: 4, shadow: true, obsBg: "aurora", obsDim: 0.45, mov: "", movRead: "same" };
 let STYLE: any = { ...STYLE_DEFAULT };
+/* Programas antiguos sin dueño: pasan a ser de quien los creó (cada usuario ve los suyos) */
+try { const us: any[] = await db`SELECT id, name, username FROM users`; const by = new Map<string, any>(); for (const u of us) { by.set(String(u.username || "").toLowerCase(), u); by.set(String(u.name || "").toLowerCase(), u); }
+  const ps: any[] = await db`SELECT id, data FROM docs WHERE col = 'programs'`;
+  for (const r of ps) { const d = parseJ(r.data); if (d.ownerId != null || d.ejemplo) continue; const u = by.get(String(d.createdBy || "").toLowerCase()); if (!u) continue; d.ownerId = u.id; d.owner = u.name; await db`UPDATE docs SET data = ${JSON.stringify(d)}::jsonb WHERE col = 'programs' AND id = ${r.id}`; }
+} catch (e) { console.error("programas sin dueño:", e); }
 try { const r = await db`SELECT data FROM docs WHERE col = 'settings' AND id = 'proj-style'`; if (r[0]) STYLE = { ...STYLE_DEFAULT, ...parseJ(r[0].data) }; } catch {}
 /* Archivo con soporte de "Range" (videos que se reproducen en bucle o se adelantan) */
 function rangeFile(req: Request, path: string, type: string) {

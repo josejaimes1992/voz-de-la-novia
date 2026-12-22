@@ -193,7 +193,13 @@ function chunks(text){
   if(c.length) out.push(c); return out.length?out:[[]];
 }
 function base(){ return Math.round(Math.min(innerWidth*0.052,innerHeight*0.095)*OPT.t); }
-function fitLines(){ const els=[...box.querySelectorAll('.ln:not(.wr)')]; if(!els.length) return; els.forEach(el=>el.style.fontSize=''); const max=box.clientWidth||innerWidth*.92; const w=Math.max(...els.map(el=>el.scrollWidth)); if(w>max){ const fs=Math.floor(parseFloat(getComputedStyle(els[0]).fontSize)*max/w*0.98)+'px'; els.forEach(el=>el.style.fontSize=fs); } }
+/* Tamaño parejo: la letra no crece de más cuando la línea es corta. Todas las líneas usan el tamaño que
+   cabe para una línea normal (~36 letras); solo las más largas se achican un poco */
+const REF_LINE='EN EL MAS SANTO LUGAR TE QUIERO SENTIR';
+function refCap(proto,max){ const m=proto.cloneNode(false); m.textContent=REF_LINE; m.style.cssText='position:absolute;visibility:hidden;left:-9999px;font-size:100px'; box.appendChild(m); const w=m.scrollWidth; m.remove(); return w?Math.floor(100*max/w*0.98):9999; }
+function fitLines(){ const els=[...box.querySelectorAll('.ln:not(.wr)')]; if(!els.length) return; els.forEach(el=>el.style.fontSize=''); const max=box.clientWidth||innerWidth*.92;
+  let fs=Math.min(parseFloat(getComputedStyle(els[0]).fontSize),refCap(els[0],max)); els.forEach(el=>el.style.fontSize=fs+'px');
+  const w=Math.max(...els.map(el=>el.scrollWidth)); if(w>max){ fs=Math.floor(fs*max/w*0.98); els.forEach(el=>el.style.fontSize=fs+'px'); } }
 function fitWrap(){ const el=box.querySelector('.wr'); if(!el) return; let fs=base(); el.style.fontSize=fs+'px'; const lh=()=>parseFloat(getComputedStyle(el).lineHeight)||fs*1.12; let n=0; while(el.scrollHeight>lh()*3.1&&fs>14&&n++<40){ fs=Math.floor(fs*.94); el.style.fontSize=fs+'px'; } }
 let cur='';
 /* ---- Mensaje en modo lectura ---- */

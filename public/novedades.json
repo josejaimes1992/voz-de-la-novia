@@ -1,4 +1,9 @@
 [
+  { "v": "1.7.9", "fecha": "2026-12-21", "items": [
+    "Programas: cada tarjeta tiene botones para cambiar el nombre ✏️, duplicar ⧉ y borrar 🗑 sin abrirlo.",
+    "Cada usuario ve solo sus programas, y en cada uno se muestra quién lo preparó. Al compartir por WhatsApp sale «👤 Preparado por …».",
+    "Transmisión (OBS): la letra mantiene un tamaño parejo; las líneas cortas ya no se agrandan de más."
+  ]},
   { "v": "1.7.8", "fecha": "2026-12-21", "items": [
     "Editar canción: al salir (botón Atrás, otra pestaña o el inicio) la app pregunta «¿Guardar los cambios?» con Guardar, Descartar o Seguir editando. Ya no se pierden cambios por accidente."
   ]},
