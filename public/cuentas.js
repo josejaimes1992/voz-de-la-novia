@@ -165,6 +165,18 @@ function loadGsi(){ if(window.google&&google.accounts&&google.accounts.id) retur
   AC.gsi=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; s.onload=res; s.onerror=()=>{ AC.gsi=null; rej(); }; document.head.appendChild(s); }); return AC.gsi; }
 async function googleButton(sel,text){
   const box=$(sel); if(!box) return;
+  /* En el programa de la PC: Google se abre en el navegador y al terminar vuelve aquí solo */
+  if(AC.cfg&&AC.cfg.desktop){ box.innerHTML=`<button type="button" class="v-gfb">${GL}${text==='signup_with'?'Registrarse con Google':'Continuar con Google'}</button>`;
+    box.querySelector('button').onclick=async()=>{ msg(''); const b=box.querySelector('button'); b.disabled=true; b.lastChild.textContent=' Abriendo Google en tu navegador…';
+      try{ const r=await fetch('/api/desktop/google/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({intent:'login'})}); const d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo abrir Google.');
+        b.lastChild.textContent=' Elige tu cuenta en el navegador y vuelve aquí…'; const t0=Date.now();
+        const tick=async()=>{ if(Date.now()-t0>5*60000){ b.disabled=false; b.lastChild.textContent=' Continuar con Google'; return msg('Se acabó el tiempo. Inténtalo otra vez.'); }
+          const x=await (await fetch('/api/desktop/google/poll?state='+encodeURIComponent(d.state))).json().catch(()=>({}));
+          if(x.status==='done'&&x.result) return signedIn(x.result,x.result.created);
+          if(x.status==='error'){ b.disabled=false; b.lastChild.textContent=' Continuar con Google'; return msg(x.error||'No se pudo entrar con Google.'); }
+          setTimeout(tick,1500); }; setTimeout(tick,1500);
+      }catch(x){ b.disabled=false; b.lastChild.textContent=' Continuar con Google'; msg(x.message||'No se pudo abrir Google.'); } };
+    return; }
   try{ await loadGsi(); google.accounts.id.initialize({client_id:AC.cfg.google,callback:onGoogle,ux_mode:'popup',auto_select:false,itp_support:true});
     google.accounts.id.renderButton(box,{theme:'outline',size:'large',shape:'pill',text,logo_alignment:'center',locale:'es',width:Math.min(400,Math.max(240,box.clientWidth||320))}); }
   catch{ box.innerHTML=`<button type="button" class="v-gfb" disabled>${GL}Google no disponible sin internet</button>`; }

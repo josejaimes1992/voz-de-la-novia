@@ -65,7 +65,7 @@ async function sendCode(C: Ctx, to: string, code: string) {
 /* ---------- Rutas ---------- */
 export async function cuentasRoute(req: Request, p: string, C: Ctx): Promise<Response | null> {
   const J = C.json;
-  if (p === "/api/auth/config") return J({ google: await C.webId().catch(() => ""), mail: await C.mailOn().catch(() => false), register: true });
+  if (p === "/api/auth/config") return J({ google: await C.webId().catch(() => ""), mail: await C.mailOn().catch(() => false), register: true, desktop: !!C.desktop });
 
   /* Crear cuenta: queda "esperando aprobación" (solo puede ver) hasta que el administrador le dé permiso */
   if (p === "/api/register" && req.method === "POST") {
@@ -129,3 +129,12 @@ export async function cuentasRoute(req: Request, p: string, C: Ctx): Promise<Res
   return null;
 }
 export { EMAIL_RE, cleanEmail };
+
+/* Programa de la PC: entrar con Google por el navegador (el botón de Google no funciona dentro de la ventana del programa) */
+export async function loginWithEmail(db: any, publicUser: (u: any) => any, emailRaw: string, name: string) {
+  const email = cleanEmail(emailRaw); if (!email) throw new Error("Google no dio el correo de la cuenta.");
+  let u = await userByEmail(db, email); let created = false;
+  if (u && !u.active) throw new Error("Tu cuenta está desactivada. Habla con el administrador.");
+  if (!u) { u = await createPending(db, String(name || "").trim() || email.split("@")[0], email, randomBytes(24).toString("hex")); created = true; }
+  return { token: await newSession(db, u.id), user: publicUser(u), created };
+}

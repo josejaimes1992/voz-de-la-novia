@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { makeBackup, restoreBackup, backupFolder, lastChange, walk } from "./backup.ts";
+import { loginWithEmail } from "../cuentas.ts";
 import { gInit, gConfig, gStatus, gStart, gPending, gCallback, gDisconnect, gSync, gHooks, gRestore, gMark, findChurches } from "./google.ts";
 
 type Ctx = {
@@ -184,6 +185,7 @@ const gDir = (label: string) => label === "marca" ? C.brandDir : label === "fond
 /* Después de entrar con Google: crear la iglesia, traerla de Drive o solo conectar */
 async function gFinish(P: any) {
   const x = P.extra || {}; const email = gStatus().email;
+  if (P.intent === "login") { P.result = await loginWithEmail(C.db, C.publicUser, P.email, P.name); P.status = "done"; return; }
   if (P.intent === "new") {
     if (Number((await C.db`SELECT count(*) AS n FROM users`)[0].n) > 0) throw new Error("Este programa ya tiene una iglesia configurada.");
     let username = (email.split("@")[0] || "admin").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 30); if (username.length < 2) username = "admin";
@@ -430,6 +432,7 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
   if (p === "/api/desktop/google/start" && req.method === "POST") {
     const b = await req.json().catch(() => ({})); const intent = String(b.intent || "");
     if (intent === "new" || intent === "restore") { if (configured) return J({ error: "Este programa ya tiene una iglesia configurada." }, 409); }
+    else if (intent === "login") { if (!configured) return J({ error: "Primero configura la iglesia." }, 400); }
     else if (intent === "link") { const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "Solo el administrador puede conectar Google Drive." }, 403); }
     else return J({ error: "bad" }, 400);
     if (intent === "new") { if (!String(b.church || "").trim()) return J({ error: "Escribe el nombre de tu iglesia." }, 400); if (String(b.password || "").length < 4) return J({ error: "La contraseña debe tener al menos 4 caracteres." }, 400); }

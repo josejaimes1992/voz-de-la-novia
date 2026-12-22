@@ -48,7 +48,8 @@ export async function gStart(intent: string, extra: any) {
   const state = b64u(randomBytes(18)), verifier = b64u(randomBytes(48));
   const challenge = b64u(createHash("sha256").update(verifier).digest());
   PEND.set(state, { verifier, intent, extra, at: Date.now(), status: "waiting" });
-  const q = new URLSearchParams({ client_id: c.id, redirect_uri: redirect(), response_type: "code", scope: SCOPE, access_type: "offline", prompt: "consent select_account",
+  const login = intent === "login";
+  const q = new URLSearchParams({ client_id: c.id, redirect_uri: redirect(), response_type: "code", scope: login ? "openid email profile" : SCOPE, ...(login ? {} : { access_type: "offline" }), prompt: login ? "select_account" : "consent select_account",
     code_challenge: challenge, code_challenge_method: "S256", state });
   return { state, url: `${AUTH}?${q}` };
 }
@@ -63,6 +64,10 @@ export async function gCallback(params: URLSearchParams) {
     body: new URLSearchParams({ code: params.get("code") || "", client_id: c.id, client_secret: c.secret, redirect_uri: redirect(), grant_type: "authorization_code", code_verifier: P.verifier }) });
   const t: any = await r.json().catch(() => ({}));
   if (!r.ok || !t.access_token) { P.status = "error"; P.error = "Google no aceptó el ingreso (" + (t.error_description || t.error || r.status) + ")."; return P; }
+  if (P.intent === "login") { /* Solo identificar la cuenta: no toca la conexión de Google Drive */
+    try { const pl = JSON.parse(Buffer.from(String(t.id_token).split(".")[1], "base64url").toString()); P.email = String(pl.email || ""); P.name = String(pl.name || ""); if (pl.email_verified === false) throw 0; }
+    catch { P.status = "error"; P.error = "Google no confirmó tu cuenta."; return P; }
+    P.status = "working"; return P; }
   if (!String(t.scope || SCOPE).includes("drive.file")) { P.status = "error"; P.error = "Falta marcar el permiso de Google Drive. Inténtalo otra vez y marca la casilla de Drive."; return P; }
   let email = ""; try { email = JSON.parse(Buffer.from(String(t.id_token).split(".")[1], "base64url").toString()).email || ""; } catch {}
   if (G.email && G.email !== email) G = {};   /* otra cuenta: se empieza de cero */
