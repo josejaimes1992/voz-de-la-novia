@@ -3,8 +3,9 @@
   const SS='vdn-profe'; let M=[]; try{ M=JSON.parse(sessionStorage.getItem(SS)||'[]'); }catch{}
   let open=false, busy=false, on=false;
   const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const SUG=['¿Cómo pongo acordes a una canción?','¿Cómo proyecto una alabanza en el templo?','¿Cómo armo el programa del culto?','¿Cómo comparto un programa por WhatsApp?','¿Cómo cambio el fondo de la proyección?','¿Cómo actualizo el programa de la PC?'];
-  function page(){ try{ if(typeof PJ!=='undefined'&&PJ.open&&!PJ.min) return 'Culto en vivo, pestaña '+(PJ.tab||'songs');
+  const PRE=!!window.VDN_AYUDA_PRE;
+  const SUG=PRE?['¿Qué puedo hacer con Voz de la Novia?','¿Qué versión me conviene: web, teléfono o PC?','¿Cómo proyecto las alabanzas en el templo?','¿Funciona sin internet?','¿Cómo comparto la app con los hermanos de mi iglesia?','¿Dónde quedan guardados los datos de mi iglesia?']:['¿Cómo pongo acordes a una canción?','¿Cómo proyecto una alabanza en el templo?','¿Cómo armo el programa del culto?','¿Cómo comparto un programa por WhatsApp?','¿Cómo cambio el fondo de la proyección?','¿Cómo actualizo el programa de la PC?'];
+  function page(){ if(PRE) return 'Página de bienvenida (visitante que aún no instala la app)'; try{ if(typeof PJ!=='undefined'&&PJ.open&&!PJ.min) return 'Culto en vivo, pestaña '+(PJ.tab||'songs');
     const n={home:'Inicio',list:'Alabanzas (lista)',song:'Viendo una alabanza',edit:'Editando una canción',programs:'Programas (lista)',program:'Dentro de un programa',bible:'Biblia',mensaje:'Mensaje',libros:'Material de Interés'}; return (n[V.view]||V.view||'')+(window.VDN_DRIVE?' · Mi iglesia (teléfono, Google Drive)':window.__VDN_NATIVE__?' · programa de la PC':''); }catch{ return ''; } }
   function md(t){ let h=e(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
     h=h.split('\n').map(l=>/^\s*(\d+)[.)]\s+/.test(l)?`<div class="pf-li"><span>${l.match(/^\s*(\d+)/)[1]}</span><div>${l.replace(/^\s*\d+[.)]\s+/,'')}</div></div>`:/^\s*[-*•]\s+/.test(l)?`<div class="pf-li"><span>•</span><div>${l.replace(/^\s*[-*•]\s+/,'')}</div></div>`:l?`<p>${l}</p>`:'').join('');
@@ -28,17 +29,18 @@
     .pf-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#ddd)}.pf-f textarea{flex:1;resize:none;height:44px;max-height:120px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--bg,#fff);color:var(--ink,#111);font:15px var(--f-ui,system-ui)}
     .pf-f button{width:46px;border-radius:12px;border:0;background:#e9c45a;color:#1a1408;font-size:18px;cursor:pointer}.pf-f button:disabled{opacity:.5}
     .pf-note{font-size:11px;color:var(--muted,#888);padding:0 12px 8px;text-align:center}
+    .pf.pre{--surface:#fff;--ink:#14110c;--bg:#f3f1ec;--line:#ddd2bc;--muted:#7a7366;--f-ui:Figtree,system-ui}
     @media (max-width:640px){.pf-main{padding:0 7px}.pf-fab .tx{display:none}.pf{right:8px;left:8px;width:auto;bottom:8px;height:calc(100vh - 70px)}}`; document.head.appendChild(s); }
   function save(){ try{ sessionStorage.setItem(SS,JSON.stringify(M.slice(-30))); }catch{} }
   function draw(){ let p=document.getElementById('pf'); if(!open){ if(p) p.remove(); fab(); return; }
     const f=document.getElementById('pf-fab'); if(f) f.remove();
-    if(!p){ p=document.createElement('div'); p.id='pf'; p.className='pf'; p.setAttribute('role','dialog'); p.setAttribute('aria-label','Ayuda de Voz de la Novia'); document.body.appendChild(p);
-      p.innerHTML=`<div class="pf-h"><img class="av" src="/ayuda-luz.jpg" alt=""><div><b>Ayuda de Voz de la Novia</b><small>Pregúnteme cómo usar la app</small></div><button type="button" data-pf="new" title="Nueva conversación" style="font-size:15px">↺</button><button type="button" data-pf="close" aria-label="Cerrar">✕</button></div>
+    if(!p){ p=document.createElement('div'); p.id='pf'; p.className='pf'+(PRE?' pre':''); p.setAttribute('role','dialog'); p.setAttribute('aria-label','Ayuda de Voz de la Novia'); document.body.appendChild(p);
+      p.innerHTML=`<div class="pf-h"><img class="av" src="/ayuda-luz.jpg" alt=""><div><b>Ayuda de Voz de la Novia</b><small>${PRE?'Pregúnteme qué se puede hacer con la app':'Pregúnteme cómo usar la app'}</small></div><button type="button" data-pf="new" title="Nueva conversación" style="font-size:15px">↺</button><button type="button" data-pf="close" aria-label="Cerrar">✕</button></div>
         <div class="pf-b" id="pf-b"></div><div class="pf-f"><textarea id="pf-in" placeholder="Escribe tu pregunta…" rows="1"></textarea><button type="button" data-pf="send" aria-label="Enviar">➤</button></div>
         <div class="pf-note">Responde una IA (Google Gemini) y puede equivocarse. No escribas contraseñas ni datos personales.</div>`;
       const ta=p.querySelector('#pf-in'); ta.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&!ev.shiftKey){ ev.preventDefault(); send(); } }); setTimeout(()=>ta.focus(),50); }
     const b=p.querySelector('#pf-b');
-    b.innerHTML=`<div class="pf-m a"><p>¡Dios le bendiga! 🙏 Soy su <b>asistente de ayuda</b>. Pregúnteme cómo hacer cualquier cosa en Voz de la Novia y se lo explico paso a paso.</p></div>`
+    b.innerHTML=`<div class="pf-m a"><p>¡Dios le bendiga! 🙏 ${PRE?'¿Tiene dudas antes de instalar? Soy el <b>asistente de Voz de la Novia</b>. Pregúnteme qué se puede hacer con la app, qué versión le conviene o cómo empezar con su iglesia.':'Soy su <b>asistente de ayuda</b>. Pregúnteme cómo hacer cualquier cosa en Voz de la Novia y se lo explico paso a paso.'}</p></div>`
       +M.map(m=>`<div class="pf-m ${m.role==='user'?'u':'a'}">${m.role==='user'?`<p>${e(m.text)}</p>`:md(m.text)}</div>`).join('')
       +(busy?'<div class="pf-m a pf-dots"><span></span><span></span><span></span></div>':'')
       +(!M.length&&!busy?`<div class="pf-sug">${SUG.map(s=>`<button type="button" data-pf="sug">${e(s)}</button>`).join('')}</div>`:'');
@@ -48,10 +50,10 @@
     if(!f){ f=document.createElement('div'); f.id='pf-fab'; document.body.appendChild(f); }
     const min=isMin(); f.className='pf-fab'+(min?' min':'');
     f.innerHTML=min?`<button type="button" class="pf-main" data-pf="open" title="¿Necesitas ayuda?" aria-label="¿Necesitas ayuda?"><img class="ic" src="/ayuda-luz.jpg" alt=""></button><button type="button" class="pf-x" data-pf="max" title="Mostrar «¿Necesitas ayuda?»" aria-label="Mostrar" style="height:40px;width:18px;font-size:12px">‹</button>`
-      :`<button type="button" class="pf-main" data-pf="open" title="¿Necesitas ayuda? Pregunta cómo usar la app"><img class="ic" src="/ayuda-luz.jpg" alt=""><span class="tx">¿Necesitas ayuda?</span></button><button type="button" class="pf-x" data-pf="min" title="Minimizar" aria-label="Minimizar">–</button>`;
+      :`<button type="button" class="pf-main" data-pf="open" title="¿Necesitas ayuda? Pregunta cómo usar la app"><img class="ic" src="/ayuda-luz.jpg" alt=""><span class="tx">${PRE?'¿Tienes dudas?':'¿Necesitas ayuda?'}</span></button><button type="button" class="pf-x" data-pf="min" title="Minimizar" aria-label="Minimizar">–</button>`;
     place(); }
   /* Que no se tape con el botón del chat del equipo: se pone a su izquierda */
-  function place(){ const f=document.getElementById('pf-fab'); if(!f) return; const c=document.querySelector('.ch-fab'); const r0=c?c.getBoundingClientRect():null; const r=r0&&r0.width>0&&getComputedStyle(c).display!=='none'?r0:null;
+  function place(){ const f=document.getElementById('pf-fab'); if(!f) return; const c=document.querySelector('.ch-fab')||(PRE?document.querySelector('a.wa'):null); const r0=c?c.getBoundingClientRect():null; const r=r0&&r0.width>0&&getComputedStyle(c).display!=='none'?r0:null;
     if(isMin()){ f.style.right='0px'; f.style.bottom=(r?Math.round(innerHeight-r.top+14):90)+'px'; return; }
     if(r&&r.width){ f.style.right=Math.round(innerWidth-r.left+10)+'px'; f.style.bottom=Math.round(innerHeight-r.bottom+(r.height-46)/2)+'px'; } else { f.style.right='16px'; f.style.bottom='18px'; } }
   setInterval(place,1500); addEventListener('resize',place);

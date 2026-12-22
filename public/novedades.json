@@ -1,4 +1,7 @@
 [
+  { "v": "1.9.6", "fecha": "2026-12-22", "items": [
+    "Página de inicio: nuevo botón «¿Tienes dudas?» con el asistente, para preguntar qué se puede hacer con la app antes de instalarla."
+  ]},
   { "v": "1.9.5", "fecha": "2026-12-22", "items": [
     "Nueva portada al compartir el enlace de vozdelanovia.com por WhatsApp o redes: muestra qué es Voz de la Novia y todo lo que incluye."
   ]},
