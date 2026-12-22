@@ -6,8 +6,24 @@ type Ctx = { desktop: boolean; source: string; ip: (req: Request) => string; app
 type Msg = { role: "user" | "model"; text: string };
 
 let MANUAL = "";
-const MODELS = () => (Bun.env.GEMINI_MODEL ? [Bun.env.GEMINI_MODEL] : []).concat(["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.0-flash"]);
-let goodModel = "";
+const MODELS = () => (Bun.env.GEMINI_MODEL ? [Bun.env.GEMINI_MODEL] : []).concat(["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]);
+let goodModel = ""; let discovered: string[] = []; let discAt = 0;
+const BASE = () => Bun.env.GEMINI_BASE || "https://generativelanguage.googleapis.com";
+/* Pregunta a Google qué modelos tiene disponibles esta clave (los nombres cambian seguido) y elige los «flash» */
+async function discover(key: string) {
+  if (Date.now() - discAt < 600_000) return; discAt = Date.now();
+  try {
+    const r = await fetch(`${BASE()}/v1beta/models?pageSize=200`, { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) { console.error("Profesor: lista de modelos", r.status, (await r.text()).slice(0, 300)); return; }
+    const j: any = await r.json();
+    const ok = (j.models || []).filter((m: any) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m: any) => String(m.name).replace(/^models\//, ""))
+      .filter((n: string) => /flash/.test(n) && !/image|tts|audio|live|embed|thinking|exp/.test(n));
+    const ver = (n: string) => { const m = n.match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+    const score = (n: string) => (/latest/.test(n) ? 1000 : 0) + ver(n) * 10 + (/lite/.test(n) ? 3 : 0) - (/preview/.test(n) ? 5 : 0);
+    discovered = [...new Set([...(Bun.env.GEMINI_MODEL ? [Bun.env.GEMINI_MODEL] : []), ...ok.sort((a: string, b: string) => score(b) - score(a)), ...MODELS()])];
+    console.log("Profesor: modelos", discovered.slice(0, 6).join(", "));
+  } catch (e) { console.error("Profesor: lista de modelos", e); }
+}
 /* Límites para no pasarse del nivel gratuito ni permitir abusos */
 const PER_IP = new Map<string, number[]>(); let day = "", dayCount = 0;
 const DAY_MAX = Number(Bun.env.AYUDA_DIA || 400), IP_HOUR = 25;
@@ -36,13 +52,15 @@ async function gemini(key: string, messages: Msg[], page: string, church: string
     contents: messages.map(m => ({ role: m.role, parts: [{ text: m.text }] })),
     generationConfig: { temperature: 0.3, maxOutputTokens: 900 },
   });
-  const list = goodModel ? [goodModel, ...MODELS().filter(m => m !== goodModel)] : MODELS();
+  if (!goodModel && !discovered.length) await discover(key);
+  const base = discovered.length ? discovered : MODELS();
+  const list = goodModel ? [goodModel, ...base.filter(m => m !== goodModel)] : base;
   let last = "";
   for (const model of list) {
-    const r = await fetch(`${Bun.env.GEMINI_BASE || "https://generativelanguage.googleapis.com"}/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: AbortSignal.timeout(30000) });
+    const r = await fetch(`${BASE()}/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: AbortSignal.timeout(30000) });
     if (r.status === 404 || r.status === 400 && /not found|not supported/i.test(await r.clone().text())) { last = "modelo " + model + " no disponible"; continue; }
     if (r.status === 429) return { error: "ocupado" };
-    if (!r.ok) { last = "Gemini " + r.status + " " + (await r.text()).slice(0, 200); continue; }
+    if (!r.ok) { last = "Gemini " + model + " " + r.status + " " + (await r.text()).slice(0, 300); console.error("Profesor:", last); if (r.status === 401 || r.status === 403) return { error: "clave" }; continue; }
     const j: any = await r.json(); goodModel = model;
     const text = (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
     return { text: text || "Disculpe, no pude responder eso. ¿Puede preguntarlo de otra forma?" };

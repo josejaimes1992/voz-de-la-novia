@@ -45,7 +45,7 @@
     M.push({role:'user',text}); busy=true; save(); draw();
     try{ const r=await fetch('/api/ayuda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:M.slice(-12),page:page()})}); const j=await r.json().catch(()=>({}));
       if(j.text) M.push({role:'model',text:j.text});
-      else M.push({role:'model',text:{limite:'Hizo muchas preguntas seguidas. Espere un ratito y vuelva a intentar 🙏',limite_dia:'Por hoy el Profesor ya respondió muchas preguntas. Vuelva mañana o escriba a soporte: +51 981 305 418',ocupado:'El Profesor está ocupado en este momento. Intente de nuevo en un minuto.',sin_internet:'Para hablar con el Profesor se necesita internet.',apagado:'El Profesor todavía no está activado.'}[j.error]||'No pude responder ahora. Intente de nuevo, o escriba a soporte: +51 981 305 418'});
+      else M.push({role:'model',text:{limite:'Hizo muchas preguntas seguidas. Espere un ratito y vuelva a intentar 🙏',limite_dia:'Por hoy el Profesor ya respondió muchas preguntas. Vuelva mañana o escriba a soporte: +51 981 305 418',ocupado:'El Profesor está ocupado en este momento. Intente de nuevo en un minuto.',sin_internet:'Para hablar con el Profesor se necesita internet.',apagado:'El Profesor todavía no está activado.',clave:'El Profesor no pudo conectarse con Google (clave). Ya se avisó al administrador.'}[j.error]||'No pude responder ahora. Intente de nuevo, o escriba a soporte: +51 981 305 418'});
     }catch{ M.push({role:'model',text:'No pude conectarme. Revise su internet e intente de nuevo.'}); }
     busy=false; save(); draw(); }
   document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('[data-pf]'); if(!b) return; const a=b.dataset.pf;
