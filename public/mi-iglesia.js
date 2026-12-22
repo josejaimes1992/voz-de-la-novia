@@ -6,7 +6,7 @@ const GL='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M4
 const API='https://www.googleapis.com';
 /* Al elegir la iglesia se abre la app completa (/mi-iglesia/app). ?simple=1 deja la vista sencilla. */
 const SIMPLE=new URLSearchParams(location.search).has('simple');
-function goApp(id,church){ try{ sessionStorage.setItem('vdn-did',id); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); }catch{} location.replace('/mi-iglesia/app'); }
+function goApp(id,church){ try{ sessionStorage.setItem('vdn-did',id); localStorage.setItem('vdn-last-did',id); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); }catch{} location.replace('/mi-iglesia/app'); }
 let CID='', TOK='', tc=null, D=null, DID='', V={tab:'songs',q:'',song:null,prog:null,shift:0,chords:true,edit:null};
 const ELEGIR=new URLSearchParams(location.search).has('elegir');
 const WANT_NEW=new URLSearchParams(location.search).has('crear');
@@ -24,7 +24,7 @@ function home(msg){ $('#tabs').hidden=true; $('#h-out').hidden=true;
 async function cfg(){ if(CID) return CID; const j=await (await fetch('/api/google/config')).json(); CID=j.webId||''; return CID; }
 async function login(){ try{ if(!await cfg()) return home('La conexión con Google aún no está activada. Inténtalo más tarde.');
     if(!window.google||!google.accounts) return home('No se pudo cargar Google. Revisa tu internet y vuelve a intentarlo.');
-    tc=tc||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/drive.file',callback:r=>{ if(r.error) return home('No se dio permiso en Google.'); TOK=r.access_token; try{ sessionStorage.setItem('vdn-g',JSON.stringify({tok:TOK,exp:Date.now()+(r.expires_in||3600)*1000})); }catch{} load(); }});
+    tc=tc||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/drive.file openid email',callback:r=>{ if(r.error) return home('No se dio permiso en Google.'); TOK=r.access_token; try{ sessionStorage.setItem('vdn-g',JSON.stringify({tok:TOK,exp:Date.now()+(r.expires_in||3600)*1000})); }catch{} load(); }});
     tc.requestAccessToken({prompt:''});
   }catch(e){ home('No se pudo entrar con Google.'); } }
 async function g(path,init={}){ const r=await fetch(API+path,{...init,headers:{...(init.headers||{}),Authorization:'Bearer '+TOK}});
@@ -50,35 +50,56 @@ function setD(x){ D=x; D.songs=D.songs||[]; D.programs=D.programs||[]; D.songMap
   $('#h-t').textContent=D.church||'Mi iglesia'; $('#h-s').textContent='Guardado en Google Drive · '+new Date(D.at||Date.now()).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
 
 /* ---------- Abrir o crear la iglesia ---------- */
+/* ---------- Mis iglesias ---------- */
+async function myEmail(){ try{ let e=sessionStorage.getItem('vdn-gmail'); if(e) return e; const j=await (await g('/oauth2/v3/userinfo')).json(); e=String(j.email||'').toLowerCase(); if(e) sessionStorage.setItem('vdn-gmail',e); return e; }catch(x){ if(String(x.message)==='auth') throw x; return ''; } }
+async function regMine(){ try{ const r=await fetch('/api/reg/mis',{headers:{Authorization:'Google '+TOK}}); if(!r.ok) return []; return (await r.json()).iglesias||[]; }catch{ return []; } }
+/* Avisa al registro central que esta iglesia existe (nombre, ciudad, canciones, programas) */
+async function regPing(d,email){ try{
+  if(!d.reg||!d.regKey){ const k=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[x%64]).join('');
+    const reg='dr_'+k().slice(0,16), regKey=k()+k(); if(await save(x=>{ if(!x.reg){ x.reg=reg; x.regKey=regKey; } })){ d.reg=D.reg; d.regKey=D.regKey; } }
+  if(!d.reg) return; const pcLinked=(d.songs||[]).length&&d.by==='pc'||!!d.reg&&d.reg.startsWith('pc_');
+  await fetch('/api/reg/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:d.reg,secret:d.regKey,tipo:'drive',nombre:d.church||'',lugar:d.place||'',admin_email:pcLinked?undefined:email,
+    version:pcLinked?undefined:'teléfono',users:pcLinked?undefined:1,songs:(d.songs||[]).length,programs:(d.programs||[]).length,miembros:email?[{email,rol:'admin',nombre:''}]:[],agregar:true})}); }catch{} }
+async function openChurch(id){ DID=id; const d=await (await g(`/drive/v3/files/${id}?alt=media`)).json(); if(!d||d.app!=='vdn-datos') throw new Error('formato');
+  setD(d); const email=await myEmail(); await regPing(d,email); if(!SIMPLE) return goApp(DID,d.church); $('#h-out').hidden=false; $('#tabs').hidden=false; render(); }
 async function load(pick){
-  $('#app').innerHTML='<p class="empty">Buscando tu iglesia en Google Drive…</p>';
+  $('#app').innerHTML='<p class="empty">Buscando tus iglesias…</p>';
   try{
     const L=(await (await g(`/drive/v3/files?q=${q("appProperties has { key='vdn' and value='datos' } and trashed=false")}&fields=files(id,modifiedTime,parents)&orderBy=modifiedTime desc&pageSize=50`)).json()).files||[];
-    if(!L.length||(WANT_NEW&&!pick&&!sessionStorage.getItem('vdn-crear-visto'))){ try{ sessionStorage.setItem('vdn-crear-visto','1'); }catch{} return createView(L.length); }
-    if(ELEGIR&&!pick&&L.length===1) return createView(1);
-    if(!pick&&!ELEGIR){ try{ pick=sessionStorage.getItem('vdn-did')||undefined; }catch{} }
-    let f=L.find(x=>x.id===pick)||null;
-    if(!f&&L.length>1){ const names=await Promise.all(L.map(async x=>{ try{ const p=x.parents&&x.parents[0]; return p?(await (await g(`/drive/v3/files/${p}?fields=name`)).json()).name:''; }catch{ return ''; } }));
-      $('#app').innerHTML=`<h2>¿Qué iglesia?</h2><div class="list">${L.map((x,i)=>`<button class="row" data-pick="${x.id}"><b>${esc((names[i]||'Iglesia').replace(/^Voz de la Novia – /,''))}</b></button>`).join('')}</div>`;
-      document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>load(b.dataset.pick)); return; }
-    f=f||L[0]; DID=f.id;
-    const d=await (await g(`/drive/v3/files/${f.id}?alt=media`)).json(); if(!d||d.app!=='vdn-datos') throw new Error('formato');
-    if(!SIMPLE) return goApp(DID,d.church);
-    setD(d); $('#h-out').hidden=false; $('#tabs').hidden=false; render();
+    if(WANT_NEW&&!pick&&!sessionStorage.getItem('vdn-crear-visto')){ try{ sessionStorage.setItem('vdn-crear-visto','1'); }catch{} return createView(L.length); }
+    if(pick&&pick!=='__any') return openChurch(pick);
+    if(pick==='__any'&&L[0]) return openChurch(L[0].id);
+    let last=null; try{ last=sessionStorage.getItem('vdn-did')||localStorage.getItem('vdn-last-did'); }catch{}
+    const [names,reg]=await Promise.all([Promise.all(L.map(async x=>{ try{ const p=x.parents&&x.parents[0]; return p?(await (await g(`/drive/v3/files/${p}?fields=name`)).json()).name.replace(/^Voz de la Novia – /,''):'Iglesia'; }catch{ return 'Iglesia'; } })),regMine()]);
+    const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    const others=reg.filter(r=>r.tipo!=='drive'&&!names.some(n=>norm(n)===norm(r.nombre)));
+    if(!ELEGIR){ if(last&&L.some(x=>x.id===last)) return openChurch(last); if(L.length===1&&!others.length) return openChurch(L[0].id); if(!L.length&&!others.length) return createView(0); }
+    chooser(L,names,others);
   }catch(e){ if(String(e.message)==='auth') return home(); home('No se pudieron leer los datos de tu iglesia. Inténtalo otra vez.'); }
 }
+function chooser(L,names,others){
+  $('#tabs').hidden=true; $('#h-out').hidden=false; const email=sessionStorage.getItem('vdn-gmail')||'';
+  $('#app').innerHTML=`<h2 style="margin-bottom:4px">⛪ Mis iglesias</h2>${email?`<p style="color:var(--mu);margin:0 0 14px;font-size:13.5px">Con la cuenta ${esc(email)}</p>`:''}
+    <div class="list">${L.map((x,i)=>`<button class="row" data-pick="${x.id}"><span><b>${esc(names[i])}</b><small>📱 Google Drive · toca para entrar</small></span><span class="k">›</span></button>`).join('')}
+    ${others.map(r=>r.tipo==='nube'?`<a class="row" href="${esc(r.abrir)}" style="text-decoration:none;color:inherit"><span><b>${esc(r.nombre)}</b><small>☁️ En la nube · toca para abrir</small></span><span class="k">›</span></a>`
+      :`<div class="row" style="cursor:default"><span><b>${esc(r.nombre)}</b>${r.lugar?`<small style="display:block">📍 ${esc(r.lugar)}</small>`:''}<small style="display:block">💻 Está en el programa de la computadora de la iglesia. Para usarla en el teléfono, conéctate al mismo Wi-Fi y escanea el código QR de <b>«Conectar teléfono»</b> en la PC.</small></span></div>`).join('')}</div>
+    <button class="btn gold" id="c-new" style="width:100%;height:48px;margin-top:14px">+ Crear una iglesia nueva</button>
+    <p class="note" style="text-align:center"><button class="back" id="c-out">Salir y entrar con otra cuenta</button></p>`;
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>load(b.dataset.pick));
+  $('#c-new').onclick=()=>createView(L.length); $('#c-out').onclick=()=>$('#h-out').click(); }
 function createView(has){
   $('#tabs').hidden=true; $('#h-out').hidden=false;
   $('#app').innerHTML=`<h2>Crear mi iglesia</h2><p style="color:var(--mu)">Se creará en el Google Drive de esta cuenta la carpeta de tu iglesia. Después podrás agregar alabanzas y programas desde aquí o desde el programa de Windows/Mac.</p>
     <label class="f">Nombre de la iglesia<input id="c-name" placeholder="Ej. Tabernáculo Betel" maxlength="80"></label>
+    <label class="f">Ciudad y país<input id="c-place" placeholder="Ej. Lima, Perú" maxlength="80"></label>
     <button class="btn gold" id="c-go" style="width:100%;height:50px">Crear mi iglesia</button>
     ${has?`<p class="note"><button class="back" id="c-skip">Ya tengo una iglesia en esta cuenta → abrirla</button></p>`:''}`;
   setTimeout(()=>$('#c-name').focus(),50);
-  if(has) $('#c-skip').onclick=()=>load('__any');
+  if(has) $('#c-skip').onclick=()=>{ location.href='/mi-iglesia?elegir=1'; };
   $('#c-go').onclick=async()=>{ const name=$('#c-name').value.trim(); if(name.length<2) return toast('Escribe el nombre de tu iglesia.'); const b=$('#c-go'); b.disabled=true; b.textContent='Creando…';
     try{ const fr=await (await g('/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:`Voz de la Novia – ${name}`,mimeType:'application/vnd.google-apps.folder',appProperties:{vdn:'iglesia'},description:'Datos de Voz de la Novia de tu iglesia (vozdelanovia.com). No los muevas ni los borres.'})})).json();
-      const d={app:'vdn-datos',v:1,church:name,at:Date.now(),rev:rid(),by:'web',songs:[],programs:[],deleted:[]};
-      DID=await upload(d,null,fr.id); if(!SIMPLE) return goApp(DID,name); setD(d); $('#tabs').hidden=false; V.tab='songs'; render(); toast('¡Tu iglesia quedó creada!');
+      const d={app:'vdn-datos',v:1,church:name,place:($('#c-place')?.value||'').trim().slice(0,80),at:Date.now(),rev:rid(),by:'web',songs:[],programs:[],deleted:[]};
+      DID=await upload(d,null,fr.id); setD(d); await regPing(d,await myEmail()); if(!SIMPLE) return goApp(DID,name); setD(d); $('#tabs').hidden=false; V.tab='songs'; render(); toast('¡Tu iglesia quedó creada!');
     }catch(e){ if(String(e.message)==='auth') return home(); toast('No se pudo crear. Inténtalo otra vez.'); b.disabled=false; b.textContent='Crear mi iglesia'; } };
 }
 
@@ -204,5 +225,5 @@ function render(){ document.querySelectorAll('#tabs button').forEach(b=>b.setAtt
   $('#q').oninput=e=>{ V.q=e.target.value; draw(); }; $('#s-new').onclick=()=>songEditor(null); draw();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ V.tab=b.dataset.tab; V.song=null; V.prog=null; render(); });
-$('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); }catch{} TOK=''; D=null; home(); };
+$('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-gmail'); sessionStorage.removeItem('vdn-did'); localStorage.removeItem('vdn-last-did'); }catch{} TOK=''; D=null; home(); };
 if(TOK) load(); else home(new URLSearchParams(location.search).has('vencio')?'Por seguridad, Google pide confirmar cada hora. Toca el botón de Google para seguir.':undefined);

@@ -67,6 +67,8 @@ function startLoop() {
   setTimeout(autoBackup, 3 * 60_000); setInterval(autoBackup, 60 * 60_000);
   /* Google Drive: guarda los cambios ~1 minuto después de hacerlos (si la iglesia conectó su cuenta) */
   setTimeout(() => gSync(false), 20_000); setInterval(() => gSync(false), 60_000);
+  /* Registro central: avisa a vozdelanovia.com que esta iglesia existe (nombre, ciudad, usuarios, canciones, versión) */
+  setTimeout(regPing, Number(Bun.env.VDN_REG_DELAY || 90_000)); setInterval(regPing, 6 * 3600_000);
   setInterval(() => { if (syncing || !ST) return;
     if (ST.mode === "cloud") syncNow(Date.now() - (ST.lastPull ?? 0) > 5 * 60_000);
     else if (Date.now() - (ST.lastPull ?? 0) > (online === false ? 60_000 : 6 * 3600_000)) syncNow(true); }, 30_000);
@@ -75,6 +77,23 @@ function startLoop() {
 /* ---------- Copias de seguridad ---------- */
 const DIRS = () => ({ data: C.dataDir, brand: C.brandDir, fondos: C.fondosDir });
 const stamp = () => { const d = new Date(); const z = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}`; };
+const rnd = (n: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString("base64url");
+async function regPing() {
+  try {
+    if (!ST || ST.mode === "cloud") return;
+    if (!(ST as any).regId) { (ST as any).regId = "pc_" + rnd(12); (ST as any).regSecret = rnd(24); await saveState(); }
+    const cr = await C.db`SELECT data FROM docs WHERE col = 'config' AND id = 'church'`; const cfg = parseJ(cr[0]?.data) || {};
+    const us: any[] = (await C.db`SELECT username, name, role, email, active FROM users`).filter((u: any) => u.active !== false && u.active !== 0 && u.active !== "0");
+    const cnt = async (col: string) => Number((await C.db`SELECT count(*) AS n FROM docs WHERE col = ${col}`)[0]?.n || 0);
+    const gEmail = gStatus().email || "";
+    const miembros = us.filter(u => u.email).map(u => ({ email: u.email, nombre: u.name, rol: u.role }));
+    if (gEmail && !miembros.some(m => String(m.email).toLowerCase() === gEmail.toLowerCase())) miembros.push({ email: gEmail, nombre: "Google Drive", rol: "admin" });
+    const admin = us.find(u => u.role === "admin" && u.email)?.email || gEmail;
+    await fetch(SOURCE + "/api/reg/ping", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ id: (ST as any).regId, secret: (ST as any).regSecret, tipo: "pc", nombre: cfg.name || "", lugar: cfg.place || "", admin_email: admin, version: VERSION,
+        users: us.filter(u => u.role !== "pending").length, songs: await cnt("songs"), programs: await cnt("programs"), miembros }) });
+  } catch {}
+}
 async function churchName() { try { const r = await C.db`SELECT data FROM docs WHERE col = 'config' AND id = 'church'`; return String(parseJ(r[0]?.data)?.name || ""); } catch { return ""; } }
 const safe = (t: string) => t.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
 async function backupNow(kind: "Manual" | "Automática") {
@@ -113,7 +132,8 @@ async function driveDatos() {
   songs.sort((a, b) => a.title.localeCompare(b.title, "es"));
   const deleted: any[] = [];
   for (const r of await C.db`SELECT id, data FROM docs WHERE col = 'trash'`) { const t = parseJ(r.data) || {}; if (t.col === "songs" || t.col === "programs") deleted.push({ col: t.col, id: t.id, at: Number(t.deletedAt) || 0 }); }
-  return { app: "vdn-datos", v: 1, church: await churchName(), at: Date.now(), rev: Math.random().toString(36).slice(2) + Date.now().toString(36), by: "pc", songs, programs: programs.slice(0, 150), deleted: deleted.slice(-500) };
+  const cr2 = await C.db`SELECT data FROM docs WHERE col = 'config' AND id = 'church'`; const place = String(parseJ(cr2[0]?.data)?.place || "");
+  return { app: "vdn-datos", v: 1, church: await churchName(), place, reg: (ST as any)?.regId || undefined, regKey: (ST as any)?.regSecret || undefined, at: Date.now(), rev: Math.random().toString(36).slice(2) + Date.now().toString(36), by: "pc", songs, programs: programs.slice(0, 150), deleted: deleted.slice(-500) };
 }
 /* Junta lo que se cambió desde el teléfono (vozdelanovia.com/mi-iglesia) con lo de esta PC. Gana lo más reciente de cada alabanza o programa. */
 async function mergeDatos(j: any) {
@@ -149,7 +169,7 @@ async function gFinish(P: any) {
     const name = (String(x.name || "").trim() || username).toUpperCase().slice(0, 40); const church = String(x.church || "").trim().slice(0, 80) || "Mi iglesia";
     const [nu] = await C.db`INSERT INTO users (username, name, full_name, role, pass_hash, created_at, updated_at) VALUES (${username}, ${name}, ${""}, ${"admin"}, ${await Bun.password.hash(String(x.password || ""))}, ${Date.now()}, ${Date.now()}) RETURNING *`;
     ST = { mode: "local", cloud: SOURCE, srcIds: [] }; await saveState();
-    const cfg = { name: church, logo: "/vdn-emblem.jpg?v=1" }; await putDoc("config", "church", cfg); C.setCfg(cfg); startLoop();
+    const cfg = { name: church, logo: "/vdn-emblem.jpg?v=1", place: String(x.place || "").trim().slice(0, 80) }; await putDoc("config", "church", cfg); C.setCfg(cfg); startLoop();
     P.result = { token: await newSession(nu.id), user: C.publicUser(nu), username, email }; P.status = "done";
     gSync(true); return;
   }
@@ -164,8 +184,8 @@ async function gFinish(P: any) {
       const j = rr.datosOnly; let username = (email.split("@")[0] || "admin").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 30); if (username.length < 2) username = "admin";
       const pw = Math.random().toString(36).slice(2, 10);
       const [nu] = await C.db`INSERT INTO users (username, name, full_name, role, pass_hash, created_at, updated_at, email) VALUES (${username}, ${username.toUpperCase().slice(0, 20)}, ${""}, ${"admin"}, ${await Bun.password.hash(pw)}, ${Date.now()}, ${Date.now()}, ${email || null}) RETURNING *`;
-      ST = { mode: "local", cloud: SOURCE, srcIds: [] }; await saveState();
-      const cfg = { name: String(j.church || "").trim().slice(0, 80) || String(f.name || "").replace(/^Voz de la Novia – /, "") || "Mi iglesia", logo: "/vdn-emblem.jpg?v=1" }; await putDoc("config", "church", cfg); C.setCfg(cfg);
+      ST = { mode: "local", cloud: SOURCE, srcIds: [] } as any; if (j.reg && j.regKey) { (ST as any).regId = j.reg; (ST as any).regSecret = j.regKey; } await saveState();
+      const cfg = { name: String(j.church || "").trim().slice(0, 80) || String(f.name || "").replace(/^Voz de la Novia – /, "") || "Mi iglesia", logo: "/vdn-emblem.jpg?v=1", place: String(j.place || "").slice(0, 80) }; await putDoc("config", "church", cfg); C.setCfg(cfg);
       await mergeDatos({ ...j, by: "web" }); startLoop(); gMark(await lastChange(C.db));
       P.result = { token: await newSession(nu.id), user: C.publicUser(nu), church: cfg.name, others: ch.length - 1, username, password: pw }; P.status = "done"; gSync(true); return;
     }
@@ -391,7 +411,7 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
     else if (intent === "link") { const u = await localUser(req); if (!u || u.role !== "admin") return J({ error: "Solo el administrador puede conectar Google Drive." }, 403); }
     else return J({ error: "bad" }, 400);
     if (intent === "new") { if (!String(b.church || "").trim()) return J({ error: "Escribe el nombre de tu iglesia." }, 400); if (String(b.password || "").length < 4) return J({ error: "La contraseña debe tener al menos 4 caracteres." }, 400); }
-    try { const r = await gStart(intent, { church: b.church, name: b.name, password: b.password, folder: b.folder }); openExternal(r.url); return J(r); }
+    try { const r = await gStart(intent, { church: b.church, name: b.name, password: b.password, folder: b.folder, place: b.place }); openExternal(r.url); return J(r); }
     catch (e: any) { return J({ error: String(e?.message || e) }, 400); }
   }
   if (p === "/api/desktop/google/poll") {
@@ -425,7 +445,7 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
     const name = (String(b.name ?? "").trim() || username).toUpperCase().slice(0, 40);
     const [nu] = await C.db`INSERT INTO users (username, name, full_name, role, pass_hash, created_at, updated_at) VALUES (${username}, ${name}, ${""}, ${"admin"}, ${await Bun.password.hash(password)}, ${Date.now()}, ${Date.now()}) RETURNING *`;
     ST = { mode: "local", cloud: SOURCE, srcIds: [] }; await saveState();
-    const cfg = { name: church, logo: "/vdn-emblem.jpg?v=1" }; await putDoc("config", "church", cfg); C.setCfg(cfg);
+    const cfg = { name: church, logo: "/vdn-emblem.jpg?v=1", place: String(b.place ?? "").trim().slice(0, 80) }; await putDoc("config", "church", cfg); C.setCfg(cfg);
     startLoop();
     return J({ token: await newSession(nu.id), user: C.publicUser(nu) });
   }

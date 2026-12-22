@@ -52,6 +52,7 @@ button.go:disabled{opacity:.6;cursor:wait}
 <form id="gf" hidden autocomplete="off">
   <div class="row">
     <label>Nombre de la iglesia<input id="g-church" placeholder="Ej. Tabernáculo Betel"></label>
+    <label>Ciudad y país<input id="g-place" placeholder="Ej. Lima, Perú"></label>
     <label>Tu nombre<input id="g-name" placeholder="Ej. Pedro"></label>
   </div>
   <label>Contraseña para entrar en esta PC y desde los teléfonos<input id="g-pw" type="password" placeholder="Mínimo 4 caracteres"></label>
@@ -74,6 +75,7 @@ button.go:disabled{opacity:.6;cursor:wait}
   </div>
   <div id="local-f" hidden class="row">
     <label>Nombre de la iglesia<input id="church" placeholder="Ej. Tabernáculo Betel"></label>
+    <label>Ciudad y país<input id="place" placeholder="Ej. Lima, Perú"></label>
     <label>Tu nombre<input id="name" placeholder="Ej. Pedro"></label>
   </div>
   <div class="row">
@@ -95,7 +97,7 @@ document.querySelectorAll('.opt[data-m]').forEach(b=>b.onclick=()=>{ mode=b.data
   $('#go').textContent=mode==='cloud'?'Conectar y bajar todo':'Empezar';
   setTimeout(()=>(mode==='cloud'?$('#url'):$('#church')).focus(),20); });
 $('#f').onsubmit=async e=>{ e.preventDefault(); const err=$('#err'); err.hidden=true; const go=$('#go'); go.disabled=true; const t=go.textContent; go.textContent=mode==='cloud'?'Conectando y bajando…':'Preparando…';
-  try{ const r=await fetch('/api/desktop/setup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,url:$('#url').value,church:$('#church').value,name:$('#name').value,username:$('#user').value.trim().toLowerCase(),password:$('#pw').value})});
+  try{ const r=await fetch('/api/desktop/setup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,url:$('#url').value,church:$('#church').value,place:$('#place').value,name:$('#name').value,username:$('#user').value.trim().toLowerCase(),password:$('#pw').value})});
     const d=await r.json(); if(!r.ok) throw new Error(d.error||'Error');
     localStorage.setItem('vdn-token',JSON.stringify(d.token)); location.href='/';
   }catch(x){ err.textContent=x.message||'No se pudo configurar.'; err.hidden=false; go.disabled=false; go.textContent=t; } };
@@ -109,7 +111,7 @@ let gState='', gUrl='', gTimer=null;
 fetch('/api/desktop/google/config').then(r=>r.json()).then(j=>{ if(j.available) $('#gbox').hidden=false; }).catch(()=>{});
 document.querySelectorAll('.gopt').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b)); $('#f').hidden=true;
   if(b.dataset.g==='new'){ $('#gf').hidden=false; setTimeout(()=>$('#g-church').focus(),20); } else { $('#gf').hidden=true; gStart({intent:'restore'}); } });
-$('#gf').onsubmit=e=>{ e.preventDefault(); gStart({intent:'new',church:$('#g-church').value,name:$('#g-name').value,password:$('#g-pw').value}); };
+$('#gf').onsubmit=e=>{ e.preventDefault(); gStart({intent:'new',church:$('#g-church').value,place:($('#g-place')||{}).value||'',name:$('#g-name').value,password:$('#g-pw').value}); };
 async function gStart(body){ const er=$('#g-err'); er.hidden=true;
   try{ const r=await fetch('/api/desktop/google/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); const d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo abrir Google.');
     gState=d.state; gUrl=d.url; gWait(true); clearInterval(gTimer); gTimer=setInterval(gPoll,1500);

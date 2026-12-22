@@ -58,6 +58,7 @@ function openUserMenu(){
       ${S.isAdmin&&S.pending?`<button class="btn" data-act="t-users">👤 ${S.pending} ${S.pending===1?'persona espera':'personas esperan'} aprobación</button>`:''}
       ${S.isAdmin?`<button class="btn" data-act="t-changes">Cambios del equipo ${S.unread?`<span class="badge">${S.unread}</span>`:''}</button><button class="btn" data-act="t-users">Gestor de usuarios</button>`:''}
       <button class="btn" data-act="t-profile">Mi perfil (nombre, correo y foto)</button>
+      ${!window.__VDN_NATIVE__&&!window.VDN_DRIVE?`<a class="btn" href="/mi-iglesia?elegir=1" style="text-decoration:none;color:inherit">⛪ Mis iglesias / cambiar de iglesia</a>`:''}
       <button class="btn" data-act="t-pass">Cambiar mi contraseña</button>
       <button class="btn danger" data-act="t-logout">Salir</button>
     </div>`,400);

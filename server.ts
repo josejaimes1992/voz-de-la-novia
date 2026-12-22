@@ -1,5 +1,6 @@
 // Voz de la Novia — servidor (Bun + Postgres)
 import { ayudaRoute } from "./ayuda.ts";
+import { registroRoute } from "./registro.ts";
 import { makeDb, appPath, tool } from "./db.ts";
 import { cuentasRoute, userByEmail, EMAIL_RE, cleanEmail } from "./cuentas.ts";
 import { librosRoute, initLibros } from "./libros.ts";
@@ -549,6 +550,7 @@ const SERVER = Bun.serve({
       if (p === "/mac" || p === "/android" || p === "/iphone" || p === "/descargas") return Response.redirect("/descargar", 302);
       /* Google Drive de cada iglesia: IDs públicos de la app (el "secreto" de escritorio no es secreto para Google en apps instaladas) */
       if (p === "/api/google/config") return json({ desktopId: Bun.env.GOOGLE_DESKTOP_ID || "", desktopSecret: Bun.env.GOOGLE_DESKTOP_SECRET || "", webId: Bun.env.GOOGLE_WEB_ID || "", mail: !!Bun.env.RESEND_KEY });
+      if (p === "/panel" && !Bun.env.DESKTOP) return new Response(Bun.file(appPath("./public/panel.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia/app") return new Response(DRIVE_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia") return new Response(await Bun.file(appPath("./public/mi-iglesia.html")).text(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
       if (p === "/mi-iglesia.webmanifest") return new Response(Bun.file(appPath("./public/mi-iglesia.webmanifest")), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
@@ -624,6 +626,7 @@ const SERVER = Bun.serve({
         await db`INSERT INTO sessions (token, user_id, created_at) VALUES (${token}, ${rows[0].id}, ${now})`;
         return json({ token, user: publicUser(rows[0]) });
       }
+      if (!Bun.env.DESKTOP) { const rr = await registroRoute(req, p, { db, ip: CUENTAS.ip, webId: CUENTAS.webId, church: () => CFG.name, version: "web" }); if (rr) return rr; }
       { const ar = await ayudaRoute(req, p, { desktop: !!Bun.env.DESKTOP, source: CUENTAS.source, ip: CUENTAS.ip, appPath }, () => CFG.name); if (ar) return ar; }
       { const cr = await cuentasRoute(req, p, CUENTAS); if (cr) return cr; }
       const user = p.startsWith("/api/") ? await currentUser(req) : null;

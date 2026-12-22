@@ -1,4 +1,9 @@
 [
+  { "v": "1.8.2", "fecha": "2026-12-21", "items": [
+    "Mis iglesias: al entrar con Google en vozdelanovia.com/mi-iglesia se ven todas las iglesias donde está tu correo (puede ser más de una), para elegir, cambiar de iglesia o crear otra.",
+    "Al crear una iglesia ahora se pide la ciudad y el país.",
+    "Cada iglesia queda anotada en el registro de Voz de la Novia (nombre, ciudad, usuarios, cantidad de alabanzas y versión) para poder darle soporte. Las letras y programas siguen guardados en cada iglesia."
+  ]},
   { "v": "1.8.1", "fecha": "2026-12-21", "items": [
     "El asistente ahora se llama «¿Necesitas ayuda?» y su ícono es la Columna de Fuego."
   ]},
