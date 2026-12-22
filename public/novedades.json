@@ -1,4 +1,7 @@
 [
+  { "v": "1.9.9", "fecha": "2026-12-22", "items": [
+    "Proyección: el logo de Voz de la Novia y el de la iglesia ya no salen dentro de un cuadro negro; quedan transparentes sobre cualquier color, imagen o fondo en movimiento. Si subes tu logo en JPG con fondo negro, también se quita el negro solo."
+  ]},
   { "v": "1.9.8", "fecha": "2026-12-22", "items": [
     "Nueva página de inicio: muestra con imágenes todo lo que hace Voz de la Novia (alabanzas, editor de acordes, Culto en vivo, Biblia, Mensaje, transmisión 2 en 2 y el asistente de ayuda)."
   ]},

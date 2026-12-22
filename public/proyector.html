@@ -322,4 +322,18 @@ fetch('/api/proyector'+(TEST?'?prueba=1':'')).then(r=>r.json()).then(show).catch
 connect(); wake();
 loadScreens(false).then(ok=>{ if(ok&&SD.screens.length>1){ const h=$('#hint'); h.textContent=`Toca para proyectar en la pantalla ${selIdx+1} · tecla P para cambiar de pantalla`; h.classList.remove('off'); } else if('getScreenDetails' in window){ const h=$('#hint'); h.textContent='Toca para elegir la pantalla del proyector'; } });
 </script>
-</body></html>
+<script>
+/* Logos sin el cuadro negro: los de Voz de la Novia y Shalom van en PNG transparente; si un logo subido es JPG con fondo
+   negro, se mezcla con «screen» para que el negro desaparezca sobre cualquier fondo. */
+(function(){ const PNG={'/vdn-logo.jpg':'/vdn-logo.png?v=1','/shalom-logo.jpg':'/shalom-logo.png?v=1'};
+  function fix(img){ if(img.dataset.lf===img.getAttribute('src')) return; const u=new URL(img.src,location.href);
+    if(PNG[u.pathname]){ img.src=PNG[u.pathname]; img.dataset.lf=img.getAttribute('src'); img.style.mixBlendMode=''; return; }
+    img.dataset.lf=img.getAttribute('src');
+    const test=()=>{ try{ const c=document.createElement('canvas'); c.width=c.height=16; const x=c.getContext('2d'); x.drawImage(img,0,0,16,16);
+        const d=x.getImageData(0,0,16,16).data; let dark=0,tr=0; for(const [px,py] of [[0,0],[15,0],[0,15],[15,15],[8,0],[0,8],[15,8],[8,15]]){ const i=(py*16+px)*4; if(d[i+3]<200) tr++; else if(d[i]+d[i+1]+d[i+2]<30) dark++; }
+        img.style.mixBlendMode=(tr<1&&dark>=8)?'screen':''; }catch(e){} };
+    if(img.complete&&img.naturalWidth) test(); else img.addEventListener('load',test,{once:true}); }
+  const run=()=>document.querySelectorAll('#L-logo img').forEach(fix);
+  const box=document.getElementById('L-logo'); if(box){ run(); new MutationObserver(run).observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['src']}); }
+})();
+</script></body></html>
