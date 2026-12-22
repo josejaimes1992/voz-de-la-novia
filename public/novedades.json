@@ -1,4 +1,8 @@
 [
+  { "v": "1.6.6", "fecha": "2026-12-21", "items": [
+    "Culto en vivo: las pestañas Alabanzas, Biblia, Mensaje, Texto, Medios y Títulos ahora son botones grandes con ícono.",
+    "El botón «OBS» ahora se llama «Configurar transmisión», para que se entienda que sirve para preparar la transmisión en vivo."
+  ]},
   { "v": "1.6.5", "fecha": "2026-12-21", "items": [
     "Si Windows o el antivirus bloquea el programa al abrirlo, ahora explica cómo permitirlo y se abre solo apenas se permita."
   ]},
