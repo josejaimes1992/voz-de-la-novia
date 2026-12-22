@@ -1,4 +1,7 @@
 [
+  { "v": "1.8.4", "fecha": "2026-12-21", "items": [
+    "«¿Necesitas ayuda?» ya no tapa el botón del chat (se pone a su lado) y tiene un botón «–» para minimizarlo a una pestaña pequeña en el borde."
+  ]},
   { "v": "1.8.3", "fecha": "2026-12-21", "items": [
     "Al descargar el programa de Windows aparecen los pasos para instalarlo sin que el antivirus lo bloquee (y para volver a activarlo después)."
   ]},

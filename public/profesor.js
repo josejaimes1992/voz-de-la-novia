@@ -10,8 +10,11 @@
     h=h.split('\n').map(l=>/^\s*(\d+)[.)]\s+/.test(l)?`<div class="pf-li"><span>${l.match(/^\s*(\d+)/)[1]}</span><div>${l.replace(/^\s*\d+[.)]\s+/,'')}</div></div>`:/^\s*[-*•]\s+/.test(l)?`<div class="pf-li"><span>•</span><div>${l.replace(/^\s*[-*•]\s+/,'')}</div></div>`:l?`<p>${l}</p>`:'').join('');
     return h.replace(/(\+51 981 305 418)/g,'<a href="https://wa.me/51981305418" target="_blank" rel="noopener">$1</a>'); }
   function css(){ if(document.getElementById('pf-css')) return; const s=document.createElement('style'); s.id='pf-css'; s.textContent=`
-    .pf-fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:61;height:46px;padding:0 16px 0 7px;border-radius:999px;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;background:#14110c;color:#e9c45a;font:700 14px var(--f-ui,system-ui);box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid #6b5521}
-    .pf-fab .ic{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 10px rgba(255,190,80,.7)}.pf-fab:hover{filter:brightness(1.12)}
+    .pf-fab{position:fixed;right:16px;bottom:18px;z-index:61;display:flex;align-items:center;transition:right .2s,bottom .2s}
+    .pf-main{height:46px;padding:0 14px 0 7px;border-radius:999px 0 0 999px;cursor:pointer;display:flex;align-items:center;gap:8px;background:#14110c;color:#e9c45a;font:700 14px var(--f-ui,system-ui);box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid #6b5521;border-right:0}
+    .pf-x{height:46px;width:30px;border-radius:0 999px 999px 0;border:1px solid #6b5521;border-left:1px solid #3a3022;background:#14110c;color:#a89f8c;font:700 18px system-ui;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35)}.pf-x:hover{color:#fff}
+    .pf-fab.min .pf-main{height:40px;width:40px;padding:0;justify-content:center;border-radius:999px 0 0 999px;border-right:0;opacity:.85}.pf-fab.min .pf-main:hover{opacity:1}.pf-fab.min .ic{width:28px;height:28px}
+    .pf-fab .ic{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 10px rgba(255,190,80,.7)}.pf-fab:hover{filter:brightness(1.12)}
     .pf{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:min(400px,calc(100vw - 24px));height:min(600px,calc(100vh - 90px));display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink,#111);border:1px solid #6b5521;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden;font-family:var(--f-ui,system-ui)}
     .pf-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#14110c;color:#f3ead7}.pf-h .av{width:38px;height:38px;border-radius:50%;object-fit:cover;box-shadow:0 0 12px rgba(255,190,80,.6)}
     .pf-h b{display:block;font-size:15px;color:#e9c45a}.pf-h small{font-size:11.5px;opacity:.75}.pf-h button{margin-left:auto;background:none;border:0;color:#f3ead7;font-size:20px;cursor:pointer;padding:4px 8px}
@@ -25,7 +28,7 @@
     .pf-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#ddd)}.pf-f textarea{flex:1;resize:none;height:44px;max-height:120px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--bg,#fff);color:var(--ink,#111);font:15px var(--f-ui,system-ui)}
     .pf-f button{width:46px;border-radius:12px;border:0;background:#e9c45a;color:#1a1408;font-size:18px;cursor:pointer}.pf-f button:disabled{opacity:.5}
     .pf-note{font-size:11px;color:var(--muted,#888);padding:0 12px 8px;text-align:center}
-    @media (max-width:640px){.pf-fab{bottom:calc(150px + env(safe-area-inset-bottom,0px));padding:0 12px}.pf-fab .tx{display:none}.pf{right:8px;left:8px;width:auto;bottom:8px;height:calc(100vh - 70px)}}`; document.head.appendChild(s); }
+    @media (max-width:640px){.pf-main{padding:0 7px}.pf-fab .tx{display:none}.pf{right:8px;left:8px;width:auto;bottom:8px;height:calc(100vh - 70px)}}`; document.head.appendChild(s); }
   function save(){ try{ sessionStorage.setItem(SS,JSON.stringify(M.slice(-30))); }catch{} }
   function draw(){ let p=document.getElementById('pf'); if(!open){ if(p) p.remove(); fab(); return; }
     const f=document.getElementById('pf-fab'); if(f) f.remove();
@@ -40,7 +43,18 @@
       +(busy?'<div class="pf-m a pf-dots"><span></span><span></span><span></span></div>':'')
       +(!M.length&&!busy?`<div class="pf-sug">${SUG.map(s=>`<button type="button" data-pf="sug">${e(s)}</button>`).join('')}</div>`:'');
     b.scrollTop=b.scrollHeight; p.querySelector('[data-pf="send"]').disabled=busy; }
-  function fab(){ if(!on||open||document.getElementById('pf-fab')) return; css(); const f=document.createElement('button'); f.id='pf-fab'; f.className='pf-fab'; f.type='button'; f.dataset.pf='open'; f.title='¿Necesitas ayuda? Pregunta cómo usar la app'; f.innerHTML='<img class="ic" src="/ayuda-luz.jpg" alt=""><span class="tx">¿Necesitas ayuda?</span>'; document.body.appendChild(f); }
+  const isMin=()=>{ try{ return localStorage.getItem('vdn-ayuda-min')==='1'; }catch{ return false; } };
+  function fab(){ if(!on||open) return; css(); let f=document.getElementById('pf-fab');
+    if(!f){ f=document.createElement('div'); f.id='pf-fab'; document.body.appendChild(f); }
+    const min=isMin(); f.className='pf-fab'+(min?' min':'');
+    f.innerHTML=min?`<button type="button" class="pf-main" data-pf="open" title="¿Necesitas ayuda?" aria-label="¿Necesitas ayuda?"><img class="ic" src="/ayuda-luz.jpg" alt=""></button><button type="button" class="pf-x" data-pf="max" title="Mostrar «¿Necesitas ayuda?»" aria-label="Mostrar" style="height:40px;width:18px;font-size:12px">‹</button>`
+      :`<button type="button" class="pf-main" data-pf="open" title="¿Necesitas ayuda? Pregunta cómo usar la app"><img class="ic" src="/ayuda-luz.jpg" alt=""><span class="tx">¿Necesitas ayuda?</span></button><button type="button" class="pf-x" data-pf="min" title="Minimizar" aria-label="Minimizar">–</button>`;
+    place(); }
+  /* Que no se tape con el botón del chat del equipo: se pone a su izquierda */
+  function place(){ const f=document.getElementById('pf-fab'); if(!f) return; const c=document.querySelector('.ch-fab'); const r0=c?c.getBoundingClientRect():null; const r=r0&&r0.width>0&&getComputedStyle(c).display!=='none'?r0:null;
+    if(isMin()){ f.style.right='0px'; f.style.bottom=(r?Math.round(innerHeight-r.top+14):90)+'px'; return; }
+    if(r&&r.width){ f.style.right=Math.round(innerWidth-r.left+10)+'px'; f.style.bottom=Math.round(innerHeight-r.bottom+(r.height-46)/2)+'px'; } else { f.style.right='16px'; f.style.bottom='18px'; } }
+  setInterval(place,1500); addEventListener('resize',place);
   async function send(q){ const ta=document.getElementById('pf-in'); const text=(q||(ta&&ta.value)||'').trim(); if(!text||busy) return; if(ta) ta.value='';
     M.push({role:'user',text}); busy=true; save(); draw();
     try{ const r=await fetch('/api/ayuda',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:M.slice(-12),page:page()})}); const j=await r.json().catch(()=>({}));
@@ -49,6 +63,8 @@
     }catch{ M.push({role:'model',text:'No pude conectarme. Revise su internet e intente de nuevo.'}); }
     busy=false; save(); draw(); }
   document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('[data-pf]'); if(!b) return; const a=b.dataset.pf;
+    if(a==='max'){ try{ localStorage.setItem('vdn-ayuda-min','0'); }catch{} fab(); return; }
+    if(a==='min'){ try{ localStorage.setItem('vdn-ayuda-min','1'); }catch{} fab(); return; }
     if(a==='open'){ open=true; css(); draw(); } else if(a==='close'){ open=false; draw(); } else if(a==='send') send(); else if(a==='sug') send(b.textContent);
     else if(a==='new'){ M=[]; save(); draw(); } });
   window.vdnProfesor=q=>{ open=true; css(); draw(); if(q) send(q); };
