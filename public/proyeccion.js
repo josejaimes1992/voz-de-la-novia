@@ -102,6 +102,7 @@ const PJ={min:false,q:'',open:false,programId:null,songIds:[],si:0,remote:null,w
 .pjw-grid.bbmode>.pjw-lib .pjw-tabs.pjw-tabs-ic{grid-template-columns:repeat(6,auto);gap:4px;padding:5px}
 .pjw-grid.bbmode>.pjw-lib .pjw-tabs.pjw-tabs-ic button{flex-direction:row;min-height:34px;padding:5px 10px;gap:6px;font-size:12px;border-radius:9px}
 .pjw-grid.bbmode>.pjw-lib .pjw-tabs.pjw-tabs-ic button svg{width:18px;height:18px}
+.pj-pvf{position:fixed;z-index:46;border:0;pointer-events:none;transform-origin:0 0;background:#000;border-radius:0}
 .pjw-h select{padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:600 12px var(--f-ui)}
 
 .pj-it{position:relative}
@@ -481,13 +482,22 @@ function pjRenderWide(r,qf,qpos,scrollTop){
       ${pjSide(r)}
     </div></div>`;
   if(PJ.tab==='gfx'){ const f=document.getElementById('pjgfx-control'); if(f) f.addEventListener('load',()=>f.contentWindow.postMessage({type:'vdn-graphics-auth',token:S.token||''},location.origin)); }
-  pjBindTabs(); if(PJ.tab==='bible'&&window.bibleAfterRender) bibleAfterRender(); const qi=$('#pj-q'); if(qi){ qi.addEventListener('input',e=>{ PJ.q=e.target.value; clearTimeout(PJ.qt); PJ.qt=setTimeout(()=>{ const box=$('#pj-res'); if(box){ box.innerHTML=pjLibHtml(); box.scrollTop=0; } },80); });
+  pjBindTabs(); requestAnimationFrame(pjPrevSync); if(PJ.tab==='bible'&&window.bibleAfterRender) bibleAfterRender(); const qi=$('#pj-q'); if(qi){ qi.addEventListener('input',e=>{ PJ.q=e.target.value; clearTimeout(PJ.qt); PJ.qt=setTimeout(()=>{ const box=$('#pj-res'); if(box){ box.innerHTML=pjLibHtml(); box.scrollTop=0; } },80); });
   qi.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const f=document.querySelector('#pj-res .pjw-row'); if(f){ e.preventDefault(); pjAdd(f.dataset.id,true); PJ.peek=null; PJ.q=''; pjRender(true); } } else if(e.key==='Escape'){ PJ.q=''; qi.value=''; const box=$('#pj-res'); if(box) box.innerHTML=pjLibHtml(); } });
   if(qf){ qi.focus(); try{ qi.setSelectionRange(qpos,qpos); }catch{} } }
   const L2=$('#pj-res'); if(L2) L2.scrollTop=PJ.q===PJ.lastQ?keepLib:0; PJ.lastQ=PJ.q;
   const ts2=$('#pjt-scroll'); if(ts2){ if(keepTxt) ts2.scrollTop=keepTxt; const c=ts2.querySelector('#pjt-slides [aria-current="true"]'); if(c&&keepTxt){ const x=c.getBoundingClientRect(), y=ts2.getBoundingClientRect(); if(x.top<y.top||x.bottom>y.bottom) c.scrollIntoView({block:'nearest',behavior:'smooth'}); } }
   const nb=$('#pj-body'); if(nb){ nb.scrollTop=keepBody; const c=nb.querySelector('[aria-current="true"]'); if(c&&!scrollTop){ const a=c.getBoundingClientRect(), b=nb.getBoundingClientRect(); if(a.top<b.top||a.bottom>b.bottom) c.scrollIntoView({block:'nearest',behavior:'smooth'}); } }
 }
+/* ---- «En pantalla»: la misma pantalla del proyector, en miniatura (se ve exacto: fondo, letra, logo, movimiento) ---- */
+function pjPrevSync(){ const el=document.querySelector('#proj-root .pjw-scr'); let f=PJ.pvf; const r=el&&el.getBoundingClientRect();
+  if(!(PJ.open&&!PJ.min&&r&&r.width>20&&r.height>20&&r.bottom>0&&r.top<innerHeight)){ if(f) f.style.display='none'; return; }
+  const src='/proyector?previa=1'+(window.VDN_TEST?'&prueba=1':'');
+  if(!f){ f=document.createElement('iframe'); f.className='pj-pvf'; f.setAttribute('tabindex','-1'); f.setAttribute('aria-hidden','true'); f.title='Vista de la pantalla'; document.body.appendChild(f); PJ.pvf=f; }
+  if(f.dataset.src!==src){ f.src=src; f.dataset.src=src; }
+  const W=1920,H=1080, sc=Math.min(r.width/W,r.height/H);
+  Object.assign(f.style,{display:'block',left:(r.left+(r.width-W*sc)/2)+'px',top:(r.top+(r.height-H*sc)/2)+'px',width:W+'px',height:H+'px',transform:'scale('+sc+')'}); }
+setInterval(()=>{ if(PJ.open||PJ.pvf) pjPrevSync(); },600); addEventListener('resize',()=>pjPrevSync());
 /* ---- Pestañas Biblia y Mensaje dentro de la consola ---- */
 function pjBibleLib(){
   if(typeof BB==='undefined') return ''; if(!BB.data){ bbLoad(); clearTimeout(PJ.bbt); PJ.bbt=setTimeout(()=>{ if(PJ.open&&PJ.tab==='bible') pjRender(); },700); return '<p class="pj-sug-h">Abriendo la Biblia…</p>'; }

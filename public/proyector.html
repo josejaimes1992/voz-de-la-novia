@@ -56,6 +56,8 @@ body.fs .setup{display:none}
 .fsbar .k{font-size:1.8em;line-height:1}
 body.notfull .fsbar{display:flex}
 body.notfull .hint{display:none}
+/* Vista previa dentro de Culto en vivo: igual a la pantalla, sin botones ni avisos */
+html.previa .hint,html.previa .gear,html.previa .fsbar,html.previa .setup{display:none!important}
 @keyframes fsp{50%{box-shadow:0 10px 40px rgba(233,196,90,.35)}}
 .gear{position:fixed;left:14px;bottom:12px;z-index:15;font:600 13px system-ui;border-radius:999px;border:1px solid #444;background:#1b1b1f;color:#ccc;padding:6px 12px;opacity:0;transition:opacity .3s;cursor:pointer}
 body.cur .gear{opacity:1}
@@ -85,7 +87,8 @@ body.cur .gear{opacity:1}
 <div class="dot" id="dot">Reconectando…</div>
 <script src="/fondos-mov.js?v=1"></script>
 <script>
-const TEST=new URLSearchParams(location.search).get('prueba')==='1'; if(TEST){ document.title='🧪 Prueba — Voz de la Novia'; addEventListener('DOMContentLoaded',()=>{ const b=document.createElement('div'); b.textContent='🧪 PRUEBA'; b.style.cssText='position:fixed;left:12px;top:10px;z-index:99;background:#7c3aed;color:#fff;font:800 13px system-ui,sans-serif;padding:5px 10px;border-radius:999px;opacity:.85'; document.body.appendChild(b); }); }
+const PREVIA=new URLSearchParams(location.search).get('previa')==='1'; if(PREVIA) document.documentElement.classList.add('previa');
+const TEST=new URLSearchParams(location.search).get('prueba')==='1'; if(TEST&&!PREVIA){ document.title='🧪 Prueba — Voz de la Novia'; addEventListener('DOMContentLoaded',()=>{ const b=document.createElement('div'); b.textContent='🧪 PRUEBA'; b.style.cssText='position:fixed;left:12px;top:10px;z-index:99;background:#7c3aed;color:#fff;font:800 13px system-ui,sans-serif;padding:5px 10px;border-radius:999px;opacity:.85'; document.body.appendChild(b); }); }
 
 "use strict";
 const $=s=>document.querySelector(s);
