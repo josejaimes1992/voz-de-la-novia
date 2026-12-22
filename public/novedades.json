@@ -1,4 +1,8 @@
 [
+  { "v": "1.6.8", "fecha": "2026-12-21", "items": [
+    "Culto en vivo: nueva guía rápida que explica cada espacio (sale la primera vez y con el botón «❓ Cómo se usa»).",
+    "Biblia en Culto en vivo: los botones de arriba ya no tapan el buscador."
+  ]},
   { "v": "1.6.7", "fecha": "2026-12-21", "items": [
     "Culto en vivo: la pestaña Mensaje ahora tiene una espiga de trigo, el alimento espiritual."
   ]},

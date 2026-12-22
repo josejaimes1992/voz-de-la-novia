@@ -99,6 +99,9 @@ const PJ={min:false,q:'',open:false,programId:null,songIds:[],si:0,remote:null,w
 .pjw-lib .pjw-tabs.pjw-tabs-ic button svg{width:26px;height:26px;flex:none}
 .pjw-lib .pjw-tabs.pjw-tabs-ic button:hover{color:var(--text,inherit);border-color:var(--accent)}
 .pj-chip{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:700 10.5px var(--f-ui);vertical-align:1px}
+.pjw-grid.bbmode>.pjw-lib .pjw-tabs.pjw-tabs-ic{grid-template-columns:repeat(6,auto);gap:4px;padding:5px}
+.pjw-grid.bbmode>.pjw-lib .pjw-tabs.pjw-tabs-ic button{flex-direction:row;min-height:34px;padding:5px 10px;gap:6px;font-size:12px;border-radius:9px}
+.pjw-grid.bbmode>.pjw-lib .pjw-tabs.pjw-tabs-ic button svg{width:18px;height:18px}
 .pjw-h select{padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:600 12px var(--f-ui)}
 
 .pj-it{position:relative}
@@ -462,7 +465,7 @@ function pjRenderWide(r,qf,qpos,scrollTop){
     <div class="pj-top"><button class="btn ghost" data-act="pj-close" aria-label="Cerrar proyección">${ICON.x}</button>
       <span class="ttl">${pjHeadTitle(s,k)}</span>
       <span class="pj-st ${PJ.online?'on':''}">${PJ.online?'Conectado':'Reconectando…'}</span>
-      <button class="btn" data-act="pj-min" title="Esconder el control para usar el resto de la app">${ICON.search}Seguir en la app</button>
+      <button class="btn" data-act="pj-tour" title="Guía rápida: para qué sirve cada espacio">❓ Cómo se usa</button><button class="btn" data-act="pj-min" title="Esconder el control para usar el resto de la app">${ICON.search}Seguir en la app</button>
       <button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="obs-open" aria-pressed="${obsStepOn()}" title="Configurar la transmisión en vivo (OBS, YouTube, Facebook)${obsStepOn()?' · ahora avanza de 2 en 2 líneas':''}">📡 Configurar transmisión${obsStepOn()?' <small class="pj-chip">2 en 2</small>':''}</button><button class="btn pj-testbtn" data-act="pj-test" aria-pressed="${!!window.VDN_TEST}" title="Probar sin que salga en la pantalla en vivo">🧪 ${window.VDN_TEST?'Salir de prueba':'Modo prueba'}</button><button class="btn" data-act="open-proj">${ICON.screen}Abrir pantalla</button>${window.__VDN_NATIVE__?'<button class="btn" data-act="scr-modal" title="Elegir qué muestra cada pantalla (proyector, TV, transmisión)">🖥 Pantallas</button>':''}</div>
     <div class="pjw-grid side${PJ.tab==='bible'?' bbmode':''}">
       <section class="pjw-lib"><div class="pjw-tabs pjw-tabs-six pjw-tabs-ic" role="tablist">${[['songs','Alabanzas'],['bible','Biblia'],['msg','Mensaje'],['txt','Texto'],['media','Medios'],['gfx','Títulos']].map(([k,l])=>`<button data-act="pj-tab" data-t="${k}" aria-pressed="${(PJ.tab||'songs')===k}" title="${l}">${PJ_TAB_IC[k]}<span>${l}</span></button>`).join('')}</div>
