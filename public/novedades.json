@@ -1,4 +1,7 @@
 [
+  { "v": "1.8.0", "fecha": "2026-12-21", "items": [
+    "Nuevo «🎓 Profesor»: un asistente con inteligencia artificial que responde, paso a paso, cómo usar cualquier parte de Voz de la Novia. Está en el botón de abajo a la derecha."
+  ]},
   { "v": "1.7.9", "fecha": "2026-12-21", "items": [
     "Programas: cada tarjeta tiene botones para cambiar el nombre ✏️, duplicar ⧉ y borrar 🗑 sin abrirlo.",
     "Cada usuario ve solo sus programas, y en cada uno se muestra quién lo preparó. Al compartir por WhatsApp sale «👤 Preparado por …».",

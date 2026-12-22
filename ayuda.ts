@@ -1,0 +1,77 @@
+/* Voz de la Novia — "Profesor": asistente con IA (Google Gemini, nivel gratuito) que enseña a usar la app.
+   La clave GEMINI_KEY vive solo en el servidor de la nube (Railway). El programa de la PC reenvía las preguntas a la nube. */
+import { readFileSync } from "node:fs";
+
+type Ctx = { desktop: boolean; source: string; ip: (req: Request) => string; appPath: (p: string) => string };
+type Msg = { role: "user" | "model"; text: string };
+
+let MANUAL = "";
+const MODELS = () => (Bun.env.GEMINI_MODEL ? [Bun.env.GEMINI_MODEL] : []).concat(["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.0-flash"]);
+let goodModel = "";
+/* Límites para no pasarse del nivel gratuito ni permitir abusos */
+const PER_IP = new Map<string, number[]>(); let day = "", dayCount = 0;
+const DAY_MAX = Number(Bun.env.AYUDA_DIA || 400), IP_HOUR = 25;
+
+function sys(page: string, church: string) {
+  return `Eres "el Profesor", el asistente de ayuda de la aplicación **Voz de la Novia** (cancionero y proyección para iglesias del Mensaje de la hora: letras y acordes, programas de culto, Biblia Reina-Valera 1960, sermones del Mensaje, Culto en vivo para proyectar y transmitir).
+Tu trabajo es ENSEÑAR a usar la app a hermanos de la iglesia que pueden tener poca experiencia con computadoras.
+
+Reglas:
+- Responde SIEMPRE en español sencillo y cálido, tratando de "usted" o de "hermano/hermana" con respeto. Puedes saludar con "Dios le bendiga" solo al inicio de la conversación.
+- Sé breve: pasos numerados cortos (máximo 6–7), nombrando los botones exactamente como aparecen en la app, en **negrita**.
+- Usa SOLO la información del MANUAL de abajo. Si algo no está en el manual o no estás seguro, dilo con honestidad y sugiere escribir a soporte por WhatsApp (+51 981 305 418). No inventes botones ni funciones.
+- Solo hablas de la app. Si preguntan otra cosa (doctrina, temas personales, otros programas), responde amablemente que solo puedes ayudar con Voz de la Novia.
+- Nunca pidas contraseñas ni datos personales.
+- Si la pregunta es sobre algo que se ve en la pantalla actual, aprovecha el dato de "Pantalla actual".
+
+Pantalla actual del usuario: ${page || "desconocida"}.${church ? ` Iglesia: ${church}.` : ""}
+
+===== MANUAL DE VOZ DE LA NOVIA =====
+${MANUAL}`;
+}
+
+async function gemini(key: string, messages: Msg[], page: string, church: string) {
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: sys(page, church) }] },
+    contents: messages.map(m => ({ role: m.role, parts: [{ text: m.text }] })),
+    generationConfig: { temperature: 0.3, maxOutputTokens: 900 },
+  });
+  const list = goodModel ? [goodModel, ...MODELS().filter(m => m !== goodModel)] : MODELS();
+  let last = "";
+  for (const model of list) {
+    const r = await fetch(`${Bun.env.GEMINI_BASE || "https://generativelanguage.googleapis.com"}/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: AbortSignal.timeout(30000) });
+    if (r.status === 404 || r.status === 400 && /not found|not supported/i.test(await r.clone().text())) { last = "modelo " + model + " no disponible"; continue; }
+    if (r.status === 429) return { error: "ocupado" };
+    if (!r.ok) { last = "Gemini " + r.status + " " + (await r.text()).slice(0, 200); continue; }
+    const j: any = await r.json(); goodModel = model;
+    const text = (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
+    return { text: text || "Disculpe, no pude responder eso. ¿Puede preguntarlo de otra forma?" };
+  }
+  console.error("Profesor:", last); return { error: "sin_modelo" };
+}
+
+export async function ayudaRoute(req: Request, p: string, C: Ctx, church: () => string): Promise<Response | null> {
+  if (p !== "/api/ayuda") return null;
+  const J = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  if (req.method === "GET") {
+    if (!C.desktop) return J({ on: !!Bun.env.GEMINI_KEY });
+    try { const r = await fetch(C.source + "/api/ayuda", { signal: AbortSignal.timeout(6000) }); return J({ on: !!(await r.json()).on }); } catch { return J({ on: false }); }
+  }
+  if (req.method !== "POST") return J({ error: "method" }, 405);
+  let b: any; try { b = await req.json(); } catch { return J({ error: "bad" }, 400); }
+  const msgs: Msg[] = (Array.isArray(b?.messages) ? b.messages : []).slice(-12).map((m: any) => ({ role: m?.role === "model" ? "model" : "user", text: String(m?.text || "").slice(0, 1500) })).filter((m: Msg) => m.text.trim());
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return J({ error: "bad" }, 400);
+  const page = String(b?.page || "").slice(0, 80);
+  /* En la PC: se pregunta a la nube */
+  if (C.desktop) {
+    try { const r = await fetch(C.source + "/api/ayuda", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: msgs, page, church: church() }), signal: AbortSignal.timeout(40000) }); return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8" } }); }
+    catch { return J({ error: "sin_internet" }, 503); }
+  }
+  const key = Bun.env.GEMINI_KEY; if (!key) return J({ error: "apagado" }, 503);
+  const ip = C.ip(req), now = Date.now();
+  const arr = (PER_IP.get(ip) || []).filter(t => now - t < 3600_000); if (arr.length >= IP_HOUR) return J({ error: "limite" }, 429); arr.push(now); PER_IP.set(ip, arr);
+  const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; dayCount = 0; } if (++dayCount > DAY_MAX) return J({ error: "limite_dia" }, 429);
+  if (!MANUAL) { try { MANUAL = readFileSync(C.appPath("./public/ayuda-manual.md"), "utf8"); } catch { MANUAL = "(manual no disponible)"; } }
+  try { const r = await gemini(key, msgs, page, String(b?.church || church() || "").slice(0, 80)); return r.error ? J(r, r.error === "ocupado" ? 429 : 502) : J(r); }
+  catch (e) { console.error("Profesor:", e); return J({ error: "falla" }, 502); }
+}
