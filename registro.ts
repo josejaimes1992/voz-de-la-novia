@@ -95,7 +95,7 @@ export async function registroRoute(req: Request, p: string, C: Ctx): Promise<Re
     if (req.method === "GET") { const [d] = await C.db`SELECT data, rev, by_ FROM reg_datos WHERE iglesia = ${id}`; return d ? J({ data: d.data, rev: d.rev, by: d.by_ }) : J({ error: "none" }, 404); }
     if (req.method === "POST") { const t = await req.text(); if (t.length > 12_000_000) return J({ error: "too_large" }, 413); let j: any; try { j = JSON.parse(t); } catch { return J({ error: "bad" }, 400); }
       if (j?.app !== "vdn-datos") return J({ error: "bad" }, 400);
-      await C.db`INSERT INTO reg_datos (iglesia, data, rev, by_, updated_at) VALUES (${id}, ${t}, ${str(j.rev, 60)}, ${"pc"}, ${Date.now()}) ON CONFLICT (iglesia) DO UPDATE SET data = EXCLUDED.data, rev = EXCLUDED.rev, by_ = EXCLUDED.by_, updated_at = EXCLUDED.updated_at`;
+      await C.db`INSERT INTO reg_datos (iglesia, data, rev, by_, updated_at) VALUES (${id}, ${t}, ${str(j.rev, 60)}, ${j.by === "web" ? "web" : "pc"}, ${Date.now()}) ON CONFLICT (iglesia) DO UPDATE SET data = EXCLUDED.data, rev = EXCLUDED.rev, by_ = EXCLUDED.by_, updated_at = EXCLUDED.updated_at`;
       return J({ ok: true }); }
   }
   if (p === "/api/reg/invite" && req.method === "POST") {

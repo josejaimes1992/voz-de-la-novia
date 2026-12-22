@@ -15,15 +15,20 @@
   const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
   function gone(){ try{ sessionStorage.removeItem('vdn-g'); }catch{} location.replace('/mi-iglesia?vencio=1'); }
   async function gf(path,init={}){ const r=await real(API+path,{...init,headers:{...(init.headers||{}),Authorization:'Bearer '+TOK}}); if(r.status===401){ gone(); throw new Error('auth'); } if(!r.ok) throw new Error('Drive '+r.status); return r; }
-  let ROL='admin';
+  let ROL='admin'; const BK=ss('vdn-did-bk'), IGKEY=ss('vdn-ig-key'); let bkT=null;
+  async function driveBackup(obj){ try{ const body=JSON.stringify({...obj,by:'web'}); const r=await real(`${API}/upload/drive/v3/files/${BK}?uploadType=media`,{method:'PATCH',headers:{Authorization:'Bearer '+TOK,'Content-Type':'application/json'},body}); }catch{} }
+  addEventListener('beforeunload',()=>{ if(bkT&&D){ clearTimeout(bkT); driveBackup(D); } });
+  const regH=(id,key)=>({'x-vdn-iglesia':id,'x-vdn-clave':key,'Content-Type':'application/json'});
   async function readIg(){ const r=await real('/api/reg/ig/'+IG+'/datos',{headers:{Authorization:'Google '+TOK}}); if(r.status===401){ gone(); throw new Error('auth'); }
     const j=await r.json().catch(()=>({})); if(r.status===403){ alert(j.error==='pendiente'?'Tu solicitud todavía espera la aprobación del administrador de la iglesia.':'Ya no tienes acceso a esta iglesia.'); location.replace('/mi-iglesia?elegir=1'); throw new Error('forbidden'); }
-    if(!r.ok) throw new Error('nube '+r.status); ROL=j.rol||'lector'; USER.role=ROL==='admin'?'admin':ROL==='lector'?'lector':'moderator'; return JSON.parse(j.data); }
+    if(!r.ok) throw new Error('nube '+r.status); ROL=j.rol||'lector'; if(BK&&ROL==='admin'&&!bkT){ bkT=setTimeout(()=>{ if(D) driveBackup(D); },20000); } USER.role=ROL==='admin'?'admin':ROL==='lector'?'lector':'moderator'; return JSON.parse(j.data); }
   async function read(){ const d=IG?await readIg():await (await gf(`/drive/v3/files/${DID}?alt=media`)).json(); d.songs=d.songs||[]; d.programs=d.programs||[]; d.playlists=d.playlists||[]; d.deleted=d.deleted||[]; D=d; lastRead=Date.now(); setChurch(d.church); return d; }
   function setChurch(n){ n=String(n||'Mi iglesia'); try{ sessionStorage.setItem('vdn-church',n); }catch{} document.title=n+' · Voz de la Novia'; const f=document.querySelector('.foot span'); if(f) f.textContent=n; }
   async function upload(obj){
     const body=JSON.stringify(obj);
-    if(IG){ const r=await real('/api/reg/ig/'+IG+'/datos',{method:'PUT',headers:{Authorization:'Google '+TOK,'Content-Type':'application/json'},body}); if(r.status===401){ gone(); throw new Error('auth'); } if(!r.ok) throw new Error('nube '+r.status); return; }
+    if(IG){ const r=await real('/api/reg/ig/'+IG+'/datos',{method:'PUT',headers:{Authorization:'Google '+TOK,'Content-Type':'application/json'},body}); if(r.status===401){ gone(); throw new Error('auth'); } if(!r.ok) throw new Error('nube '+r.status);
+      /* El administrador guarda además una copia en su Google Drive (respaldo), cada cierto tiempo */
+      if(BK){ clearTimeout(bkT); bkT=setTimeout(()=>driveBackup(obj),60000); } return; }
     try{ const r=await gf(`/upload/drive/v3/files/${DID}?uploadType=resumable&fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/json'},body:JSON.stringify({name:'datos.json'})});
       const loc=r.headers.get('Location'); if(loc){ const p=await real(loc,{method:'PUT',headers:{'Content-Type':'application/json'},body}); if(p.ok) return; } }catch(e){ if(String(e.message)==='auth') throw e; }
     await gf(`/upload/drive/v3/files/${DID}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
@@ -65,7 +70,48 @@
   /* El chat del equipo vive en el servidor de cada iglesia (PC): aquí no se conecta */
   const RWS=window.WebSocket; window.WebSocket=function(u,pr){ if(/\/ws\/equipo/.test(String(u))){ const f={readyState:1,send(){},close(){},addEventListener(){},removeEventListener(){}}; return f; } return new RWS(u,pr); };
   Object.assign(window.WebSocket,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}); window.WebSocket.prototype=RWS.prototype;
-  function salir(){ try{ sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); localStorage.removeItem('vdn-last-ig'); localStorage.removeItem('vdn-last-did'); localStorage.removeItem('vdn-token'); }catch{} location.replace('/mi-iglesia'); }
+  /* ---- Invitar hermanos: la iglesia pasa a la nube de vozdelanovia.com (el administrador sigue siendo el dueño) ---- */
+  async function invite(nuevo){
+    let id=IG, key=IGKEY;
+    try{
+      if(!IG){ /* primera vez desde Google Drive: se sube la copia y desde ahora todos (tú también) usan la nube */
+        if(!confirm('Para que cada hermano entre con SU propio correo, las alabanzas y programas de tu iglesia se guardarán también en vozdelanovia.com (tú sigues siendo el administrador y se mantiene una copia en tu Google Drive).\n\n¿Continuar?')) return;
+        toast('Preparando la invitación…');
+        const d=await read(); const k=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[x%64]).join('');
+        if(!d.reg||!d.regKey){ await save(f=>{ if(!f.reg){ f.reg='dr_'+k().slice(0,16); f.regKey=k()+k(); } }); }
+        id=D.reg; key=D.regKey; const email=ss('vdn-gmail')||'';
+        await real('/api/reg/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,secret:key,tipo:'drive',nombre:D.church||'',lugar:D.place||'',admin_email:email,songs:(D.songs||[]).length,programs:(D.programs||[]).length,miembros:email?[{email,rol:'admin'}]:[],agregar:true})});
+        const up=await real('/api/reg/datos',{method:'POST',headers:regH(id,key),body:JSON.stringify({...D,nube:true,by:'web',rev:rid()})}); if(!up.ok) throw new Error('No se pudo subir la copia.');
+        await save(f=>{ f.nube=true; });
+        try{ sessionStorage.setItem('vdn-ig',id); sessionStorage.setItem('vdn-ig-key',key); sessionStorage.setItem('vdn-did-bk',DID); sessionStorage.setItem('vdn-inv-open','1'); localStorage.setItem('vdn-last-ig',id); }catch{}
+        location.reload(); return;
+      }
+      if(!key) return alert('Abre la iglesia desde tu cuenta de administrador para invitar.');
+      const r=await real('/api/reg/invite',{method:'POST',headers:regH(id,key),body:JSON.stringify({nuevo:!!nuevo})}); const j=await r.json(); if(!r.ok) throw new Error('No se pudo crear la invitación.');
+      const m=await (await real('/api/reg/miembros',{headers:regH(id,key)})).json().catch(()=>({miembros:[]}));
+      inviteModal(j.url,m.miembros||[],id,key);
+    }catch(e){ alert((e&&e.message)||'No se pudo. Revisa tu internet.'); }
+  }
+  async function inviteModal(url,M,id,key){
+    if(!window.qrcode) await new Promise(r=>{ const sc=document.createElement('script'); sc.src='/qrcode.js'; sc.onload=r; sc.onerror=r; document.head.appendChild(sc); });
+    let img=''; try{ const q=qrcode(0,'M'); q.addData(url); q.make(); img=q.createDataURL(5,2); }catch{}
+    const E=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const church=(D&&D.church)||'nuestra iglesia';
+    const msg=`Dios le bendiga 🙏 Te invito a unirte a *${church}* en Voz de la Novia (alabanzas, programas, Biblia y Mensaje). Abre este enlace y entra con tu cuenta de Google:\n${url}`;
+    const ROLN={pending:'⏳ Espera tu aprobación',editor:'✏️ Puede editar',lector:'👁 Solo ver',admin:'⭐ Administrador'};
+    const P=M.filter(x=>x.rol==='pending'), A=M.filter(x=>x.rol!=='pending'&&x.rol!=='admin');
+    modal('👥 Invitar hermanos',`<p style="margin:0 0 12px">Manda este enlace por WhatsApp. Cada hermano entra con <b>su propia cuenta de Google</b> y queda esperando tu aprobación.</p>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${img?`<img src="${img}" alt="QR" style="width:140px;height:140px;border-radius:10px;background:#fff;padding:4px;image-rendering:pixelated">`:''}
+      <div style="flex:1;min-width:200px"><div style="font:700 14px monospace;word-break:break-all">${E(url)}</div><div class="menu" style="margin-top:8px"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="text-decoration:none;background:#25d366;color:#fff;border-color:#25d366">💬 Enviar por WhatsApp</a><button class="btn" id="iv-copy">🔗 Copiar enlace</button></div></div></div>
+      ${P.length?`<h3 style="margin:16px 0 6px;font-size:15px">Solicitudes (${P.length})</h3>${P.map(x=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:160px">${E(x.email)}</span><button class="btn sm pri" data-iv="editor" data-e="${E(x.email)}">✔ Puede editar</button><button class="btn sm" data-iv="lector" data-e="${E(x.email)}">👁 Solo ver</button><button class="btn sm ghost" data-iv="quitar" data-e="${E(x.email)}">✕</button></div>`).join('')}`:''}
+      <h3 style="margin:16px 0 6px;font-size:15px">Hermanos con acceso (${A.length})</h3>${A.length?A.map(x=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:160px">${E(x.email)}<br><small class="muted">${ROLN[x.rol]||E(x.rol)}</small></span><button class="btn sm" data-iv="${x.rol==='editor'?'lector':'editor'}" data-e="${E(x.email)}">${x.rol==='editor'?'Solo ver':'Dejar editar'}</button><button class="btn sm ghost" data-iv="quitar" data-e="${E(x.email)}">Quitar</button></div>`).join(''):'<p class="muted" style="margin:0">Todavía nadie. Cuando un hermano abra el enlace, aparecerá aquí.</p>'}
+      <p class="muted" style="margin:14px 0 0;font-size:12.5px"><button class="btn sm ghost" id="iv-new">Cambiar el enlace</button> (el anterior deja de funcionar)</p>`);
+    const cp=document.getElementById('iv-copy'); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(url); cp.textContent='✔ Copiado'; }catch{ prompt('Copia el enlace:',url); } };
+    const nw=document.getElementById('iv-new'); if(nw) nw.onclick=()=>{ if(confirm('¿Crear un enlace nuevo? El anterior dejará de funcionar.')) invite(true); };
+    document.querySelectorAll('[data-iv]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const r=await real('/api/reg/miembros',{method:'POST',headers:regH(id,key),body:JSON.stringify({email:b.dataset.e,rol:b.dataset.iv})}); const j=await r.json().catch(()=>({})); if(r.ok) inviteModal(url,j.miembros||[],id,key); else { b.disabled=false; alert('No se pudo.'); } });
+  }
+  addEventListener('load',()=>{ if(ss('vdn-inv-open')){ try{ sessionStorage.removeItem('vdn-inv-open'); }catch{} setTimeout(()=>invite(false),1500); } });
+  function salir(){ try{ sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); sessionStorage.removeItem('vdn-ig-key'); sessionStorage.removeItem('vdn-did-bk'); localStorage.removeItem('vdn-last-ig'); localStorage.removeItem('vdn-last-did'); localStorage.removeItem('vdn-token'); }catch{} location.replace('/mi-iglesia'); }
   /* Sin proyección aquí (eso está en el programa de la PC) */
   const st=document.createElement('style'); st.textContent='[data-act="cif-new"],[data-act="send-culto"],.ch-fab,#ch-panel{display:none!important}'; document.head.appendChild(st);
   /* Culto en vivo: se ve, y explica cómo proyectar al templo con el programa de la PC */
@@ -80,9 +126,10 @@
   /* Menú de la cuenta: iglesia, cambiar, recorrido, salir */
   window.addEventListener('load',()=>{
     window.openUserMenu=function(){ const nm=String((D&&D.church)||'Mi iglesia').replace(/[<>&"]/g,'');
-      modal(nm,`<p class="muted" style="margin:0 0 12px">⛪ Tus alabanzas y programas se guardan en el Google Drive de tu iglesia.</p>
-        <div class="menu"><button class="btn" id="dm-qr">📱 Abrir en el teléfono (código QR)</button><button class="btn" id="dm-tour">🧭 Ver el recorrido</button><button class="btn" id="dm-cambiar">⛪ Cambiar o crear otra iglesia</button>
+      modal(nm,`<p class="muted" style="margin:0 0 12px">⛪ ${IG?(ROL==="admin"?"Iglesia compartida: tú eres el administrador. Las alabanzas y programas están en vozdelanovia.com (con copia en tu Google Drive).":"Iglesia compartida contigo"+(ROL==="lector"?" (solo ver).":"."))+(ss("vdn-gmail")?" Cuenta: "+ss("vdn-gmail"):""):"Tus alabanzas y programas se guardan en el Google Drive de tu iglesia."}</p>
+        <div class="menu">${(!IG||IGKEY)?'<button class="btn" id="dm-inv" style="border-color:#25d366">👥 Invitar hermanos por WhatsApp</button>':''}<button class="btn" id="dm-qr">📱 Abrir en el teléfono (código QR)</button><button class="btn" id="dm-tour">🧭 Ver el recorrido</button><button class="btn" id="dm-cambiar">⛪ Cambiar o crear otra iglesia</button>
         <a class="btn" href="${DL.u}" download style="text-decoration:none;color:inherit">${DL.t.replace('⬇️','💻')} (para proyectar)</a><a class="btn" href="${window.VDN_SOPORTE}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">💬 Soporte por WhatsApp</a><button class="btn" id="dm-salir">Salir</button></div>`);
+      const inv=document.getElementById('dm-inv'); if(inv) inv.onclick=()=>invite(false);
       document.getElementById('dm-qr').onclick=async()=>{ if(!window.qrcode) await new Promise(r=>{ const sc=document.createElement('script'); sc.src='/qrcode.js'; sc.onload=r; sc.onerror=r; document.head.appendChild(sc); });
         const url='https://vozdelanovia.com/mi-iglesia'; let img=''; try{ const q=qrcode(0,'M'); q.addData(url); q.make(); img=q.createDataURL(6,2); }catch{}
         modal('📱 Abrir en el teléfono',`<div style="text-align:center">${img?`<img src="${img}" alt="Código QR" style="width:220px;height:220px;border-radius:12px;background:#fff;padding:6px;image-rendering:pixelated">`:''}

@@ -155,11 +155,12 @@ async function driveDatos() {
   const deleted: any[] = [];
   for (const r of await C.db`SELECT id, data FROM docs WHERE col = 'trash'`) { const t = parseJ(r.data) || {}; if (t.col === "songs" || t.col === "programs") deleted.push({ col: t.col, id: t.id, at: Number(t.deletedAt) || 0 }); }
   const cr2 = await C.db`SELECT data FROM docs WHERE col = 'config' AND id = 'church'`; const place = String(parseJ(cr2[0]?.data)?.place || "");
-  return { app: "vdn-datos", v: 1, church: await churchName(), place, reg: (ST as any)?.regId || undefined, regKey: (ST as any)?.regSecret || undefined, at: Date.now(), rev: Math.random().toString(36).slice(2) + Date.now().toString(36), by: "pc", songs, programs: programs.slice(0, 150), deleted: deleted.slice(-500) };
+  return { app: "vdn-datos", v: 1, church: await churchName(), place, reg: (ST as any)?.regId || undefined, regKey: (ST as any)?.regSecret || undefined, nube: (ST as any)?.nube || undefined, at: Date.now(), rev: Math.random().toString(36).slice(2) + Date.now().toString(36), by: "pc", songs, programs: programs.slice(0, 150), deleted: deleted.slice(-500) };
 }
 /* Junta lo que se cambió desde el teléfono (vozdelanovia.com/mi-iglesia) con lo de esta PC. Gana lo más reciente de cada alabanza o programa. */
 async function mergeDatos(j: any) {
   let n = 0; const now = Date.now();
+  if (ST && j?.nube && j.reg && j.regKey) { const X = ST as any; if (!X.regId) { X.regId = j.reg; X.regSecret = j.regKey; } if (X.regId === j.reg && !X.nube) { X.nube = true; await saveState(); setTimeout(() => nubeSync(true), 3000); } }
   for (const [col, list] of [["songs", j?.songs || []], ["programs", j?.programs || []]] as [string, any[]][]) for (const it of list) {
     if (!it || typeof it.id !== "string" || !it.id || it.id.length > 80) continue;
     const ru = Number(it.updated_at) || 0; const loc = (await C.db`SELECT data, updated_at FROM docs WHERE col = ${col} AND id = ${it.id}`)[0];

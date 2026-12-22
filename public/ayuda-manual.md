@@ -100,6 +100,8 @@
 - El hermano aprobado entra en **vozdelanovia.com/mi-iglesia** con su Google: en **Mis iglesias** aparece la iglesia y la abre desde el teléfono o cualquier computadora, desde cualquier lugar.
 - Lo que cambian los hermanos llega solo al programa de la PC (cada minuto, con internet) y al revés.
 
+- En **Mi iglesia** (Google Drive) también se puede: menú de la iglesia → **👥 Invitar hermanos por WhatsApp**. La primera vez se pide confirmar: desde ahí las alabanzas y programas se guardan en vozdelanovia.com (con copia en el Google Drive del administrador) y cada hermano entra con su propio correo.
+
 ## Mi iglesia en el teléfono (Google Drive)
 - Entrar a vozdelanovia.com/mi-iglesia → botón de Google → elegir la iglesia (o **Crear mi iglesia**). Se ve como la app de Shalom con los datos de esa iglesia.
 - Lo que se guarda en el teléfono aparece en el programa de la PC (con "Ya tengo mi iglesia en Google") y al revés.

@@ -1,4 +1,8 @@
 [
+  { "v": "1.9.0", "fecha": "2026-12-22", "items": [
+    "«Invitar hermanos» también en Mi iglesia (Google Drive): el administrador sigue siendo el dueño y cada hermano entra con su propio correo de Google, desde cualquier lugar.",
+    "Si la iglesia también está en el programa de la PC, la PC se sincroniza sola con lo que cambien los hermanos."
+  ]},
   { "v": "1.8.9", "fecha": "2026-12-22", "items": [
     "Programa de la PC: «Continuar con Google» ahora abre Google en tu navegador y, al elegir tu cuenta, entra solo (antes se quedaba en una página en blanco)."
   ]},

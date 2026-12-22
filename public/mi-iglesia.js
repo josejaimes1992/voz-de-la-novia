@@ -6,7 +6,7 @@ const GL='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M4
 const API='https://www.googleapis.com';
 /* Al elegir la iglesia se abre la app completa (/mi-iglesia/app). ?simple=1 deja la vista sencilla. */
 const SIMPLE=new URLSearchParams(location.search).has('simple');
-function goIg(id,church){ try{ sessionStorage.setItem('vdn-ig',id); sessionStorage.removeItem('vdn-did'); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); localStorage.setItem('vdn-last-ig',id); localStorage.removeItem('vdn-last-did'); }catch{} location.replace('/mi-iglesia/app'); }
+function goIg(id,church,o){ try{ o=o||{}; if(o.key) sessionStorage.setItem('vdn-ig-key',o.key); else sessionStorage.removeItem('vdn-ig-key'); if(o.bk) sessionStorage.setItem('vdn-did-bk',o.bk); else sessionStorage.removeItem('vdn-did-bk'); sessionStorage.setItem('vdn-ig',id); sessionStorage.removeItem('vdn-did'); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); localStorage.setItem('vdn-last-ig',id); localStorage.removeItem('vdn-last-did'); }catch{} location.replace('/mi-iglesia/app'); }
 function goApp(id,church){ try{ sessionStorage.removeItem('vdn-ig'); localStorage.removeItem('vdn-last-ig'); sessionStorage.setItem('vdn-did',id); localStorage.setItem('vdn-last-did',id); sessionStorage.setItem('vdn-church',church||'Mi iglesia'); }catch{} location.replace('/mi-iglesia/app'); }
 let CID='', TOK='', tc=null, D=null, DID='', V={tab:'songs',q:'',song:null,prog:null,shift:0,chords:true,edit:null};
 const ELEGIR=new URLSearchParams(location.search).has('elegir');
@@ -62,7 +62,9 @@ async function regPing(d,email){ try{
   await fetch('/api/reg/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:d.reg,secret:d.regKey,tipo:'drive',nombre:d.church||'',lugar:d.place||'',admin_email:pcLinked?undefined:email,
     version:pcLinked?undefined:'teléfono',users:pcLinked?undefined:1,songs:(d.songs||[]).length,programs:(d.programs||[]).length,miembros:email?[{email,rol:'admin',nombre:''}]:[],agregar:true})}); }catch{} }
 async function openChurch(id){ DID=id; const d=await (await g(`/drive/v3/files/${id}?alt=media`)).json(); if(!d||d.app!=='vdn-datos') throw new Error('formato');
-  setD(d); const email=await myEmail(); await regPing(d,email); if(!SIMPLE) return goApp(DID,d.church); $('#h-out').hidden=false; $('#tabs').hidden=false; render(); }
+  setD(d); const email=await myEmail(); await regPing(d,email);
+  if(d.nube&&d.reg&&!SIMPLE) return goIg(d.reg,d.church,{key:d.regKey,bk:id});
+  if(!SIMPLE) return goApp(DID,d.church); $('#h-out').hidden=false; $('#tabs').hidden=false; render(); }
 async function load(pick){
   $('#app').innerHTML='<p class="empty">Buscando tus iglesias…</p>';
   try{
@@ -73,7 +75,7 @@ async function load(pick){
     let last=null; try{ last=sessionStorage.getItem('vdn-did')||localStorage.getItem('vdn-last-did'); }catch{}
     const [names,reg]=await Promise.all([Promise.all(L.map(async x=>{ try{ const p=x.parents&&x.parents[0]; return p?(await (await g(`/drive/v3/files/${p}?fields=name`)).json()).name.replace(/^Voz de la Novia – /,''):'Iglesia'; }catch{ return 'Iglesia'; } })),regMine()]);
     const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
-    const others=reg.filter(r=>r.tipo!=='drive'&&!names.some(n=>norm(n)===norm(r.nombre)));
+    const others=reg.filter(r=>(r.tipo!=='drive'||r.nube)&&!names.some(n=>norm(n)===norm(r.nombre)));
     const READ=['admin','moderator','editor','lector']; const canIg=r=>r.nube&&READ.includes(r.rol);
     let lastIg=null; try{ lastIg=localStorage.getItem('vdn-last-ig'); }catch{}
     if(!ELEGIR){ if(lastIg&&others.some(r=>r.id===lastIg&&canIg(r))) return goIg(lastIg,others.find(r=>r.id===lastIg).nombre);
@@ -236,5 +238,5 @@ function render(){ document.querySelectorAll('#tabs button').forEach(b=>b.setAtt
   $('#q').oninput=e=>{ V.q=e.target.value; draw(); }; $('#s-new').onclick=()=>songEditor(null); draw();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ V.tab=b.dataset.tab; V.song=null; V.prog=null; render(); });
-$('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-gmail'); sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); localStorage.removeItem('vdn-last-did'); localStorage.removeItem('vdn-last-ig'); }catch{} TOK=''; D=null; home(); };
+$('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-gmail'); sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); sessionStorage.removeItem('vdn-ig-key'); sessionStorage.removeItem('vdn-did-bk'); localStorage.removeItem('vdn-last-did'); localStorage.removeItem('vdn-last-ig'); }catch{} TOK=''; D=null; home(); };
 if(TOK) load(); else home(new URLSearchParams(location.search).has('vencio')?'Por seguridad, Google pide confirmar cada hora. Toca el botón de Google para seguir.':undefined);
