@@ -73,7 +73,7 @@
     box.hidden=false; box.innerHTML=wrap('<p>⏳ Preparando la invitación… (se necesita internet)</p>'); box.querySelector('[data-x]').onclick=()=>box.hidden=true;
     let d; try{ const r=await fetch('/api/desktop/invite',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({nuevo:!!nuevo})}); d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo.'); }
     catch(x){ box.innerHTML=wrap(`<p style="color:#ff8a7a">${E(x.message||'No se pudo crear la invitación.')}</p>`); box.querySelector('[data-x]').onclick=()=>box.hidden=true; return; }
-    const msg=`Dios le bendiga 🙏 Te invito a unirte a *${d.church||'nuestra iglesia'}* en Voz de la Novia (alabanzas, programas, Biblia y Mensaje). Abre este enlace y entra con tu cuenta de Google:\n${d.url}`;
+    const msg=`Dios le bendiga 🙏 Te invito a unirte a *${d.church||'nuestra iglesia'}* en Voz de la Novia (alabanzas, programas, Biblia y Mensaje). Abre este enlace, entra con tu cuenta de Google e instala la app en tu teléfono:\n${d.url}`;
     const qr=u=>{ try{ const q=qrcode(0,'M'); q.addData(u); q.make(); const n=q.getModuleCount(), sc=Math.max(4,Math.floor(200/(n+2))); const c=document.createElement('canvas'); c.width=c.height=sc*(n+2); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.fillStyle='#000'; for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+1)*sc,(r+1)*sc,sc,sc); return c.toDataURL(); }catch{ return ''; } };
     const ROL={pending:'⏳ Espera tu aprobación',editor:'✏️ Puede editar',lector:'👁 Solo ver'};
     const list=M=>{ const P=M.filter(m=>m.rol==='pending'), A=M.filter(m=>m.rol!=='pending');

@@ -97,7 +97,7 @@
     let img=''; try{ const q=qrcode(0,'M'); q.addData(url); q.make(); img=q.createDataURL(5,2); }catch{}
     const E=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const church=(D&&D.church)||'nuestra iglesia';
-    const msg=`Dios le bendiga 🙏 Te invito a unirte a *${church}* en Voz de la Novia (alabanzas, programas, Biblia y Mensaje). Abre este enlace y entra con tu cuenta de Google:\n${url}`;
+    const msg=`Dios le bendiga 🙏 Te invito a unirte a *${church}* en Voz de la Novia (alabanzas, programas, Biblia y Mensaje). Abre este enlace, entra con tu cuenta de Google e instala la app en tu teléfono:\n${url}`;
     const ROLN={pending:'⏳ Espera tu aprobación',editor:'✏️ Puede editar',lector:'👁 Solo ver',admin:'⭐ Administrador'};
     const P=M.filter(x=>x.rol==='pending'), A=M.filter(x=>x.rol!=='pending'&&x.rol!=='admin');
     modal('👥 Invitar hermanos',`<p style="margin:0 0 12px">Manda este enlace por WhatsApp. Cada hermano entra con <b>su propia cuenta de Google</b> y queda esperando tu aprobación.</p>

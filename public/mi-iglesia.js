@@ -240,3 +240,28 @@ function render(){ document.querySelectorAll('#tabs button').forEach(b=>b.setAtt
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ V.tab=b.dataset.tab; V.song=null; V.prog=null; render(); });
 $('#h-out').onclick=()=>{ try{ if(TOK&&window.google) google.accounts.oauth2.revoke(TOK,()=>{}); sessionStorage.removeItem('vdn-g'); sessionStorage.removeItem('vdn-gmail'); sessionStorage.removeItem('vdn-did'); sessionStorage.removeItem('vdn-ig'); sessionStorage.removeItem('vdn-ig-key'); sessionStorage.removeItem('vdn-did-bk'); localStorage.removeItem('vdn-last-did'); localStorage.removeItem('vdn-last-ig'); }catch{} TOK=''; D=null; home(); };
 if(TOK) load(); else home(new URLSearchParams(location.search).has('vencio')?'Por seguridad, Google pide confirmar cada hora. Toca el botón de Google para seguir.':undefined);
+
+/* ---------- Instalar como app en el teléfono (Android: un toque · iPhone: Compartir → Agregar a inicio) ---------- */
+(function(){
+  const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const FORCE=new URLSearchParams(location.search).has('instalar');
+  let BIP=null; if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  const no=()=>{ try{ return localStorage.getItem('vdn-inst-no')==='1'; }catch{ return false; } };
+  function steps(){ const ios=IOS; const d=document.createElement('div'); d.className='inst-bg'; d.innerHTML=`<div class="inst-box"><h3>📲 Instalar la app</h3>${ios?`<ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> <span style="font-size:18px">⬆︎</span> (abajo en el centro).</li><li>Elige <b>«Agregar a inicio»</b> y luego <b>Agregar</b>.</li><li>Abre <b>Mi iglesia</b> desde tu pantalla de inicio.</li></ol>`:`<ol><li>En <b>Chrome</b>, toca el menú <b>⋮</b> (arriba a la derecha).</li><li>Elige <b>«Instalar aplicación»</b> o <b>«Agregar a la pantalla principal»</b>.</li><li>Abre <b>Mi iglesia</b> desde tu pantalla de inicio.</li></ol><p class="inst-alt">¿Prefieres el archivo? <a href="/dl/android">Descargar la app de Android</a></p>`}<button type="button" class="btn gold" id="inst-ok">Entendido</button></div>`;
+    document.body.appendChild(d); d.querySelector('#inst-ok').onclick=()=>d.remove(); d.onclick=e=>{ if(e.target===d) d.remove(); }; }
+  function bar(){ if(STANDALONE||document.getElementById('inst')||(no()&&!FORCE)) return;
+    const b=document.createElement('div'); b.id='inst'; b.className='inst'; b.innerHTML=`<span class="inst-ic">📲</span><span class="inst-t"><b>Instala la app de tu iglesia</b><small>Ábrela desde tu pantalla de inicio, como cualquier app.</small></span><button type="button" class="inst-go">Instalar</button><button type="button" class="inst-x" aria-label="Cerrar">✕</button>`;
+    document.body.appendChild(b);
+    b.querySelector('.inst-go').onclick=async()=>{ if(BIP){ BIP.prompt(); const r=await BIP.userChoice.catch(()=>null); BIP=null; if(r&&r.outcome==='accepted') b.remove(); } else steps(); };
+    b.querySelector('.inst-x').onclick=()=>{ b.remove(); try{ localStorage.setItem('vdn-inst-no','1'); }catch{} }; }
+  const st=document.createElement('style'); st.textContent=`.inst{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:#0f2a33;border:1px solid #e9c45a;color:#f3ead7;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:560px;margin:0 auto}
+  .inst-ic{font-size:26px}.inst-t{flex:1;min-width:0}.inst-t b{display:block;font-size:15px}.inst-t small{display:block;font-size:12.5px;opacity:.8}
+  .inst-go{border:0;border-radius:999px;background:#e9c45a;color:#1a1408;font-weight:800;padding:10px 16px;cursor:pointer}.inst-x{border:0;background:none;color:#a89f8c;font-size:16px;cursor:pointer;padding:4px}
+  .inst-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}.inst-box{width:min(420px,100%);background:#0f2a33;color:#f3ead7;border:1px solid #e9c45a;border-radius:18px;padding:20px}
+  .inst-box h3{margin:0 0 8px;color:#e9c45a}.inst-box ol{margin:0 0 14px;padding-left:20px;line-height:1.7}.inst-box .btn{width:100%;height:46px}.inst-alt{font-size:13px;opacity:.85}.inst-alt a{color:#e9c45a}`; document.head.appendChild(st);
+  addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); BIP=e; bar(); });
+  addEventListener('appinstalled',()=>{ const b=document.getElementById('inst'); if(b) b.remove(); });
+  if(FORCE&&!STANDALONE) setTimeout(()=>{ bar(); if(IOS) steps(); },900);
+  else if(IOS&&!STANDALONE) setTimeout(bar,2500);
+})();

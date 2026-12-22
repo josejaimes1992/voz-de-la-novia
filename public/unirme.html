@@ -10,7 +10,8 @@ main{position:relative;z-index:1;min-height:100vh;display:grid;place-items:cente
 h1{font:700 24px Georgia,serif;color:#e9c45a;margin:14px 0 4px}.ch{font:700 22px Georgia,serif;margin:2px 0}.mu{color:#bdb39c;font-size:14.5px}
 .gw{display:flex;justify-content:center;margin:22px 0 10px;min-height:44px}
 .ok{background:#1f2a1f;border:1px solid #2f5a3a;color:#c8f2d4;border-radius:14px;padding:14px;margin-top:16px;text-align:left}.err{color:#ff9a8a;margin-top:12px}
-a.btn{display:inline-block;margin-top:14px;background:#e9c45a;color:#1a1408;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px}
+a.btn{display:inline-block;margin-right:4px;margin-top:14px;background:#e9c45a;color:#1a1408;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px}
+.app{margin-top:18px;padding:16px;border-radius:16px;background:rgba(233,196,90,.08);border:1px solid #6b5521}.app b{font-size:16px;color:#ffe6a3}.app p{margin:6px 0 0;color:#cfc4ad;font-size:14px}.app .sm2{font-size:12.5px;margin-top:10px}.app .sm2 a{color:#e9c45a}
 .sm{font-size:12.5px;color:#8f8672;margin-top:16px}.sm a{color:#bdb39c}
 </style></head><body><main><div class="card" id="c">
 <img class="emb" src="/bienvenida-emblema.png?v=1" alt="Voz de la Novia">
@@ -28,11 +29,14 @@ async function join(cred){ try{ const r=await fetch('/api/reg/join',{method:'POS
     if(!r.ok) return err(r.status===404?'Esta invitación ya no está activa. Pide un enlace nuevo al administrador.':'No se pudo completar. Intenta otra vez.');
     $('#g').innerHTML=''; $('#c').insertAdjacentHTML('beforeend', j.estado==='activo'
       ?`<div class="ok">✔ Ya eres parte de <b>${esc(info.nombre)}</b> con <b>${esc(j.email)}</b>.</div><a class="btn" href="/mi-iglesia?elegir=1">Entrar a mi iglesia</a>`
-      :`<div class="ok">✔ ¡Listo! Tu solicitud llegó a <b>${esc(info.nombre)}</b> con el correo <b>${esc(j.email)}</b>.<br><br>⏳ Cuando el administrador te apruebe, entra en <b>vozdelanovia.com/mi-iglesia</b> con esta misma cuenta de Google y verás tu iglesia.</div><a class="btn" href="/mi-iglesia?elegir=1">Ir a Mi iglesia</a>`); }
+      :`<div class="ok">✔ ¡Listo! Tu solicitud llegó a <b>${esc(info.nombre)}</b> con el correo <b>${esc(j.email)}</b>.<br><br>⏳ Cuando el administrador te apruebe, abre la app y entra con esta misma cuenta de Google: verás tu iglesia.</div>`);
+    $('#c').insertAdjacentHTML('beforeend',`<div class="app"><b>📲 Instala la app en tu teléfono</b><p>Así tendrás tu iglesia en la pantalla de inicio: alabanzas, programas, Biblia y Mensaje.</p>
+      <a class="btn" href="/mi-iglesia?elegir=1&instalar=1">${/iPhone|iPad|iPod/.test(navigator.userAgent)?'Instalar en mi iPhone':'Instalar la app'}</a>
+      <p class="sm2">${/iPhone|iPad|iPod/.test(navigator.userAgent)?'En Safari: Compartir ⬆︎ → «Agregar a inicio».':'En Android se instala con un toque. ¿Prefieres el archivo? <a href="/dl/android">Descargar la app de Android</a>'}</p></div>`); }
   catch{ err('No se pudo conectar. Revisa tu internet.'); } }
 (async()=>{
   try{ const r=await fetch('/api/reg/invite-info?code='+encodeURIComponent(code)); if(!r.ok) throw 0; info=await r.json(); }catch{ $('#t').textContent='Esta invitación no existe o ya no está activa. Pide un enlace nuevo al administrador de tu iglesia.'; return; }
-  $('#t').outerHTML=`<p class="mu">Te invitaron a unirte a</p><p class="ch">${esc(info.nombre)}</p>${info.lugar?`<p class="mu">📍 ${esc(info.lugar)}</p>`:''}<p class="mu" style="margin-top:10px">Entra con tu cuenta de Google para unirte. Verás sus alabanzas, programas, la Biblia y el Mensaje.</p>`;
+  $('#t').outerHTML=`<p class="mu">Te invitaron a unirte a</p><p class="ch">${esc(info.nombre)}</p>${info.lugar?`<p class="mu">📍 ${esc(info.lugar)}</p>`:''}<p class="mu" style="margin-top:10px">Entra con tu cuenta de Google para unirte. Después podrás <b>instalar la app</b> en tu teléfono (Android o iPhone) con sus alabanzas, programas, la Biblia y el Mensaje.</p>`;
   const c=await (await fetch('/api/google/config')).json().catch(()=>({})); if(!c.webId) return err('Google no está disponible en este momento.');
   const go=()=>{ if(!window.google||!google.accounts) return setTimeout(go,200); google.accounts.id.initialize({client_id:c.webId,callback:r=>join(r.credential)});
     google.accounts.id.renderButton($('#g'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',locale:'es'}); }; go();

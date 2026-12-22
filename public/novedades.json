@@ -1,4 +1,7 @@
 [
+  { "v": "1.9.1", "fecha": "2026-12-22", "items": [
+    "La invitación por WhatsApp ahora también invita a instalar la app en el teléfono: en Android con un toque y en iPhone con los pasos de Safari («Agregar a inicio»)."
+  ]},
   { "v": "1.9.0", "fecha": "2026-12-22", "items": [
     "«Invitar hermanos» también en Mi iglesia (Google Drive): el administrador sigue siendo el dueño y cada hermano entra con su propio correo de Google, desde cualquier lugar.",
     "Si la iglesia también está en el programa de la PC, la PC se sincroniza sola con lo que cambien los hermanos."
