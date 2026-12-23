@@ -102,17 +102,20 @@
   const AUTO_KEY='vdn-orto-auto';
   const autoOn=()=>{ try{ return localStorage.getItem(AUTO_KEY)!=='0'; }catch{ return true; } };
   const recent=[];
-  const curTA=()=>{ const pl=document.getElementById('e-plain'); if(pl&&!pl.hidden) return {ta:pl,plain:true}; const t=typeof edTA==='function'?edTA():null; return t?{ta:t,plain:false}:null; };
+  /* ¿Dónde se está escribiendo? En el editor de canciones o en «Editar» de Culto en vivo */
+  function ctxE(){ const pj=document.getElementById('pje-txt'); if(pj) return {body:pj, plain:document.getElementById('pje-plain'), box:document.getElementById('pje-orto-box')};
+    const t=typeof edTA==='function'?edTA():null; return t?{body:t, plain:document.getElementById('e-plain'), box:document.getElementById('orto-box')}:null; }
+  const curTA=()=>{ const c=ctxE(); if(!c) return null; if(c.plain&&!c.plain.hidden) return {ta:c.plain,plain:true}; return {ta:c.body,plain:false}; };
   function sync(from){ /* Mantiene juntas la letra sola y la versión con acordes, y la vista previa */
-    const pl=document.getElementById('e-plain'), ta=typeof edTA==='function'?edTA():null; if(!ta) return;
+    const c=ctxE(); if(!c) return; const pl=c.plain, ta=c.body;
     if(from==='plain'){ pl.dispatchEvent(new Event('input')); } else { if(pl&&!pl.hidden) pl.value=window.lyricSplit(ta.value).plain; ta.dispatchEvent(new Event('input')); }
     if(window.V&&V.placer&&window.plRender) plRender(); }
   /* Corrección automática al terminar cada palabra */
   document.addEventListener('input',e=>{
-    const ta=e.target; if(!ta||!['e-plain','e-body','e-pro'].includes(ta.id)||!e.inputType||!autoOn()) return;
+    const ta=e.target; if(!ta||!['e-plain','e-body','e-pro','pje-plain','pje-txt'].includes(ta.id)||!e.inputType||!autoOn()) return;
     const ch=e.inputType==='insertLineBreak'||e.inputType==='insertParagraph'?'\n':(e.data||'');
     if(!/^[ \n.,;:!?)»]$/.test(ch.slice(-1))) return;
-    const isPlain=ta.id==='e-plain'; const cur=ta.selectionStart; if(cur!==ta.selectionEnd) return;
+    const isPlain=ta.id==='e-plain'||ta.id==='pje-plain'; const cur=ta.selectionStart; if(cur!==ta.selectionEnd) return;
     let plain, pc;
     if(isPlain){ plain=ta.value; pc=cur; }
     else { const before=ta.value.slice(0,cur); if(/\[[^\]]*$/.test(before)) return; plain=window.lyricSplit(ta.value).plain; pc=window.lyricSplit(before).plain.length; }
@@ -132,8 +135,8 @@
     d.textContent='✓ Corregido: '+t; d.classList.add('on'); clearTimeout(d._t); d._t=setTimeout(()=>d.classList.remove('on'),2200); }
   /* Revisar toda la letra */
   let ign=new Set();
-  function review(){ const box=document.getElementById('orto-box'); const c=curTA(); if(!box||!c) return;
-    const body=typeof edTA==='function'?edTA().value:''; const plain=window.lyricSplit(body).plain;
+  function review(){ const E=ctxE(); const box=E&&E.box; const c=curTA(); if(!box||!c) return;
+    const body=E.body.value; const plain=window.lyricSplit(body).plain;
     const fx=check(plain,false).filter(f=>!ign.has(f.start+':'+f.from)); box.hidden=false;
     if(!fx.length){ box.innerHTML='<div class="orto-ok">✓ No se encontraron errores de tildes. <button type="button" class="btn sm ghost" data-orto="close">Cerrar</button></div>'; return; }
     const ctx=f=>{ const a=plain.lastIndexOf('\n',f.start-1)+1; let b=plain.indexOf('\n',f.end); if(b<0) b=plain.length; const line=plain.slice(a,b);
@@ -143,8 +146,8 @@
       <div class="orto-list">${fx.map((f,i)=>`<div class="orto-it${f.sure?'':' maybe'}"><div class="orto-t"><span class="orto-from">${esc(f.from)}</span> → <b class="orto-to">${esc(f.to)}</b>${f.sure?'':' <small class="orto-q">¿revisar?</small>'}<small class="orto-why">${esc(f.why)}</small><div class="orto-ctx">…${ctx(f)}…</div></div>
         <div class="orto-b"><button type="button" class="btn sm pri" data-orto="fix" data-i="${i}">Corregir</button><button type="button" class="btn sm ghost" data-orto="ign" data-i="${i}">Dejar así</button></div></div>`).join('')}</div>`;
     box._fx=fx; }
-  function applyFixes(fx){ const ta=edTA(); ta.value=applyToBody(ta.value,fx); sync('body'); }
-  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-orto]'); if(!b) return; const a=b.dataset.orto, box=document.getElementById('orto-box');
+  function applyFixes(fx){ const ta=ctxE().body; ta.value=applyToBody(ta.value,fx); sync('body'); }
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-orto]'); if(!b) return; const a=b.dataset.orto, E=ctxE(), box=E&&E.box;
     if(a==='review') review();
     else if(a==='close'){ if(box){ box.hidden=true; box.innerHTML=''; } }
     else if(a==='auto'){ const on=!autoOn(); try{ localStorage.setItem(AUTO_KEY,on?'1':'0'); }catch{} b.setAttribute('aria-pressed',on); b.querySelector('b').textContent=on?'Sí':'No'; toast(on?'Corrección automática activada: se corrige al terminar cada palabra.':'Corrección automática desactivada.'); }

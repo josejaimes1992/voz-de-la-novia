@@ -1339,13 +1339,32 @@ function pjEditOpen(mode,i){
   const txt=L.slice(from,to+1).join('\n');
   $('#modal-root').innerHTML=`<div class="scrim" data-act="close-modal"><form class="modal" id="pje-form" role="dialog" aria-label="${esc(title)}" data-stop style="width:min(${mode==='all'?760:620}px,100%)">
     <header><h3>✏ ${esc(title)} · ${esc(s.title)}</h3><button type="button" class="btn ghost" data-act="close-modal" aria-label="Cerrar">${ICON.x}</button></header>
-    <div class="body" style="display:grid;gap:10px">
+    <div class="body" style="display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 150px);overflow:auto">
       ${mode==='all'?`<label class="f">Título<input id="pje-title" class="input" value="${esc(s.title||'')}"></label>`:''}
-      <textarea id="pje-txt" spellcheck="true" style="width:100%;min-height:${mode==='all'?'52vh':'190px'};font:15px/1.5 var(--f-mono,monospace);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical">${esc(txt)}</textarea>
-      <small style="color:var(--muted)">Los acordes van entre corchetes, por ejemplo <code>[G]Dale la gloria</code>. ${mode==='all'?'Deja una línea en blanco entre estrofas; <code># Coro</code> pone un título de sección.':'Una línea en blanco la divide en dos estrofas.'} · <b>Ctrl+Enter</b> guarda.</small>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <div class="seg" role="group" aria-label="Qué ver al escribir"><button type="button" class="btn sm${PJ.emode==='letra'?'':' pri'}" data-pje-mode="acordes">🎸 Con acordes</button><button type="button" class="btn sm${PJ.emode==='letra'?' pri':''}" data-pje-mode="letra">✎ Solo letra · corregir ortografía</button></div>
+        <span style="flex:1"></span>
+        <button type="button" class="btn sm" data-orto="review">🔍 Revisar ortografía</button>
+        <button type="button" class="btn sm orto-auto" data-orto="auto" aria-pressed="${!window.Orto||Orto.autoOn()}" title="Corrige tildes al terminar cada palabra: cantaré, Él, está, Jesús…">⚡ Corrección automática: <b>${!window.Orto||Orto.autoOn()?'Sí':'No'}</b></button>
+      </div>
+      <div id="pje-orto-box" class="orto-box" style="flex:none" hidden></div>
+      <textarea id="pje-txt" spellcheck="true" lang="es" ${PJ.emode==='letra'?'hidden':''} style="width:100%;min-height:${mode==='all'?'40vh':'190px'};flex:none;font:15px/1.5 var(--f-mono,monospace);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical">${esc(txt)}</textarea>
+      <textarea id="pje-plain" spellcheck="true" lang="es" autocorrect="on" autocapitalize="sentences" ${PJ.emode==='letra'?'':'hidden'} style="width:100%;min-height:${mode==='all'?'40vh':'190px'};flex:none;font:17px/1.6 var(--f-ui,system-ui);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical"></textarea>
+      <small style="color:var(--muted)"><span data-pje-hint="acordes">Los acordes van entre corchetes, por ejemplo <code>[G]Dale la gloria</code>.</span><span data-pje-hint="letra" hidden>Aquí ves solo la letra: corrige lo que haga falta y <b>los acordes no se pierden</b>.</span> ${mode==='all'?'Deja una línea en blanco entre estrofas; <code># Coro</code> pone un título de sección.':'Una línea en blanco la divide en dos estrofas.'} · <b>Ctrl+Enter</b> guarda.</small>
       <div class="actions" style="justify-content:space-between"><span>${mode==='one'?`<button type="button" class="btn ghost" data-act="pje-all">Editar toda la canción</button>`:''}</span><span style="display:flex;gap:8px"><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn pri" type="submit">Guardar</button></span></div>
     </div></form></div>`;
-  const ta=$('#pje-txt'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); $('#pje-form').requestSubmit(); } }); }
+  const ta=$('#pje-txt'), pl=$('#pje-plain');
+  const ctrlEnter=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); $('#pje-form').requestSubmit(); } };
+  if(ta&&pl){ ta.addEventListener('keydown',ctrlEnter); pl.addEventListener('keydown',ctrlEnter);
+    pl.value=window.lyricSplit?lyricSplit(ta.value).plain:ta.value;
+    /* Solo letra: lo que cambias aquí pasa a la versión con acordes sin perder ningún acorde */
+    pl.addEventListener('input',()=>{ if(!window.lyricMerge) return; ta.value=lyricMerge(lyricSplit(ta.value),pl.value); });
+    const setMode=m=>{ PJ.emode=m; const L=m==='letra'; if(L&&window.lyricSplit) pl.value=lyricSplit(ta.value).plain; ta.hidden=L; pl.hidden=!L;
+      document.querySelectorAll('[data-pje-mode]').forEach(b=>b.classList.toggle('pri',b.dataset.pjeMode===m));
+      document.querySelectorAll('[data-pje-hint]').forEach(h=>h.hidden=h.dataset.pjeHint!==m);
+      const box=$('#pje-orto-box'); if(box){ box.hidden=true; box.innerHTML=''; } const f=L?pl:ta; f.focus(); f.setSelectionRange(f.value.length,f.value.length); };
+    document.querySelectorAll('[data-pje-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.pjeMode)));
+    setMode(PJ.emode==='letra'?'letra':'acordes'); }
   $('#pje-form').addEventListener('submit',async e=>{ e.preventDefault(); await pjEditSave(); });
 }
 async function pjEditSave(){

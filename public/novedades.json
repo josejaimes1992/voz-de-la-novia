@@ -1,4 +1,7 @@
 [
+  { "v": "1.10.0", "fecha": "2026-12-22", "items": [
+    "Culto en vivo: al «Editar toda la canción» (o una estrofa) ahora puedes cambiar a «✎ Solo letra» para corregir sin ver los acordes (no se pierden), y tienes «🔍 Revisar ortografía» y la «⚡ Corrección automática» de tildes, igual que en el editor."
+  ]},
   { "v": "1.9.9", "fecha": "2026-12-22", "items": [
     "Proyección: el logo de Voz de la Novia y el de la iglesia ya no salen dentro de un cuadro negro; quedan transparentes sobre cualquier color, imagen o fondo en movimiento. Si subes tu logo en JPG con fondo negro, también se quita el negro solo."
   ]},
