@@ -1,4 +1,8 @@
 [
+  { "v": "1.10.2", "fecha": "2026-12-22", "items": [
+    "Títulos (OBS): nueva «Galería de títulos» con 9 diseños: Cinta dorada (clásica), Minimalista, Caja sólida, Pastilla, Noticiero, Elegante centrado, Deportivo con logo en círculo, Dos capas y Angular claro. Todos se ajustan con color, transparencia, letras, tamaño y esquinas redondeadas.",
+    "Títulos (OBS): 6 animaciones de entrada: Desplegar, Deslizar, Fundido, Abrir desde el centro con destello, Rebote y Subir desde abajo."
+  ]},
   { "v": "1.10.1", "fecha": "2026-12-22", "items": [
     "Títulos (OBS): 3 animaciones nuevas para el título, a elegir en «Animación»: Deslizar desde el lado, Aparecer suave (fundido) y Abrir desde el centro con destello. La clásica «Desplegar cinta» sigue igual.",
     "Títulos (OBS): el logo de la iglesia ya no sale con cuadro negro."
