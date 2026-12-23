@@ -800,7 +800,7 @@ function pjMx(x,y,items){ pjMxClose(); const m=document.createElement('div'); m.
   m.addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; e.stopPropagation(); pjMxClose(); items[+b.dataset.k].f(); }); }
 document.addEventListener('pointerdown',e=>{ if(!e.target.closest||!e.target.closest('#pj-mx')) pjMxClose(); },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') pjMxClose(); });
-document.addEventListener('contextmenu',e=>{ const el=e.target.closest&&e.target.closest('#pj-body .pjw-v[data-i]'); if(!el||!PJ.open||typeof MS==='undefined'||!MS.cur) return;
+document.addEventListener('contextmenu',e=>{ const el=e.target.closest&&e.target.closest('#pj-body .pjw-v[data-i]'); if(!el||!PJ.open||PJ.tab!=='msg'||typeof MS==='undefined'||!MS.cur) return;
   const s=MS.cur, i=+el.dataset.i; if(!s.paras[i]) return; e.preventDefault(); const T=msParaText(s,i);
   /* la palabra donde se hizo clic derecho */
   let a=-1,b=-1; const w=e.target.closest('.pjm-w'); if(w){ a=+w.dataset.a; b=+w.dataset.b; } else { const box=el.querySelector('p'); const o=msCaretOffset(e,box,T); const m=/\S+/.exec(T.slice(o)); if(m){ a=o+m.index; b=a+m[0].length; } }
@@ -1336,9 +1336,9 @@ function pjSlideLines(song){
   flush(); return out;
 }
 function pjEditIdx(){ const s=pjShownSong(); const r=PJ.remote||{}; return s&&r.songId===s.id?r.idx||0:0; }
-function pjEditOpen(mode,i){
+function pjEditOpen(mode,i,sid){
   if(!S.canWrite){ toast('Ingresa con tu usuario para editar.'); return; }
-  const s=pjShownSong(); if(!s){ toast('Abre una alabanza primero.'); return; }
+  const s=sid?S.songs.get(sid):pjShownSong(); if(sid) i=null; if(!s){ toast('Abre una alabanza primero.'); return; }
   const f=pjBodyField(s), L=String(s[f]||'').split('\n'); const idx=i!=null?i:pjEditIdx(); const map=pjSlideLines(s);
   let from=0,to=L.length-1, title='Editar toda la canción';
   if(mode==='one'){ const m=map[idx]; if(!m){ mode='all'; } else { from=m.from; to=m.to; title=`Editar estrofa ${idx+1}`; } }
@@ -1349,15 +1349,15 @@ function pjEditOpen(mode,i){
     <div class="body" style="display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 150px);overflow:auto">
       ${mode==='all'?`<label class="f">Título<input id="pje-title" class="input" value="${esc(s.title||'')}"></label>`:''}
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <div class="seg" role="group" aria-label="Qué ver al escribir"><button type="button" class="btn sm${PJ.emode==='letra'?'':' pri'}" data-pje-mode="acordes">🎸 Con acordes</button><button type="button" class="btn sm${PJ.emode==='letra'?' pri':''}" data-pje-mode="letra">✎ Solo letra · corregir ortografía</button></div>
+        <span class="pill" style="font-weight:700">✎ Solo letra</span>
         <span style="flex:1"></span>
         <button type="button" class="btn sm" data-orto="review">🔍 Revisar ortografía</button>
         <button type="button" class="btn sm orto-auto" data-orto="auto" aria-pressed="${!window.Orto||Orto.autoOn()}" title="Corrige tildes al terminar cada palabra: cantaré, Él, está, Jesús…">⚡ Corrección automática: <b>${!window.Orto||Orto.autoOn()?'Sí':'No'}</b></button>
       </div>
       <div id="pje-orto-box" class="orto-box" style="flex:none" hidden></div>
-      <textarea id="pje-txt" spellcheck="true" lang="es" ${PJ.emode==='letra'?'hidden':''} style="width:100%;min-height:${mode==='all'?'40vh':'190px'};flex:none;font:15px/1.5 var(--f-mono,monospace);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical">${esc(txt)}</textarea>
-      <textarea id="pje-plain" spellcheck="true" lang="es" autocorrect="on" autocapitalize="sentences" ${PJ.emode==='letra'?'':'hidden'} style="width:100%;min-height:${mode==='all'?'40vh':'190px'};flex:none;font:17px/1.6 var(--f-ui,system-ui);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical"></textarea>
-      <small style="color:var(--muted)"><span data-pje-hint="acordes">Los acordes van entre corchetes, por ejemplo <code>[G]Dale la gloria</code>.</span><span data-pje-hint="letra" hidden>Aquí ves solo la letra: corrige lo que haga falta y <b>los acordes no se pierden</b>.</span> ${mode==='all'?'Deja una línea en blanco entre estrofas; <code># Coro</code> pone un título de sección.':'Una línea en blanco la divide en dos estrofas.'} · <b>Ctrl+Enter</b> guarda.</small>
+      <textarea id="pje-txt" spellcheck="true" lang="es" hidden style="width:100%;min-height:${mode==='all'?'40vh':'190px'};flex:none;font:15px/1.5 var(--f-mono,monospace);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical">${esc(txt)}</textarea>
+      <textarea id="pje-plain" spellcheck="true" lang="es" autocorrect="on" autocapitalize="sentences" style="width:100%;min-height:${mode==='all'?'40vh':'190px'};flex:none;font:17px/1.6 var(--f-ui,system-ui);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical"></textarea>
+      <small style="color:var(--muted)"><span data-pje-hint="acordes">Los acordes van entre corchetes, por ejemplo <code>[G]Dale la gloria</code>.</span><span data-pje-hint="letra" hidden>Aquí ves solo la letra: corrige lo que haga falta y <b>los acordes no se pierden</b> (se mantienen guardados en su lugar).</span> ${mode==='all'?'Deja una línea en blanco entre estrofas; <code># Coro</code> pone un título de sección.':'Una línea en blanco la divide en dos estrofas.'} · <b>Ctrl+Enter</b> guarda.</small>
       <div class="actions" style="justify-content:space-between"><span>${mode==='one'?`<button type="button" class="btn ghost" data-act="pje-all">Editar toda la canción</button>`:''}</span><span style="display:flex;gap:8px"><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn pri" type="submit">Guardar</button></span></div>
     </div></form></div>`;
   const ta=$('#pje-txt'), pl=$('#pje-plain');
@@ -1371,7 +1371,7 @@ function pjEditOpen(mode,i){
       document.querySelectorAll('[data-pje-hint]').forEach(h=>h.hidden=h.dataset.pjeHint!==m);
       const box=$('#pje-orto-box'); if(box){ box.hidden=true; box.innerHTML=''; } const f=L?pl:ta; f.focus(); f.setSelectionRange(f.value.length,f.value.length); };
     document.querySelectorAll('[data-pje-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.pjeMode)));
-    setMode(PJ.emode==='letra'?'letra':'acordes'); }
+    setMode('letra'); }
   $('#pje-form').addEventListener('submit',async e=>{ e.preventDefault(); await pjEditSave(); });
 }
 async function pjEditSave(){
@@ -1386,6 +1386,22 @@ async function pjEditSave(){
 }
 /* Menú del clic derecho */
 function pjCtxClose(){ const m=document.getElementById('pj-ctx'); if(m) m.remove(); }
+document.addEventListener('contextmenu',()=>{ pjCtxClose(); if(typeof pjMxClose==='function') pjMxClose(); },true);
+/* Clic derecho en una alabanza de la lista de la izquierda o de la Lista de hoy: proyectar, editar la letra o agregar */
+document.addEventListener('contextmenu',e=>{
+  if(!PJ.open||!S.canWrite) return; const t=e.target.closest&&e.target.closest('#proj-root .pjw-lib [data-id], #proj-root .pj-side [data-act="pj-song"]'); if(!t) return;
+  const id=t.dataset.id||PJ.songIds[+t.dataset.i]; const so=S.songs.get(id); if(!so) return;
+  e.preventDefault(); PJ.ctxSid=id; const inList=PJ.songIds.includes(id);
+  const m=document.createElement('div'); m.id='pj-ctx'; m.setAttribute('role','menu');
+  m.innerHTML=`<div style="padding:6px 10px 4px;font-size:12px;color:var(--muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(so.title)}</div><button data-act="pjs-show">📺 Proyectar</button><button data-act="pjs-edit">✏ Editar letra</button>${inList?'':'<button data-act="pjs-add">＋ Agregar a la Lista de hoy</button>'}`;
+  m.style.cssText=`position:fixed;z-index:9999;left:${Math.min(e.clientX,innerWidth-270)}px;top:${Math.min(e.clientY,innerHeight-170)}px;display:grid;min-width:230px;padding:5px;border-radius:10px;border:1px solid var(--line);background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.35)`;
+  document.body.appendChild(m);
+});
+document.addEventListener('click',e=>{ const b=e.target.closest('#pj-ctx [data-act^="pjs-"]'); if(!b) return; e.stopPropagation(); const a=b.dataset.act, id=PJ.ctxSid; pjCtxClose(); if(!S.songs.has(id)) return;
+  if(a==='pjs-show'){ pjAdd(id,true); PJ.q=''; pjRender(true); }
+  else if(a==='pjs-edit') pjEditOpen('all',null,id);
+  else if(a==='pjs-add'){ pjInsert(id,PJ.songIds.length); toast('Agregada: '+(S.songs.get(id)?.title||'')); }
+},true);
 document.addEventListener('contextmenu',e=>{
   if(!PJ.open) return; const sl=e.target.closest('#pj-body [data-i]'); if(!sl||PJ.tab==='msg'||sl.matches('[data-act="pjm-p"],.pjm-edit')) return;
   e.preventDefault(); pjCtxClose(); PJ.ctxI=+sl.dataset.i;

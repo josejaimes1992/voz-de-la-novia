@@ -131,6 +131,14 @@
     else { const nb=applyToBody(ta.value,fx); ta.value=nb; const target=pc+shift; let k=0,n=0; while(k<nb.length&&n<target){ if(nb[k]==='['){ const j=nb.indexOf(']',k); if(j>0){ k=j+1; continue; } } k++; n++; } ta.setSelectionRange(k,k); sync('body'); }
     flash(fx.map(f=>`${f.from} → ${f.to}`).join(' · '));
   });
+  /* El título también se corrige solo: al terminar cada palabra y, al salir del cuadro, el título completo */
+  function fixTitle(ta,whole){ const v=ta.value, cur=ta.selectionStart; const ws=[...v.matchAll(WRE)]; const from=whole?0:(ws.length>=3?ws[ws.length-3].index:0);
+    const fx=check(v,true).filter(f=>f.sure&&f.start>=from&&(whole||f.end<=cur)).filter(f=>!recent.some(r=>r.at===f.start&&r.from===f.to&&r.to===f.from&&Date.now()-r.t<60000)); if(!fx.length) return;
+    fx.forEach(f=>recent.push({at:f.start,from:f.from,to:f.to,t:Date.now()}));
+    let nv=v; fx.slice().sort((x,y)=>y.start-x.start).forEach(f=>{ nv=nv.slice(0,f.start)+f.to+nv.slice(f.end); }); const shift=fx.filter(f=>f.end<=cur).reduce((n,f)=>n+f.to.length-(f.end-f.start),0);
+    ta.value=nv; if(document.activeElement===ta) ta.setSelectionRange(cur+shift,cur+shift); ta.dispatchEvent(new Event('input',{bubbles:true})); flash(fx.map(f=>`${f.from} → ${f.to}`).join(' · ')); }
+  document.addEventListener('input',e=>{ const ta=e.target; if(!ta||!['e-title','pje-title'].includes(ta.id)||!e.inputType||!autoOn()) return; if(!/^[ .,;:!?)»]$/.test((e.data||'').slice(-1))) return; fixTitle(ta,false); });
+  document.addEventListener('change',e=>{ const ta=e.target; if(ta&&['e-title','pje-title'].includes(ta.id)&&autoOn()) fixTitle(ta,true); });
   function flash(t){ let d=document.getElementById('orto-flash'); if(!d){ d=document.createElement('div'); d.id='orto-flash'; d.className='orto-flash'; document.body.appendChild(d); }
     d.textContent='✓ Corregido: '+t; d.classList.add('on'); clearTimeout(d._t); d._t=setTimeout(()=>d.classList.remove('on'),2200); }
   /* Revisar toda la letra */

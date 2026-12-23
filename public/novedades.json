@@ -1,4 +1,10 @@
 [
+  { "v": "1.10.6", "fecha": "2026-12-22", "items": [
+    "Culto en vivo: se corrigió el clic derecho en las estrofas, que después de usar Mensaje mezclaba las opciones del Mensaje con las de la alabanza. También se cierra el menú anterior al abrir otro.",
+    "Culto en vivo: clic derecho en una alabanza de la lista de la izquierda (o de la Lista de hoy) para Proyectar, Editar letra o Agregar a la Lista de hoy.",
+    "Culto en vivo: el editor ahora muestra solo la letra. Los acordes no se ven, pero se conservan en su lugar al guardar.",
+    "Corrección automática: ahora también corrige el título (por ejemplo, Jesus → Jesús)."
+  ]},
   { "v": "1.10.5", "fecha": "2026-12-22", "items": [
     "Culto en vivo: la «Lista de hoy» ya no desaparece al salir del en vivo. Se guarda en el equipo hasta que toques «Vaciar lista» o hasta 24 horas después del último cambio.",
     "Culto en vivo: el logo en pantalla ahora se pone con F10 (antes era la tecla L), para que en la Biblia la L sirva para buscar libros como Lucas o Levítico."
