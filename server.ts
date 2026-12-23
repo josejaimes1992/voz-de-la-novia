@@ -490,8 +490,8 @@ if (Bun.env.DESKTOP === "1") {
 
 /* Gráficos OBS: canal independiente; no modifica PROJ, STYLE ni la salida del templo. */
 const GFX_FONTS = new Set(["Segoe UI","Arial","Georgia","Montserrat","Oswald","Cinzel","Playfair Display","Merriweather Sans","Barlow Semi Condensed","Bebas Neue"]);
-const GFX_DESIGN = {"logoScale":100,"titleScale":100,"subScale":100,"cornerScale":100,"marginX":76,"marginY":72,"fontName":"Montserrat","fontSub":"Montserrat","nameSize":46,"subSize":23,"nameColor":"#ffffff","subColor":"#d8b66d","barColor":"#141a26","barOpacity":96,"fade":24,"barHeight":122,"letterSpace":1.2,"align":"center","weight":700,"upperSub":true};
-type Gfx = { logoScale: number; titleScale: number; subScale: number; cornerScale: number; marginX: number; marginY: number; fontName: string; fontSub: string; nameSize: number; subSize: number; nameColor: string; subColor: string; barColor: string; barOpacity: number; fade: number; barHeight: number; letterSpace: number; align: string; weight: number; upperSub: boolean; name: string; subtitle: string; logo: boolean; corner: boolean; title: boolean; logoUrl: string; color: string; size: number; width: number; position: string; duration: number; until: number; trigger: number; revision: number };
+const GFX_DESIGN = {"logoScale":100,"titleScale":100,"subScale":100,"cornerScale":100,"marginX":76,"marginY":72,"fontName":"Montserrat","fontSub":"Montserrat","nameSize":46,"subSize":23,"nameColor":"#ffffff","subColor":"#d8b66d","barColor":"#141a26","barOpacity":96,"fade":24,"barHeight":122,"letterSpace":1.2,"align":"center","weight":700,"upperSub":true,"anim":"desplegar"};
+type Gfx = { logoScale: number; titleScale: number; subScale: number; cornerScale: number; marginX: number; marginY: number; fontName: string; fontSub: string; nameSize: number; subSize: number; nameColor: string; subColor: string; barColor: string; barOpacity: number; fade: number; barHeight: number; letterSpace: number; align: string; weight: number; upperSub: boolean; anim: string; name: string; subtitle: string; logo: boolean; corner: boolean; title: boolean; logoUrl: string; color: string; size: number; width: number; position: string; duration: number; until: number; trigger: number; revision: number };
 const gfxDefault = (): Gfx => ({ ...GFX_DESIGN, name: "", subtitle: CFG.name, logo: true, corner: false, title: false, logoUrl: "", color: "#d8b66d", size: 100, width: 1100, position: "bottom-left", duration: 10, until: 0, trigger: 0, revision: 0 });
 const GFX_LIVE = gfxDefault(), GFX_TEST = gfxDefault();
 try { const r = await db`SELECT data FROM docs WHERE col = 'settings' AND id = 'obs-graphics'`; const v = r[0] && parseJ(r[0].data); if (typeof v?.logoUrl === "string" && /^\/marca\/logo-[a-f0-9]{12}\.png$/.test(v.logoUrl)) GFX_LIVE.logoUrl = GFX_TEST.logoUrl = v.logoUrl; } catch {}
@@ -512,6 +512,7 @@ function gfxUpdate(g: Gfx, b: any) {
   if (["center","left","right"].includes(b.align)) g.align = b.align;
   if ([400,500,600,700,800].includes(b.weight)) g.weight = b.weight;
   if (typeof b.upperSub === "boolean") g.upperSub = b.upperSub;
+  if (["desplegar","deslizar","fundido","centro"].includes(b.anim)) g.anim = b.anim;
   if (b.action === "show" && (g.name.trim() || g.subtitle.trim())) { g.logo = true; g.title = true; g.trigger++; g.until = g.duration ? Date.now() + g.duration * 1000 : 0; }
   if (b.action === "hide" || b.action === "clear") { g.title = false; g.until = 0; }
   if (b.action === "clear") { g.logo = false; g.corner = false; }

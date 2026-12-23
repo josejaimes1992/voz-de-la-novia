@@ -1,4 +1,8 @@
 [
+  { "v": "1.10.1", "fecha": "2026-12-22", "items": [
+    "Títulos (OBS): 3 animaciones nuevas para el título, a elegir en «Animación»: Deslizar desde el lado, Aparecer suave (fundido) y Abrir desde el centro con destello. La clásica «Desplegar cinta» sigue igual.",
+    "Títulos (OBS): el logo de la iglesia ya no sale con cuadro negro."
+  ]},
   { "v": "1.10.0", "fecha": "2026-12-22", "items": [
     "Culto en vivo: al «Editar toda la canción» (o una estrofa) ahora puedes cambiar a «✎ Solo letra» para corregir sin ver los acordes (no se pierden), y tienes «🔍 Revisar ortografía» y la «⚡ Corrección automática» de tildes, igual que en el editor."
   ]},
