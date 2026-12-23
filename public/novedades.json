@@ -1,4 +1,9 @@
 [
+  { "v": "1.10.3", "fecha": "2026-12-22", "items": [
+    "Títulos (OBS): nuevo «Personalizar cada parte». Toca en la vista previa el círculo del logo, la barra, la franja de acento, las letras o el logo, y cámbiale el color y la transparencia a esa parte sola.",
+    "Títulos (OBS): las barras ya no tapan el logo. Se vuelven transparentes hacia él (control «Transparencia junto al logo»), y las cajas quedan separadas del logo.",
+    "Títulos (OBS): en el diseño Deportivo, el círculo ahora deja ver el logo. Su color y opacidad se pueden cambiar."
+  ]},
   { "v": "1.10.2", "fecha": "2026-12-22", "items": [
     "Títulos (OBS): nueva «Galería de títulos» con 9 diseños: Cinta dorada (clásica), Minimalista, Caja sólida, Pastilla, Noticiero, Elegante centrado, Deportivo con logo en círculo, Dos capas y Angular claro. Todos se ajustan con color, transparencia, letras, tamaño y esquinas redondeadas.",
     "Títulos (OBS): 6 animaciones de entrada: Desplegar, Deslizar, Fundido, Abrir desde el centro con destello, Rebote y Subir desde abajo."
