@@ -1,7 +1,7 @@
 // Voz de la Novia — servidor (Bun + Postgres)
 import { EN, i18nInit, i18nOut } from "./i18n.ts";
 import { seedEnglishSermons } from "./sermons-en.ts";
-import { ayudaRoute } from "./ayuda.ts";
+import { ayudaRoute, ortoRoute } from "./ayuda.ts";
 import { registroRoute } from "./registro.ts";
 import { makeDb, appPath, tool } from "./db.ts";
 import { cuentasRoute, userByEmail, EMAIL_RE, cleanEmail } from "./cuentas.ts";
@@ -644,6 +644,7 @@ const SERVER = Bun.serve({
       }
       if (!Bun.env.DESKTOP) { const rr = await registroRoute(req, p, { db, ip: CUENTAS.ip, webId: CUENTAS.webId, church: () => CFG.name, version: "web" }); if (rr) return rr; }
       { const ar = await ayudaRoute(req, p, { desktop: !!Bun.env.DESKTOP, source: CUENTAS.source, ip: CUENTAS.ip, appPath }, () => CFG.name); if (ar) return ar; }
+      { const orr = await ortoRoute(req, p, { desktop: !!Bun.env.DESKTOP, source: CUENTAS.source, ip: CUENTAS.ip, appPath }); if (orr) return orr; }
       { const cr = await cuentasRoute(req, p, CUENTAS); if (cr) return cr; }
       const user = p.startsWith("/api/") ? await currentUser(req) : null;
       /* Cuenta nueva que espera aprobación: puede ver, pero no cambiar nada */

@@ -1,4 +1,8 @@
 [
+  { "v": "1.10.8", "fecha": "2026-12-22", "items": [
+    "Corrector: nuevo botón «✨ Revisar con IA». Una inteligencia artificial (Google Gemini) lee toda la letra y sugiere correcciones de ortografía que las reglas no ven, como «grasia → gracia». Puedes corregir una por una, corregir todo o dejarla así. Los acordes no se pierden. Necesita internet.",
+    "Corrector: «ésta, éste, ése…» ahora se corrigen a «esta, este, ese…», porque según la RAE ya no llevan tilde. «Sólo» se sugiere como «solo»."
+  ]},
   { "v": "1.10.7", "fecha": "2026-12-22", "items": [
     "Programa de PC: actualizar ahora es un solo clic. Al tocar «Instalar ahora», la mejora se descarga y se instala sola, sin pasar por «Siguiente, Siguiente», y el programa se vuelve a abrir solo. Tus alabanzas, programas y mensajes no se tocan."
   ]},

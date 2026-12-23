@@ -33,6 +33,7 @@
     sano:['sanó','«sanó» si es pasado'],libero:['liberó','«liberó» si es pasado'],entrego:['entregó','«entregó» si es pasado'],levanto:['levantó','«levantó» si es pasado'],
     creo:['creó','«creó» si habla de la creación'],llamo:['llamó','«llamó» si es pasado'],triunfo:['triunfó','«triunfó» si es un verbo'],cambio:['cambió','«cambió» si es un verbo'],
     rio:['río','«río» si es el río'],hacia:['hacía','«hacía» si es el verbo hacer'],sabia:['sabía','«sabía» si es el verbo saber'],solo:null};
+  const DEM=new Set(['éste','ésta','éstos','éstas','ése','ésa','ésos','ésas','aquél','aquélla','aquéllos','aquéllas']);
   const PREP=new Set(['a','de','con','para','por','sin','en','sobre','hacia','ante','tras','entre','según','contra','hasta','desde']);
   const EL_NEXT=new Set(['es','era','fue','será','sera','vive','viene','vino','vendrá','vendra','está','esta','estará','me','te','nos','os','lo','la','le','les','se','ha','han','hizo','dio','dijo',
     'murió','murio','resucitó','resucito','reina','salva','sana','ama','no','sí','si','puede','quiere','sabe','conoce','pagó','pago','llevó','llevo','cargó','cargo','venció','vencio','tiene',
@@ -66,7 +67,9 @@
       const atEnd=endAfter(x.e,isLast);
       const ls=lineStart(x.s);
       let to=null, sure=true, why='';
-      if(ALWAYS[lw]&&ALWAYS[lw]!==w){ to=ALWAYS[lw]; why=strip(low(to))===strip(lw)&&low(to)===lw?'con mayúscula':'lleva tilde'; }
+      if(DEM.has(lw)){ to=strip(lw); why='«esta, este, ese…» ya no llevan tilde (norma RAE)'; }
+      else if(lw==='sólo'){ to='solo'; sure=false; why='«solo» ya no lleva tilde (norma RAE); se deja solo si hay duda'; }
+      else if(ALWAYS[lw]&&ALWAYS[lw]!==w){ to=ALWAYS[lw]; why=strip(low(to))===strip(lw)&&low(to)===lw?'con mayúscula':'lleva tilde'; }
       else if(/(?:c|s)ion$/.test(lw)&&lw.length>4&&lw!=='sion'){ to=lw.replace(/ion$/,'ión'); why='lleva tilde (-ción / -sión)'; }
       else if(lw==='el'&&(atEnd||(nl&&EL_NEXT.has(nl))||(pl&&PREP.has(pl)&&(atEnd||!nl)))){ to='él'; why='«él» (persona) lleva tilde; «el» sin tilde es artículo'; }
       else if(lw==='esta'&&(atEnd||(nl&&ESTA_NEXT.has(nl))||pl==='no'||pl==='ya'||pl==='que'&&nl&&ESTA_NEXT.has(nl))){ to='está'; why='«está» (verbo estar) lleva tilde'; }
@@ -163,5 +166,36 @@
     else if(a==='ign'){ const f=box._fx[+b.dataset.i]; ign.add(f.start+':'+f.from); review(); }
     else if(a==='all'){ const fx=box._fx.filter(f=>f.sure); applyFixes(fx); toast('Se corrigieron '+fx.length+' palabras.'); review(); }
   });
+  /* ✨ Revisar con IA (Gemini, en la nube): encuentra también errores que las reglas no ven */
+  let iaList=null;
+  const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  function iaLocate(plain,list){ const lines=plain.split('\n'), off=[]; let o=0; lines.forEach(l=>{ off.push(o); o+=l.length+1; }); const out=[];
+    for(const it of list){ const n=(it.line|0)-1; const order=[n,...lines.map((_,i)=>i).filter(i=>i!==n)];
+      for(const k of order){ if(k<0||k>=lines.length) continue; const m=new RegExp('(^|[^'+L+'])('+reEsc(it.from)+')(?=$|[^'+L+'])').exec(lines[k]); if(m){ const st=off[k]+m.index+m[1].length; out.push({start:st,end:st+it.from.length,from:it.from,to:it.to,why:it.why||'sugerencia de la IA',sure:true,it}); break; } } }
+    return out; }
+  function iaShow(){ const E=ctxE(); const box=E&&E.box; if(!box||!iaList) return; const plain=window.lyricSplit(E.body.value).plain; const fx=iaLocate(plain,iaList); box.hidden=false; box._ia=true;
+    if(!fx.length){ box.innerHTML='<div class="orto-ok">✨ La IA no encontró más errores. <button type="button" class="btn sm ghost" data-orto="close">Cerrar</button></div>'; box._fx=[]; return; }
+    const ctx=f=>{ const a=plain.lastIndexOf('\n',f.start-1)+1; let b=plain.indexOf('\n',f.end); if(b<0) b=plain.length; const line=plain.slice(a,b); return esc(line.slice(Math.max(0,f.start-a-30),f.start-a))+'<mark>'+esc(f.from)+'</mark>'+esc(line.slice(f.end-a,f.end-a+30)); };
+    box.innerHTML=`<div class="orto-h"><b>✨ La IA sugiere ${fx.length} ${fx.length===1?'corrección':'correcciones'}</b><span class="sp"></span><button type="button" class="btn sm pri" data-orto="all">Corregir todo (${fx.length})</button><button type="button" class="btn sm ghost" data-orto="close">Cerrar</button></div>
+      <div class="orto-list">${fx.map((f,i)=>`<div class="orto-it"><div class="orto-t"><span class="orto-from">${esc(f.from)}</span> → <b class="orto-to">${esc(f.to)}</b><small class="orto-why">${esc(f.why)}</small><div class="orto-ctx">…${ctx(f)}…</div></div>
+        <div class="orto-b"><button type="button" class="btn sm pri" data-orto="fix" data-i="${i}">Corregir</button><button type="button" class="btn sm ghost" data-orto="ign" data-i="${i}">Dejar así</button></div></div>`).join('')}</div>`;
+    box._fx=fx; }
+  async function iaReview(btn){ const E=ctxE(); const box=E&&E.box; if(!box) return; const plain=window.lyricSplit(E.body.value).plain; if(!plain.trim()){ toast('No hay letra para revisar.'); return; }
+    const old=btn.innerHTML; btn.disabled=true; btn.innerHTML='✨ Revisando…'; box.hidden=false; box._ia=true; box.innerHTML='<div class="orto-ok">✨ La IA está leyendo la letra… (unos segundos)</div>';
+    try{ let t=null; try{ t=JSON.parse(localStorage.getItem('vdn-token')||'null'); }catch{}
+      const r=await fetch('/api/ortografia-ia',{method:'POST',headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{})},body:JSON.stringify({text:plain.slice(0,8000)})});
+      const d=await r.json().catch(()=>({})); if(!r.ok||!Array.isArray(d.fixes)){ const m={sin_internet:'Se necesita internet para revisar con IA.',limite:'Se alcanzó el límite de revisiones por ahora. Intenta en un rato.',ocupado:'La IA está ocupada. Intenta de nuevo en un minuto.'}[d.error]||'No se pudo revisar con IA ahora.'; box.innerHTML=`<div class="orto-ok">⚠ ${esc(m)} <button type="button" class="btn sm ghost" data-orto="close">Cerrar</button></div>`; return; }
+      iaList=d.fixes; iaShow(); }
+    catch{ box.innerHTML='<div class="orto-ok">⚠ Se necesita internet para revisar con IA. <button type="button" class="btn sm ghost" data-orto="close">Cerrar</button></div>'; }
+    finally{ btn.disabled=false; btn.innerHTML=old; } }
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-orto]'); if(!b) return; const a=b.dataset.orto, E=ctxE(), box=E&&E.box;
+    if(a==='ia'){ e.stopImmediatePropagation(); iaReview(b); return; }
+    if(!box||!box._ia) return; e.stopImmediatePropagation();
+    if(a==='close'){ iaList=null; box._ia=false; box.hidden=true; box.innerHTML=''; }
+    else if(a==='fix'){ const f=box._fx[+b.dataset.i]; applyFixes([f]); iaList=iaList.filter(x=>x!==f.it); iaShow(); }
+    else if(a==='ign'){ const f=box._fx[+b.dataset.i]; iaList=iaList.filter(x=>x!==f.it); iaShow(); }
+    else if(a==='all'){ const fx=box._fx; applyFixes(fx); toast('Se corrigieron '+fx.length+' palabras.'); iaList=[]; iaShow(); }
+    else if(a==='review'){ iaList=null; box._ia=false; review(); }
+  },true);
   window.Orto={check,applyToBody,autoOn,review};
 })();

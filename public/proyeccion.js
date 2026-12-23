@@ -1351,7 +1351,7 @@ function pjEditOpen(mode,i,sid){
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <span class="pill" style="font-weight:700">✎ Solo letra</span>
         <span style="flex:1"></span>
-        <button type="button" class="btn sm" data-orto="review">🔍 Revisar ortografía</button>
+        <button type="button" class="btn sm" data-orto="review">🔍 Revisar ortografía</button><button type="button" class="btn sm" data-orto="ia" title="Una inteligencia artificial lee toda la letra y sugiere correcciones de ortografía">✨ Revisar con IA</button>
         <button type="button" class="btn sm orto-auto" data-orto="auto" aria-pressed="${!window.Orto||Orto.autoOn()}" title="Corrige tildes al terminar cada palabra: cantaré, Él, está, Jesús…">⚡ Corrección automática: <b>${!window.Orto||Orto.autoOn()?'Sí':'No'}</b></button>
       </div>
       <div id="pje-orto-box" class="orto-box" style="flex:none" hidden></div>

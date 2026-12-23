@@ -1009,7 +1009,7 @@ function viewEdit(){
         <div class="seg" role="tablist" aria-label="Versión"><button data-act="etab" data-v="basica" aria-pressed="${(V.etab||'basica')==='basica'}">Acordes básicos</button><button data-act="etab" data-v="original" aria-pressed="${V.etab==='original'}">Versión original (acordes reales)</button></div>
         <div class="seg emode" role="tablist" aria-label="Qué ver al escribir"><button data-act="emode" data-v="acordes" aria-pressed="${V.emode!=='letra'}">🎸 Con acordes</button><button data-act="emode" data-v="letra" aria-pressed="${V.emode==='letra'}" title="Ver y corregir solo la letra; los acordes se mantienen en su lugar">✎ Solo letra · corregir ortografía</button></div>
         ${V.emode==='letra'?`<p class="muted" style="margin:0;font-size:12.5px">Aquí ves solo la letra. Las palabras mal escritas salen <u style="text-decoration:red wavy underline">subrayadas en rojo</u>: haz clic derecho (o mantén presionado en el teléfono) para ver la corrección. Los acordes no se pierden.</p>`:''}
-        <div class="orto-bar"><button type="button" class="btn sm" data-orto="review">🔍 Revisar ortografía</button><button type="button" class="btn sm orto-auto" data-orto="auto" aria-pressed="${!window.Orto||Orto.autoOn()}" title="Corrige tildes al terminar cada palabra: cantaré, Él, está, Jesús…">⚡ Corrección automática: <b>${!window.Orto||Orto.autoOn()?'Sí':'No'}</b></button></div>
+        <div class="orto-bar"><button type="button" class="btn sm" data-orto="review">🔍 Revisar ortografía</button><button type="button" class="btn sm" data-orto="ia" title="Una inteligencia artificial lee toda la letra y sugiere correcciones de ortografía">✨ Revisar con IA</button><button type="button" class="btn sm orto-auto" data-orto="auto" aria-pressed="${!window.Orto||Orto.autoOn()}" title="Corrige tildes al terminar cada palabra: cantaré, Él, está, Jesús…">⚡ Corrección automática: <b>${!window.Orto||Orto.autoOn()?'Sí':'No'}</b></button></div>
         <div id="orto-box" class="orto-box" hidden></div>
         <textarea id="e-plain" class="body plain" spellcheck="true" lang="es" autocorrect="on" autocapitalize="sentences" ${V.emode==='letra'?'':'hidden'}></textarea>
         <textarea id="e-body" class="body" spellcheck="false" placeholder="# Estrofa 1&#10;[G]Escribe aquí la [C]letra" ${V.etab==='original'||V.emode==='letra'?'hidden':''}>${esc(d.body)}</textarea>
@@ -1560,13 +1560,13 @@ render(); initStore(); loadSharedFromUrl(); if(window.Acordes) Acordes.load().th
 <script src="/auditoria.js?v=8"></script>
 <script src="/equipo.js?v=9"></script>
 <script src="/cuentas.js?v=4"></script>
-<script src="/placer.js?v=6"></script><script src="/ortografia.js?v=4"></script><script src="/profesor.js?v=6"></script><script src="/dl-ayuda.js?v=2"></script>
+<script src="/placer.js?v=6"></script><script src="/ortografia.js?v=5"></script><script src="/profesor.js?v=6"></script><script src="/dl-ayuda.js?v=2"></script>
 <script src="/afinador.js?v=1"></script>
 <script src="/audios.js?v=3"></script>
 <script src="/reproductor.js?v=1"></script>
 <script src="/seleccion.js?v=1"></script>
 <script src="/fondos-mov.js?v=1"></script>
-<script src="/proyeccion.js?v=79"></script><script src="/tour.js?v=6"></script>
+<script src="/proyeccion.js?v=80"></script><script src="/tour.js?v=6"></script>
 <script src="/biblia.js?v=13"></script>
 <script src="/mensaje.js?v=22"></script>
 <script src="/chat.js?v=3"></script>

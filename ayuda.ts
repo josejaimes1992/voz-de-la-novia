@@ -96,3 +96,48 @@ export async function ayudaRoute(req: Request, p: string, C: Ctx, church: () => 
   try { const r = await gemini(key, msgs, page, String(b?.church || church() || "").slice(0, 80)); return r.error ? J(r, r.error === "ocupado" ? 429 : 502) : J(r); }
   catch (e) { console.error("Profesor:", e); return J({ error: "falla" }, 502); }
 }
+
+/* ✨ Revisar ortografía con IA: Gemini lee la letra y devuelve correcciones puntuales (palabra → palabra). */
+const ORTO_SYS = `Eres un corrector ortográfico experto en español para letras de alabanzas cristianas.
+Recibes la letra con sus líneas numeradas. Encuentra SOLO errores de ortografía: tildes que faltan o sobran (según las normas actuales de la RAE: «esta, este, ese, aquel» y «solo» van sin tilde), palabras mal escritas, letras de más o de menos, «b/v», «c/s/z», «g/j», «h», «ll/y».
+Reglas estrictas:
+- NO cambies el estilo, el orden de las palabras, la rima ni el mensaje. NO reescribas frases.
+- NO toques la puntuación ni las mayúsculas, salvo un error claro.
+- Respeta las mayúsculas de reverencia a Dios (Tú, Él, Señor, Tu Voluntad, el Camino, la Verdad): no las cambies.
+- Respeta expresiones poéticas o antiguas correctas (oh, ¡oh!, aleluya, hosanna, amén).
+- Si una línea está bien, no la incluyas. Si no hay errores, devuelve una lista vacía.
+Responde SOLO con JSON: {"fixes":[{"line":número de línea,"from":"palabra exacta como está","to":"palabra corregida","why":"motivo muy breve en español"}]}`;
+const ORTO_IP = new Map<string, number[]>();
+export async function ortoRoute(req: Request, p: string, C: Ctx): Promise<Response | null> {
+  if (p !== "/api/ortografia-ia" || req.method !== "POST") return null;
+  const J = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  let b: any; try { b = await req.json(); } catch { return J({ error: "bad" }, 400); }
+  const text = String(b?.text || "").replace(/\r/g, "").slice(0, 8000); if (!text.trim()) return J({ fixes: [] });
+  if (C.desktop) {
+    try { const r = await fetch(C.source + "/api/ortografia-ia", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(45000) }); return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json; charset=utf-8" } }); }
+    catch { return J({ error: "sin_internet" }, 503); }
+  }
+  const key = Bun.env.GEMINI_KEY; if (!key) return J({ error: "apagado" }, 503);
+  const ip = C.ip(req), now = Date.now();
+  const arr = (ORTO_IP.get(ip) || []).filter(t => now - t < 3600_000); if (arr.length >= 40) return J({ error: "limite" }, 429); arr.push(now); ORTO_IP.set(ip, arr);
+  const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; dayCount = 0; } if (++dayCount > DAY_MAX) return J({ error: "limite" }, 429);
+  const numbered = text.split("\n").map((l, i) => `${i + 1}: ${l}`).join("\n");
+  const body = JSON.stringify({ systemInstruction: { parts: [{ text: ORTO_SYS }] }, contents: [{ role: "user", parts: [{ text: numbered }] }], generationConfig: { temperature: 0, maxOutputTokens: 2000, responseMimeType: "application/json" } });
+  if (!goodModel && !discovered.length) await discover(key);
+  const base = discovered.length ? discovered : MODELS(); const list = goodModel ? [goodModel, ...base.filter(m => m !== goodModel)] : base;
+  for (const model of list) {
+    try {
+      const r = await fetch(`${BASE()}/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: AbortSignal.timeout(40000) });
+      if (r.status === 404 || r.status === 400 && /not found|not supported/i.test(await r.clone().text())) continue;
+      if (r.status === 429) return J({ error: "ocupado" }, 429);
+      if (!r.ok) { console.error("Ortografía IA:", model, r.status, (await r.text()).slice(0, 200)); continue; }
+      const j: any = await r.json(); goodModel = model;
+      const raw = (j.candidates?.[0]?.content?.parts || []).map((x: any) => x.text || "").join("").trim().replace(/^```(?:json)?|```$/g, "");
+      let o: any; try { o = JSON.parse(raw); } catch { o = { fixes: [] }; }
+      const fixes = (Array.isArray(o?.fixes) ? o.fixes : []).map((f: any) => ({ line: Number(f?.line) || 0, from: String(f?.from || "").trim().slice(0, 60), to: String(f?.to || "").trim().slice(0, 60), why: String(f?.why || "").slice(0, 120) }))
+        .filter((f: any) => f.from && f.to && f.from !== f.to && !/\s{2,}/.test(f.to) && f.to.split(/\s+/).length <= f.from.split(/\s+/).length + 1).slice(0, 80);
+      return J({ fixes });
+    } catch (e) { console.error("Ortografía IA:", e); }
+  }
+  return J({ error: "falla" }, 502);
+}
