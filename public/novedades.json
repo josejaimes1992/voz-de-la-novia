@@ -1,4 +1,8 @@
 [
+  { "v": "1.10.5", "fecha": "2026-12-22", "items": [
+    "Culto en vivo: la «Lista de hoy» ya no desaparece al salir del en vivo. Se guarda en el equipo hasta que toques «Vaciar lista» o hasta 24 horas después del último cambio.",
+    "Culto en vivo: el logo en pantalla ahora se pone con F10 (antes era la tecla L), para que en la Biblia la L sirva para buscar libros como Lucas o Levítico."
+  ]},
   { "v": "1.10.4", "fecha": "2026-12-22", "items": [
     "Títulos (OBS): haz clic en cualquier parte del título en la vista previa (círculo, barra, franja, letras o logo) y aparece un cuadrito junto a ella para cambiarle el color, la transparencia o el tamaño.",
     "Títulos (OBS): arrastra con el mouse o el dedo para mover. La barra mueve todo el título a donde quieras, el logo se separa y se mueve solo, y las letras se acomodan dentro de la barra. El botón «Restablecer posiciones» lo devuelve a su lugar."

@@ -24,7 +24,7 @@
     {s:'.pjw-lib .pjw-q|.pjw-lib',t:'🔎 Buscar',d:'Escriba el nombre, una frase de la letra o el tono. <b>Un clic</b> muestra sus estrofas en la vista previa; <b>doble clic</b> o <b>Enter</b> la agrega a la lista de hoy.'},
     {s:'.pjw-sl',t:'👁 Vista previa',d:'Aquí ve las estrofas <b>antes</b> de que salgan. Nada aparece en el templo hasta que haga <b>clic en una estrofa</b>: esa pasa a la pantalla al instante.'},
     {s:'.pjw-live .pjw-scr|.pjw-live',t:'🔴 En pantalla · en directo',d:'Esto es exactamente lo que está viendo la congregación ahora mismo.'},
-    {s:'.pjw-btns',t:'⏯ Controles',d:'<b>Siguiente / Anterior</b> cambian de estrofa (también con las flechas ← → del teclado). <b>Negro</b> (tecla B) apaga la pantalla sin cerrar nada. <b>Logo</b> (tecla L) muestra el logo de la iglesia.'},
+    {s:'.pjw-btns',t:'⏯ Controles',d:'<b>Siguiente / Anterior</b> cambian de estrofa (también con las flechas ← → del teclado). <b>Negro</b> (tecla B) apaga la pantalla sin cerrar nada. <b>Logo</b> (tecla F10) muestra el logo de la iglesia.'},
     {s:'.pj-side',t:'📋 Lista de hoy',d:'Las alabanzas del culto en orden. Arrástrelas para cambiar el orden y haga clic para abrirlas. Si hay un programa del día, aparece aquí solo. Abajo se guardan las <b>citas del Mensaje</b> que vaya marcando.'},
     {s:'.pj-top [data-act="proj-style"]',t:'🎨 Fondo',d:'Cambie el color, la letra, una imagen o un <b>fondo en movimiento</b> para la pantalla. Puede tener un fondo distinto para la Biblia y el Mensaje.'},
     {s:'.pj-top [data-act="obs-open"]',t:'📡 Configurar transmisión',d:'Prepara la letra para la transmisión en vivo (OBS, YouTube, Facebook): estilo, tamaño y si avanza de <b>2 en 2 líneas</b>.'},

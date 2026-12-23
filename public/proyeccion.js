@@ -249,19 +249,24 @@ function pjResHtml(sug){
   return r.map(({s,m})=>`<div class="pj-r${isSung(s.id)?' sung':''}"><button class="t" data-act="pj-pick" data-id="${esc(s.id)}" title="Tocar: ver sus diapositivas · Doble clic: proyectar"><b>${esc(s.title)}${isSung(s.id)?' <span class="pill sung-pill">✓ Cantada</span>':''}</b><small>${m.line?esc(m.line):esc(keyText(songKey(s)))}</small></button><button class="btn pri" data-act="pj-go" data-id="${esc(s.id)}">▶ Proyectar</button></div>`).join('');
 }
 
+/* Lista de hoy suelta (sin programa): se guarda en este equipo y se conserva al salir del en vivo, hasta vaciarla o 24 h después del último cambio */
+const PJ_LKEY='vdn-lista-hoy';
+function pjListLoad(){ try{ const o=JSON.parse(localStorage.getItem(PJ_LKEY)||'null'); if(!o||!Array.isArray(o.ids)||Date.now()-(+o.t||0)>24*3600_000) return []; return o.ids.filter(id=>S.songs.has(id)); }catch{ return []; } }
+function pjListSave(){ if(PJ.programId) return; try{ const ids=PJ.songIds||[]; const prev=localStorage.getItem(PJ_LKEY); const o=prev?JSON.parse(prev):null; if(o&&JSON.stringify(o.ids)===JSON.stringify(ids)) return; if(ids.length) localStorage.setItem(PJ_LKEY,JSON.stringify({ids,t:Date.now()})); else localStorage.removeItem(PJ_LKEY); }catch{} }
+function pjListClear(){ if(!confirm('¿Vaciar la Lista de hoy?')) return; PJ.songIds=[]; PJ.si=0; PJ.sel=new Set(); try{ localStorage.removeItem(PJ_LKEY); }catch{} pjRender(true); }
 function openProj(opt){
   if(!S.canWrite) return;
   if(opt.live){ /* Culto en vivo: abre la consola directo (con el programa de hoy si existe) */
     const today=new Date(Date.now()-5*3600_000).toISOString().slice(0,10); const tp=[...S.programs.values()].find(p=>p.date===today&&!p._shared);
-    PJ.programId=tp?tp.id:null; PJ.songIds=tp?(tp.items||[]).map(it=>it.songId).filter(id=>S.songs.has(id)):[]; PJ.tab=PJ.tab||'songs';
+    PJ.programId=tp?tp.id:null; PJ.songIds=tp?(tp.items||[]).map(it=>it.songId).filter(id=>S.songs.has(id)):pjListLoad(); PJ.tab=PJ.tab||'songs';
     PJ.si=0; PJ.open=true; PJ.min=false; PJ.q=''; PJ.peek=null; const r=PJ.remote; if(r&&r.songId){ const i=PJ.songIds.indexOf(r.songId); if(i>=0) PJ.si=i; }
     if(typeof bbLoad==='function') bbLoad(); if(typeof msLoadList==='function') msLoadList();
     pjConnect(); pjRender(true); if(typeof keepAwake==='function') keepAwake(true); return; }
   if(PJ.open&&opt.songId){ pjAdd(opt.songId,!!opt.show); if(!opt.stayMin) PJ.min=false; pjRender(true); return; }
   if(opt.programId){ const p=S.programs.get(opt.programId); PJ.programId=opt.programId; PJ.songIds=(p?.items||[]).map(it=>it.songId).filter(id=>S.songs.has(id)); }
-  else { PJ.programId=null; PJ.songIds=[opt.songId]; }
+  else { PJ.programId=null; const L=pjListLoad(); PJ.songIds=L.includes(opt.songId)?L:[...L,opt.songId]; PJ.si=PJ.songIds.indexOf(opt.songId); }
   if(!PJ.songIds.length) return;
-  PJ.si=0; PJ.open=true; PJ.min=false; PJ.q='';
+  PJ.si=opt.songId&&!opt.programId?Math.max(0,PJ.songIds.indexOf(opt.songId)):0; PJ.open=true; PJ.min=false; PJ.q='';
   const r=PJ.remote; if(r&&r.songId){ const i=PJ.songIds.indexOf(r.songId); if(i>=0) PJ.si=i; }
   pjConnect(); pjRender(true); if(typeof keepAwake==='function') keepAwake(true);
 }
@@ -405,7 +410,7 @@ function pjSide(r){
     const live=r&&r.mode==='text'&&r.songId===id;
     return `<button class="pj-it${isSung(id)?' sung':''}${PJ.sel&&PJ.sel.has(i)?' pick':''}" data-act="pj-song" data-i="${i}" aria-pressed="${i===PJ.si}" draggable="true" data-drag="it"><span class="n">${i+1}</span><span class="t"><b>${esc(so?so.title:'')}</b>${isSung(id)?'<span class="sg">✓ Cantada</span>':''}${it&&it.note?`<em>${esc(it.note)}</em>`:''}${!it&&p?'<em class="x">Agregada ahora</em>':''}</span>${key?`<span class="key sm"${typeof kc==='function'?kc(key):''}>${esc(keyText(key))}</span>`:''}${live?'<i class="lv" title="En pantalla">●</i>':''}${S.canWrite&&!(p&&p._shared)?`<span class="rm" data-act="pj-rm" data-i="${i}" role="button" title="Quitar del programa" aria-label="Quitar">×</span>`:''}</button>`; }).join('');
   const can=S.canWrite&&!(p&&p._shared);
-  return `<aside class="pj-side" id="pj-side"><div class="pj-side-h"><b>${esc(p?p.title||'Programa':'Lista de hoy')}</b>${p&&p.notes?`<small>${esc(p.notes)}</small>`:''}${!p&&can&&PJ.songIds.length?`<button class="btn pri sm" data-act="pj-saveprog" style="margin-top:6px">Guardar como programa</button>`:''}</div>${rows}
+  return `<aside class="pj-side" id="pj-side"><div class="pj-side-h"><b>${esc(p?p.title||'Programa':'Lista de hoy')}</b>${p&&p.notes?`<small>${esc(p.notes)}</small>`:''}${!p&&can&&PJ.songIds.length?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn pri sm" data-act="pj-saveprog">Guardar como programa</button><button class="btn sm" data-act="pj-clearlist" title="La lista se guarda en este equipo hasta vaciarla o 24 horas después del último cambio">Vaciar lista</button></div>`:''}</div>${rows}
     ${pjCitesHtml(r)}
     ${can?`<div class="pj-drop" data-drop="end">⤵ Arrastra aquí alabanzas de la izquierda (o usa ＋)</div><p class="pj-side-tip">Clic: abrir · Shift/Ctrl + clic: elegir varias · <kbd>Delete</kbd>: quitar · arrastra para ordenar</p>`:''}</aside>`;
 }
@@ -477,7 +482,7 @@ function pjRenderWide(r,qf,qpos,scrollTop){
         <div class="pjw-scr" style="background:${scrBg}">${st.img?`<i style="opacity:${st.dim??.35}"></i>`:''}${scr}</div>
         <p class="pjw-now"><b>${r.mode==='black'?'■ Pantalla en negro':r.mode==='logo'?'Logo':esc((r.title||'')+(r.total?` · ${r.idx+1} de ${r.total}`:''))}</b>${r.by?`<small>Último cambio: ${esc(r.by)}</small>`:''}</p>
         <div class="pjw-btns"><button class="btn" data-act="pj-nav" data-d="-1">◀ Anterior</button><button class="btn pri" data-act="pj-nav" data-d="1">Siguiente ▶</button>
-          <button class="btn" data-act="pj-mode" data-m="black" aria-pressed="${r.mode==='black'}">Negro <small>(B / F9)</small></button><button class="btn" data-act="pj-mode" data-m="logo" aria-pressed="${r.mode==='logo'}">Logo <small>(L)</small></button><button class="btn sm ghost" data-act="proj-style" data-to="logo" title="Subir o cambiar el logo" style="grid-column:1/-1;justify-self:end;font-size:12px">🖼 Cambiar logo</button></div>
+          <button class="btn" data-act="pj-mode" data-m="black" aria-pressed="${r.mode==='black'}">Negro <small>(B / F9)</small></button><button class="btn" data-act="pj-mode" data-m="logo" aria-pressed="${r.mode==='logo'}">Logo <small>(F10)</small></button><button class="btn sm ghost" data-act="proj-style" data-to="logo" title="Subir o cambiar el logo" style="grid-column:1/-1;justify-self:end;font-size:12px">🖼 Cambiar logo</button></div>
         <p class="pjw-tip">Clic en una alabanza: ver sus estrofas · Doble clic: proyectar · Clic en una estrofa: en vivo · ← → cambian de estrofa</p></section>`}
       ${pjSide(r)}
     </div></div>`;
@@ -856,6 +861,7 @@ function pjBindTabs(){
   window.render=function(){ _r.apply(this,arguments); if(PJ.open&&!PJ.min&&PJ.tab==='bible'&&pjWide()){ const box=document.getElementById('pjw-bb'); if(box&&typeof viewBible==='function'){ const L=box.querySelector('#bb-vlist'); const st=L?L.scrollTop:0; box.innerHTML=viewBible(); if(window.bibleAfterRender) bibleAfterRender(); const L2=box.querySelector('#bb-vlist'); if(L2&&!L2.querySelector('[aria-current="true"]')) L2.scrollTop=st; } } }; })();
 let pjWas=null; addEventListener('resize',()=>{ const w=pjWide(); if(PJ.open&&!PJ.min&&w!==pjWas){ pjWas=w; pjRender(true); } });
 function pjRender(scrollTop){
+  if(PJ.open) pjListSave();
   const root=$('#proj-root'); if(!PJ.open){ root.innerHTML=''; document.body.classList.remove('pj-has-mini'); return; }
   const s=pjSong(); const sl=s?pjSlides(s):[]; const r=PJ.remote||{mode:'logo'};
   document.body.classList.toggle('pj-has-mini',PJ.min);
@@ -916,6 +922,7 @@ document.addEventListener('click',ev=>{
     case 'pj-rm': ev.stopPropagation(); pjRemove([+ds.i]); break;
     case 'pj-addlist': ev.stopPropagation(); pjInsert(ds.id,PJ.songIds.length); toast('Agregada: '+(S.songs.get(ds.id)?.title||'')); break;
     case 'pj-saveprog': pjSaveAsProgram(); break;
+    case 'pj-clearlist': pjListClear(); break;
     case 'pj-peek': { const now=Date.now(); const dbl=PJ.lastPeek&&PJ.lastPeek.id===ds.id&&now-PJ.lastPeek.t<450; PJ.lastPeek={id:ds.id,t:now};
       if(dbl){ PJ.peek=null; pjAdd(ds.id,true); pjRender(true); } else { const i=PJ.songIds.indexOf(ds.id); if(i>=0){ PJ.si=i; PJ.peek=null; } else PJ.peek=ds.id; pjRender(true); } break; }
     case 'pj-nav': pjNav(+ds.d); break;
@@ -963,7 +970,7 @@ document.addEventListener('keydown',e=>{
   if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '){ e.preventDefault(); pjNav(1); }
   else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'){ e.preventDefault(); pjNav(-1); }
   else if(k==='b'||k==='B'||k==='.') pjMode('black');
-  else if(k==='l'||k==='L') pjMode('logo');
+  else if(k==='F10'){ e.preventDefault(); pjMode('logo'); }
   else if(k==='Escape') closeProj();
   else if(/^[1-9]$/.test(k)) pjShow(+k-1);
 });
