@@ -33,7 +33,7 @@ function rpPlay(items,start,shuffle){
 }
 function rpLoad(i,play){
   if(i<0||i>=RP.q.length) return; RP.i=i; const tr=rpTrack(RP.q[i]); if(!tr){ return rpNext(); }
-  rpEl.src='/audio/'+tr.a.id; if(play) rpEl.play().catch(()=>{});
+  rpEl.src=(typeof audUrl==='function'?audUrl(tr.a):'/audio/'+tr.a.id); if(play) rpEl.play().catch(()=>{});
   if('mediaSession' in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({ title:tr.s.title||'Alabanza', artist:tr.s.author||(document.title||'Voz de la Novia'), album:'Voz de la Novia',
     artwork:[{src:'/icon-192.png',sizes:'192x192',type:'image/png'},{src:'/icon-512.png',sizes:'512x512',type:'image/png'}] }); }catch{} }
   rpPersist(); rpBar(); rpPanelRefresh();
@@ -169,5 +169,5 @@ window.rpOpen=rpOpen; window.rpPlaySong=function(songId,audioId){ const s=S.song
 /* Al volver a abrir la app se recupera la cola (en pausa) */
 (function rpRestore(){ const st=rpLS('vdn-rp'); if(!st||!st.q||!st.q.length) return; let tries=0;
   const t=setInterval(()=>{ tries++; if(S.songs&&S.songs.size){ clearInterval(t); RP.q=st.q.filter(x=>rpTrack(x)); RP.shuffle=!!st.shuffle; RP.repeat=st.repeat||'all'; if(!RP.q.length) return;
-    RP.i=Math.min(Math.max(0,st.i|0),RP.q.length-1); const tr=rpTrack(RP.q[RP.i]); rpEl.src='/audio/'+tr.a.id; rpEl.addEventListener('loadedmetadata',function f(){ rpEl.removeEventListener('loadedmetadata',f); if(st.t) try{ rpEl.currentTime=st.t; }catch{} },{once:true}); rpBar(); }
+    RP.i=Math.min(Math.max(0,st.i|0),RP.q.length-1); const tr=rpTrack(RP.q[RP.i]); rpEl.src=(typeof audUrl==='function'?audUrl(tr.a):'/audio/'+tr.a.id); rpEl.addEventListener('loadedmetadata',function f(){ rpEl.removeEventListener('loadedmetadata',f); if(st.t) try{ rpEl.currentTime=st.t; }catch{} },{once:true}); rpBar(); }
     else if(tries>40) clearInterval(t); },500); })();

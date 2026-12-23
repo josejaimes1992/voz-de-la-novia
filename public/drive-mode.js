@@ -44,7 +44,7 @@
     if(url.origin!==location.origin||!url.pathname.startsWith('/api/')) return real(input,init);
     const p=url.pathname, m=String(init.method||'GET').toUpperCase();
     try{
-      if(p==='/api/data'){ if(!D||Date.now()-lastRead>12000) await read(); USER.name=String(D.church||'MI IGLESIA').toUpperCase().slice(0,24); return J({songs:D.songs,programs:D.programs,playlists:D.playlists}); }
+      if(p==='/api/data'){ if(!D||Date.now()-lastRead>12000) await read(); USER.name=String(D.church||'MI IGLESIA').toUpperCase().slice(0,24); return J({songs:D.songs.map(x=>x.audio?{...x,audio:x.audio.filter(a=>a&&a.gid)}:x),programs:D.programs,playlists:D.playlists}); }
       if(p==='/api/me'){ if(!D) await read().catch(()=>{}); if(D) USER.name=String(D.church||'MI IGLESIA').toUpperCase().slice(0,24); return J({user:USER}); }
       if(p==='/api/config') { if(!D) await read().catch(()=>{}); return J({name:(D&&D.church)||'Mi iglesia',logo:'/vdn-emblem.jpg?v=1'}); }
       const dm=p.match(/^\/api\/(songs|programs|playlists)\/([^/]+)$/);
@@ -62,10 +62,47 @@
       if(p==='/api/team') return J({users:[]});
       if(p==='/api/chat') return J({messages:[]});
       if(p==='/api/user-log') return J({log:[]});
+      const ad=p.match(/^\/api\/audio\/([^/]+)\/([a-f0-9]{24}\.[a-z0-9]+)$/);
+      if(ad&&m==='DELETE'){ const sid=decodeURIComponent(ad[1]); const cur=(D&&D.songs||[]).find(x=>x.id===sid); const a0=cur&&(cur.audio||[]).find(a=>a.id===ad[2]);
+        if(a0&&!a0.web) return J({error:'Este audio se subió desde la computadora: bórralo desde allá.'},403);
+        await save(d=>{ const x=d.songs.find(y=>y.id===sid); if(!x) return; x.audio=(x.audio||[]).filter(a=>a.id!==ad[2]); x.updated_at=Date.now(); });
+        if(a0&&a0.gid){ try{ await gf('/drive/v3/files/'+a0.gid,{method:'DELETE'}); }catch{} } return J(null); }
       if(/^\/api\/(proyector|medios|fondos|history|audio|programs\/[^/]+\/share)/.test(p)) return J({error:'Solo en el programa de la computadora'},404);
     }catch(e){ return J({error:String(e&&e.message||e)},503); }
     /* Biblia, Mensaje, Material y demás: del servidor, sin la sesión de Drive */
     const h=new Headers(init.headers||{}); h.delete('Authorization'); return real(input,{...init,headers:h});
+  };
+  /* ---- Audios desde el teléfono: se guardan en Google Drive y se comparten «con el enlace» para que el equipo los escuche ---- */
+  async function audFolder(){
+    if(DID){ try{ const f=await (await gf(`/drive/v3/files/${DID}?fields=parents`)).json(); if(f.parents&&f.parents[0]) return f.parents[0]; }catch(e){ if(String(e.message)==='auth') throw e; } }
+    const k='vdn-aud-folder:'+(ss('vdn-gmail')||''); let id=null; try{ id=localStorage.getItem(k); }catch{}
+    if(id){ try{ const f=await (await gf(`/drive/v3/files/${id}?fields=id,trashed`)).json(); if(!f.trashed) return id; }catch(e){ if(String(e.message)==='auth') throw e; } }
+    const f=await (await gf('/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Voz de la Novia – Audios',mimeType:'application/vnd.google-apps.folder',description:'Audios de alabanzas que subiste desde Voz de la Novia. Tu iglesia los escucha con el enlace. No los borres.'})})).json();
+    try{ localStorage.setItem(k,f.id); }catch{} return f.id; }
+  const AT={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',webm:'audio/webm',flac:'audio/flac','3gp':'audio/3gpp',amr:'audio/amr'};
+  const TE={'audio/mpeg':'mp3','audio/mp3':'mp3','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/aac':'aac','audio/wav':'wav','audio/x-wav':'wav','audio/wave':'wav','audio/ogg':'ogg','audio/webm':'webm','audio/flac':'flac','audio/3gpp':'3gp','audio/amr':'amr'};
+  window.vdnDriveAudioUpload=async function(songId,file){
+    if(file.size>100*1024*1024){ toast('El archivo es muy grande. El máximo es 100 MB.'); return; }
+    const ext=(file.name.split('.').pop()||'').toLowerCase(); const type=file.type&&file.type.startsWith('audio/')?file.type:AT[ext];
+    if(!type){ toast('Ese archivo no parece un audio. Usa MP3, M4A, WAV u OGG.'); return; }
+    const e2=TE[type]||(AT[ext]?ext:'mp3'); const name=file.name.replace(/\.[^.]+$/,'').slice(0,80);
+    const prog=document.getElementById('aud-prog'); const P=t=>{ const el=document.getElementById('aud-prog')||prog; if(el){ el.hidden=false; el.textContent=t; } };
+    try{
+      P('Preparando…'); const folder=await audFolder(); const song=(D&&D.songs||[]).find(x=>x.id===songId);
+      const init=await gf('/upload/drive/v3/files?uploadType=resumable&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type,'X-Upload-Content-Length':String(file.size)},
+        body:JSON.stringify({name:(((song&&song.title)||'Alabanza')+' – '+name).slice(0,150)+'.'+e2,parents:[folder],appProperties:{vdn:'audio'}})});
+      const loc=init.headers.get('Location'); if(!loc) throw new Error('Drive sin dirección');
+      const gid=await new Promise((res,rej)=>{ const x=new XMLHttpRequest(); x.open('PUT',loc); x.setRequestHeader('Content-Type',type);
+        x.upload.onprogress=e=>{ if(e.lengthComputable) P('Subiendo a Google Drive… '+Math.round(e.loaded/e.total*100)+'%'); };
+        x.onload=()=>{ try{ const j=JSON.parse(x.responseText); if(x.status<300&&j.id) res(j.id); else rej(new Error('Drive '+x.status)); }catch(err){ rej(err); } }; x.onerror=()=>rej(new Error('red')); x.send(file); });
+      P('Compartiendo con tu iglesia…');
+      await gf(`/drive/v3/files/${gid}/permissions?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone',allowFileDiscovery:false})});
+      const dur=await new Promise(r=>{ try{ const a=new Audio(); a.preload='metadata'; const u=URL.createObjectURL(file); a.onloadedmetadata=()=>{ r(Math.round(a.duration)||0); URL.revokeObjectURL(u); }; a.onerror=()=>r(0); a.src=u; setTimeout(()=>r(0),6000); }catch{ r(0); } });
+      const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')+'.'+e2;
+      const by=(ss('vdn-gmail')||'').split('@')[0]||'Teléfono';
+      await save(d=>{ const x=d.songs.find(y=>y.id===songId); if(!x) throw new Error('No se encontró la alabanza'); x.audio=[...(x.audio||[]),{id,name,by,at:Date.now(),size:file.size,duration:dur,gid,web:true}]; x.updated_at=Date.now(); });
+      const el=document.getElementById('aud-prog'); if(el) el.hidden=true; toast('Audio subido. Tu iglesia ya lo puede escuchar.'); try{ lastSig=''; }catch{} await loadData(); render();
+    }catch(e){ const el=document.getElementById('aud-prog'); if(el) el.hidden=true; if(String(e&&e.message)!=='auth') toast('No se pudo subir el audio. Revisa tu conexión e inténtalo otra vez.'); }
   };
   /* El chat del equipo vive en el servidor de cada iglesia (PC): aquí no se conecta */
   const RWS=window.WebSocket; window.WebSocket=function(u,pr){ if(/\/ws\/equipo/.test(String(u))){ const f={readyState:1,send(){},close(){},addEventListener(){},removeEventListener(){}}; return f; } return new RWS(u,pr); };

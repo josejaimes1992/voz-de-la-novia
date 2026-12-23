@@ -2,6 +2,8 @@
 "use strict";
 const AUD_ACCEPT='audio/*,.mp3,.m4a,.aac,.wav,.ogg,.webm,.flac,.3gp,.amr';
 const AUD_EXT_TYPE={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',webm:'audio/webm',flac:'audio/flac','3gp':'audio/3gpp',amr:'audio/amr'};
+/* Dónde se escucha un audio: en «Mi iglesia» (teléfono) los audios están en el Google Drive de la iglesia */
+function audUrl(a){ return window.VDN_DRIVE&&a&&a.gid?'https://drive.google.com/uc?export=download&id='+encodeURIComponent(a.gid):'/audio/'+(a&&a.id); }
 function audSize(n){ return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'; }
 function audioSection(s,compact){
   const list=s.audio||[];
@@ -11,7 +13,7 @@ function audioSection(s,compact){
     <div id="aud-prog" class="muted" style="font-size:13px" hidden></div>
     ${list.length?list.map(a=>`<div class="aud-row">
       <div class="aud-meta"><b>${esc(a.name)}</b><small class="muted">${esc(a.by||'')} · ${esc(fmtWhen(a.at))}${a.duration?' · '+Math.floor(a.duration/60)+':'+String(a.duration%60).padStart(2,'0'):''} · ${audSize(a.size||0)}${a.original&&a.original>a.size*1.2?` (comprimido de ${audSize(a.original)})`:''}</small></div>
-      <audio controls ${S.canWrite?'':'controlslist="nodownload" oncontextmenu="return false"'} preload="none" src="/audio/${esc(a.id)}" data-aud-player></audio>
+      <audio controls ${S.canWrite?'':'controlslist="nodownload" oncontextmenu="return false"'} preload="none" src="${esc(audUrl(a))}" data-aud-player></audio>
       <div class="aud-ops"><span class="muted" style="font-size:12px">Velocidad</span>${[0.75,0.9,1].map(r=>`<button class="chip" data-act="aud-rate" data-r="${r}">${r===1?'Normal':r+'×'}</button>`).join('')}
         ${S.isAdmin||(S.user&&S.user.name===a.by)?(V.confirm==='aud-'+a.id?`<span class="confirm">¿Borrar? <button class="btn danger" data-act="aud-del-yes" data-s="${esc(s.id)}" data-id="${esc(a.id)}">Sí</button><button class="btn" data-act="confirm-no">No</button></span>`:`<button class="btn ghost danger" data-act="aud-del" data-id="${esc(a.id)}">Borrar</button>`):''}</div>
     </div>`).join(''):`<p class="muted" style="margin:0;font-size:13px">Aún no hay audios. Sube la canción original o un ensayo (MP3, M4A, WAV… hasta 100 MB). Se comprime solo para ocupar poco espacio.</p>`}
@@ -19,6 +21,7 @@ function audioSection(s,compact){
 }
 function audUpload(songId,file){
   if(!file) return;
+  if(window.VDN_DRIVE&&window.vdnDriveAudioUpload) return window.vdnDriveAudioUpload(songId,file);
   if(file.size>100*1024*1024){ toast('El archivo es muy grande. El máximo es 100 MB.'); return; }
   const ext=(file.name.split('.').pop()||'').toLowerCase(); const type=(file.type&&file.type.startsWith('audio/'))?file.type:AUD_EXT_TYPE[ext];
   if(!type){ toast('Ese archivo no parece un audio. Usa MP3, M4A, WAV u OGG.'); return; }

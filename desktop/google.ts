@@ -138,7 +138,12 @@ export type SyncHooks = {
   church: () => Promise<string>; lastChange: () => Promise<number>;
   makeCopia: (out: string) => Promise<any>; makeDatos: () => Promise<any>; mergeDatos: (j: any) => Promise<number>;
   dirs: () => { label: string; dir: string; skip?: (rel: string) => boolean }[]; walk: (dir: string) => string[];
+  /* Audios subidos desde el teléfono (están en Google Drive y faltan en esta PC) y aviso cuando hay audios recién compartidos */
+  wantAudio?: () => Promise<{ id: string; gid: string }[]>; audioDir?: () => string; onShared?: () => void;
 };
+/* Audios: se comparten «con el enlace» para que el equipo de la iglesia los escuche desde su teléfono */
+export function gAudioMap(): Record<string, string> { const m: Record<string, string> = {}; for (const [rel, f] of Object.entries<any>(G.files || {})) if (rel.startsWith("audio/") && f?.pub && f.id) m[rel.slice(6)] = f.id; return m; }
+async function shareAnyone(id: string) { await drive(`/drive/v3/files/${id}/permissions?fields=id`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ role: "reader", type: "anyone", allowFileDiscovery: false }) }); }
 let H: SyncHooks | null = null;
 export function gHooks(h: SyncHooks) { H = h; }
 const today = () => new Date().toISOString().slice(0, 10);
@@ -172,6 +177,16 @@ export async function gSync(force = false) {
       progress = `Subiendo archivos a Google Drive… ${++n}`;
       G.files[rel] = { id: await upload(Bun.file(`${d.dir}/${rel0}`), { name: rel, kind: "archivo", rel }, k?.id), size: st.size, mt: Math.round(st.mtimeMs) }; if (n % 20 === 0) save();
     }
+    /* Compartir los audios «con el enlace» (solo quien tenga el enlace exacto los puede escuchar) */
+    let shared = 0;
+    for (const [rel, f] of Object.entries<any>(G.files)) if (rel.startsWith("audio/") && seen.has(rel) && !f.pub) { try { await shareAnyone(f.id); f.pub = true; shared++; } catch (e) { console.error("compartir audio", rel, e); } }
+    /* Bajar a esta PC los audios que se subieron desde el teléfono (para escucharlos sin internet) */
+    if (H.wantAudio && H.audioDir) { const dir = H.audioDir(); for (const w of await H.wantAudio()) {
+      if (!/^[a-f0-9]{24}\.[a-z0-9]+$/.test(w.id) || existsSync(`${dir}/${w.id}`)) continue;
+      try { progress = "Bajando audios del teléfono…"; const r = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(w.gid)}`, { signal: AbortSignal.timeout(10 * 60_000) });
+        if (!r.ok || /text\/html/.test(r.headers.get("content-type") || "")) continue; mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/${w.id}`, new Uint8Array(await r.arrayBuffer()));
+        const st = statSync(`${dir}/${w.id}`); G.files[`audio/${w.id}`] = { id: w.gid, size: st.size, mt: Math.round(st.mtimeMs), pub: true }; seen.add(`audio/${w.id}`); } catch {} } }
+    if (shared) { const dj = await H.makeDatos(); G.datos = await upload(JSON.stringify(dj), { name: "datos.json", kind: "datos", mime: "application/json" }, G.datos); G.rev = dj.rev; H.onShared?.(); }
     for (const rel of Object.keys(G.files)) if (!seen.has(rel)) { try { await drive(`/drive/v3/files/${G.files[rel].id}`, { method: "DELETE" }); } catch {} delete G.files[rel]; }
     /* Una copia por día (se guardan 7) */
     if (G.lastDay !== today()) {

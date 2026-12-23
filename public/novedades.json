@@ -1,4 +1,9 @@
 [
+  { "v": "1.10.9", "fecha": "2026-12-22", "items": [
+    "Audios en «Mi iglesia» (teléfono): ahora se pueden escuchar y subir audios de las alabanzas desde el celular. Se guardan en el Google Drive de quien los sube y se comparten solo con el enlace, para que todo el equipo de la iglesia los escuche.",
+    "Audios: los que se suben en la PC también los escucha el equipo desde su teléfono (la PC los comparte desde el Google Drive de la iglesia). Los que se suben desde el teléfono bajan solos a la PC para escucharlos sin internet.",
+    "Los hermanos con permiso de «Solo ver» pueden escuchar los audios. Para subir audios hace falta el permiso «Puede editar»."
+  ]},
   { "v": "1.10.8", "fecha": "2026-12-22", "items": [
     "Corrector: nuevo botón «✨ Revisar con IA». Una inteligencia artificial (Google Gemini) lee toda la letra y sugiere correcciones de ortografía que las reglas no ven, como «grasia → gracia». Puedes corregir una por una, corregir todo o dejarla así. Los acordes no se pierden. Necesita internet.",
     "Corrector: «ésta, éste, ése…» ahora se corrigen a «esta, este, ese…», porque según la RAE ya no llevan tilde. «Sólo» se sugiere como «solo»."

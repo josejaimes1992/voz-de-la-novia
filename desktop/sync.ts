@@ -6,7 +6,7 @@ import { existsSync, writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { makeBackup, restoreBackup, backupFolder, lastChange, walk } from "./backup.ts";
 import { loginWithEmail } from "../cuentas.ts";
-import { gInit, gConfig, gStatus, gStart, gPending, gCallback, gDisconnect, gSync, gHooks, gRestore, gMark, findChurches } from "./google.ts";
+import { gInit, gConfig, gStatus, gStart, gPending, gCallback, gDisconnect, gSync, gHooks, gRestore, gMark, findChurches, gAudioMap } from "./google.ts";
 
 type Ctx = {
   db: any; dataDir: string; brandDir: string; fondosDir: string; appDir: string;
@@ -53,6 +53,8 @@ export async function desktopInit(ctx: Ctx) {
   gHooks({ church: churchName, lastChange: () => lastChange(C.db),
     makeCopia: async (out) => makeBackup(C.db, DIRS(), ST, out, { church: await churchName(), mode: ST?.mode ?? "local", version: VERSION, kind: "Google Drive" }, true),
     makeDatos: driveDatos, mergeDatos, walk,
+    wantAudio: async () => { const out: { id: string; gid: string }[] = []; for (const r of await C.db`SELECT data FROM docs WHERE col = 'songs'`) for (const a of (parseJ(r.data)?.audio || [])) if (a?.gid && a.web) out.push({ id: a.id, gid: a.gid }); return out; },
+    audioDir: () => `${C.dataDir}/audio`, onShared: () => setTimeout(() => nubeSync(true), 1000),
     dirs: () => { const lib = new Set<string>([...(ST?.srcLibros || [])]); const L: any[] = [{ label: "fondos", dir: C.fondosDir }];
       if (ST?.mode !== "cloud") L.push({ label: "medios", dir: `${C.dataDir}/medios` }, { label: "audio", dir: `${C.dataDir}/audio` }, { label: "libros", dir: `${C.dataDir}/libros`, skip: (rel: string) => lib.has(rel.split("/")[0]) });
       return L; } });
@@ -146,9 +148,10 @@ async function afterRestore() {
 /* Lo que leen los teléfonos desde vozdelanovia.com/mi-iglesia (solo lectura) */
 async function driveDatos() {
   const rows = await C.db`SELECT col, id, data, updated_at FROM docs WHERE col IN ('songs', 'programs')`;
-  const songs: any[] = [], programs: any[] = [];
+  const songs: any[] = [], programs: any[] = []; const amap = gAudioMap();
   for (const r of rows) { const d = parseJ(r.data) || {}; if (d.deleted) continue;
-    if (r.col === "songs") songs.push({ id: r.id, title: d.title || "", key: d.key || "", body: d.body || "", bodyPro: d.bodyPro || "", author: d.author || "", tags: d.tags || [], updated_at: Number(r.updated_at) });
+    if (r.col === "songs") { const au = (d.audio || []).map((a: any) => ({ id: a.id, name: a.name || "", by: a.by || "", at: a.at || 0, size: a.size || 0, duration: a.duration || 0, gid: a.gid || amap[a.id] || "", ...(a.web ? { web: true } : {}) })).filter((a: any) => a.gid);
+      songs.push({ id: r.id, title: d.title || "", key: d.key || "", body: d.body || "", bodyPro: d.bodyPro || "", author: d.author || "", tags: d.tags || [], ...(au.length ? { audio: au } : {}), updated_at: Number(r.updated_at) }); }
     else programs.push({ id: r.id, ...d, updated_at: Number(r.updated_at) }); }
   programs.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || b.updated_at - a.updated_at);
   songs.sort((a, b) => a.title.localeCompare(b.title, "es"));
@@ -167,7 +170,13 @@ async function mergeDatos(j: any) {
     if (loc ? ru <= Number(loc.updated_at) : !ru) continue;
     if (!loc) { const tr = (await C.db`SELECT data FROM docs WHERE col = 'trash' AND id = ${col + ":" + it.id}`)[0]; if (tr && Number(parseJ(tr.data)?.deletedAt) >= ru) continue; }
     const base = loc ? (parseJ(loc.data) || {}) : {}; const { updated_at, id, ...rest } = it;
-    const data = col === "songs" ? { ...base, title: String(rest.title || "").slice(0, 200), key: String(rest.key || ""), body: String(rest.body || ""), ...(rest.bodyPro != null ? { bodyPro: String(rest.bodyPro) } : {}), author: String(rest.author || ""), tags: Array.isArray(rest.tags) ? rest.tags : (base.tags || []) } : { ...base, ...rest };
+    /* Audios: se conservan los de esta PC y se suman los que se subieron desde el teléfono (y se quitan los del teléfono que allá se borraron) */
+    let audio = base.audio;
+    if (col === "songs" && Array.isArray(rest.audio)) { const inc = rest.audio.filter((a: any) => a && /^[a-f0-9]{24}\.[a-z0-9]+$/.test(String(a.id)) && typeof a.gid === "string" && /^[\w-]{10,100}$/.test(a.gid));
+      const ids = new Set(inc.map((a: any) => a.id)); const mine = (base.audio || []).filter((a: any) => !(a.web && !ids.has(a.id)));
+      const have = new Set(mine.map((a: any) => a.id)); audio = [...mine, ...inc.filter((a: any) => a.web && !have.has(a.id)).map((a: any) => ({ id: a.id, name: String(a.name || "Audio").slice(0, 80), by: String(a.by || "Teléfono").slice(0, 60), at: Number(a.at) || now, size: Number(a.size) || 0, gid: a.gid, web: true }))];
+      audio = audio.map((a: any) => { const i = inc.find((x: any) => x.id === a.id); return i && !a.gid ? { ...a, gid: i.gid } : a; }); }
+    const data = col === "songs" ? { ...base, ...(audio ? { audio } : {}), title: String(rest.title || "").slice(0, 200), key: String(rest.key || ""), body: String(rest.body || ""), ...(rest.bodyPro != null ? { bodyPro: String(rest.bodyPro) } : {}), author: String(rest.author || ""), tags: Array.isArray(rest.tags) ? rest.tags : (base.tags || []) } : { ...base, ...rest };
     await C.db`INSERT INTO docs (col, id, data, updated_at) VALUES (${col}, ${it.id}, ${JSON.stringify(data)}::jsonb, ${now})
                ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`; n++;
   }
@@ -568,6 +577,9 @@ export async function desktopRoute(req: Request, p: string): Promise<Response | 
   /* Audios: no se guardan en la PC; si hay internet se escuchan desde la nube */
   const am = p.match(/^\/audio\/([a-f0-9]{24}\.[a-z0-9]+)$/);
   if (am && ST?.mode === "cloud" && !existsSync(`${C.dataDir}/audio/${am[1]}`)) return Response.redirect(`${ST.cloud}/audio/${am[1]}`, 302);
+  /* Audio subido desde el teléfono que todavía no se bajó a esta PC: se escucha desde Google Drive */
+  if (am && ST?.mode !== "cloud" && !existsSync(`${C.dataDir}/audio/${am[1]}`)) {
+    try { for (const r of await C.db`SELECT data FROM docs WHERE col = 'songs'`) { const a = (parseJ(r.data)?.audio || []).find((x: any) => x?.id === am[1] && x.gid); if (a) return Response.redirect(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(a.gid)}`, 302); } } catch {} }
   return null;
 }
 function openExternal(u: string) {
