@@ -593,12 +593,31 @@ async function runUpdate() {
     ensureDir(dir); writeFileSync(out, Buffer.concat(parts));
     upd.pct = 100;
     if (native) {
-      /* El instalador se abre aparte y este programa se cierra solo, para que Windows pueda reemplazar los archivos.
-         (Antes se quedaba en "Abriendo el instalador…" porque el programa seguía abierto.) */
-      upd.msg = "Abriendo el instalador… Voz de la Novia se cerrará en unos segundos para actualizarse.";
-      const win = out.replace(/\//g, "\\");
-      try { Bun.spawn(["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", `Start-Process -FilePath '${win.replace(/'/g, "''")}'`], { stdout: "ignore", stderr: "ignore", stdin: "ignore", windowsHide: true } as any); } catch { openExternal(out); }
-      setTimeout(() => { const pp = Number(Bun.env.VDN_PARENT_PID || 0); try { if (pp) process.kill(pp); } catch {} setTimeout(() => process.exit(0), 300); }, 4000);
+      /* Actualización en un clic: un script aparte cierra el programa, instala en silencio (sin «Siguiente, Siguiente»)
+         y lo vuelve a abrir. El script se lanza con Start-Process para que siga vivo cuando este programa se cierre. */
+      upd.msg = "Instalando la mejora… Voz de la Novia se cerrará y se volverá a abrir solo en menos de un minuto.";
+      const win = out.replace(/\//g, "\\"), q = (t: string) => t.replace(/'/g, "''");
+      const pp = Number(Bun.env.VDN_PARENT_PID || 0);
+      const ps1 = `${dir.replace(/\\/g, "/")}/vdn-actualizar.ps1`;
+      const script = [
+        "$ErrorActionPreference='SilentlyContinue'",
+        `$setup='${q(win)}'`,
+        `$exe=$null; if(${pp}){ $exe=(Get-Process -Id ${pp}).Path }`,
+        "if(-not $exe){ $exe=Join-Path $env:LOCALAPPDATA 'Voz de la Novia\\VozDeLaNovia.exe' }",
+        "Start-Sleep -Seconds 2",
+        `if(${pp}){ Stop-Process -Id ${pp} -Force }`,
+        "Get-Process VozDeLaNovia,vdn-server | Stop-Process -Force",
+        "Start-Sleep -Seconds 1",
+        "$p=Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru",
+        "if($p.ExitCode -ne 0 -or -not (Test-Path $exe)){ Start-Process -FilePath $setup; exit }",
+        "Start-Sleep -Seconds 1",
+        "Start-Process -FilePath $exe",
+        "Remove-Item -LiteralPath $setup",
+      ].join("\r\n");
+      writeFileSync(ps1, "\ufeff" + script);
+      const ps1w = ps1.replace(/\//g, "\\");
+      try { Bun.spawn(["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", `Start-Process -WindowStyle Hidden -FilePath powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File','"${q(ps1w)}"'`], { stdout: "ignore", stderr: "ignore", stdin: "ignore", windowsHide: true } as any); }
+      catch { try { Bun.spawn(["powershell", "-NoProfile", "-Command", `Start-Process -FilePath '${q(win)}'`], { stdout: "ignore", stderr: "ignore", stdin: "ignore", windowsHide: true } as any); } catch { openExternal(out); } }
     }
     else { upd.msg = `Listo: se guardó en Descargas (${out.split("/").pop()}). Cierra este programa y ábrelo desde ahí.`; openExternal(dir); }
   } catch (e: any) { upd.error = "No se pudo descargar: " + String(e?.message || e); upd.msg = ""; }
