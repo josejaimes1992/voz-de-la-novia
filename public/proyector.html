@@ -175,7 +175,7 @@ function rdApply(st){ cancelAnimationFrame(rdAuto); rdAuto=null; if(typeof gRaf!
   if(st.auto>0){ let last=performance.now(); const sp=st.auto*innerHeight/40; const step=t=>{ const dt=(t-last)/1000; last=t; rdSet(rdOff+sp*dt,false); if(rdOff<rdMax()) rdAuto=requestAnimationFrame(step); }; rdAuto=requestAnimationFrame(step); }
   else { $('#rd-in').classList.toggle('glide',!!st.glide); rdSet((st.sc||0)*rdMax()); } }
 /* ---- Esta pantalla se presenta a la consola: nombre, salidas de sonido (parlantes de la PC, TV por HDMI…) y la elegida ---- */
-const MYID=(()=>{ let i=null; try{ i=sessionStorage.getItem('vdn-scr'); }catch{} if(!i){ i=Math.random().toString(36).slice(2,10); try{ sessionStorage.setItem('vdn-scr',i); }catch{} } return i; })();
+const MYID=(()=>{ let i=null; let rl=false; try{ rl=(performance.getEntriesByType('navigation')[0]||{}).type==='reload'; }catch{} try{ if(rl) i=sessionStorage.getItem('vdn-scr'); }catch{} if(!i){ i=Math.random().toString(36).slice(2,10); try{ sessionStorage.setItem('vdn-scr',i); }catch{} } return i; })();
 const monKey=()=>`${Math.round((window.screenLeft||window.screenX||0)/100)},${Math.round((window.screenTop||window.screenY||0)/100)},${screen.width}x${screen.height}`;
 function scrPref(){ try{ return JSON.parse(localStorage.getItem('vdn-scr-pref:'+monKey())||'{}')||{}; }catch{ return {}; } }
 function scrPrefSet(o){ try{ localStorage.setItem('vdn-scr-pref:'+monKey(),JSON.stringify({...scrPref(),...o})); }catch{} }
@@ -183,7 +183,7 @@ function scrInfo(){ const u=navigator.userAgent; const os=/Windows/.test(u)?'Win
 let OUTS=[];
 async function scrOuts(){ try{ const L=await navigator.mediaDevices.enumerateDevices(); OUTS=L.filter(d=>d.kind==='audiooutput').map(d=>({id:d.deviceId,label:d.label||''})); }catch{ OUTS=[]; } return OUTS; }
 async function scrSink(){ const v=document.getElementById('vid'); const id=scrPref().sink||''; if(v&&v.setSinkId){ try{ if((v.sinkId||'')!==id) await v.setSinkId(id); }catch{ try{ await v.setSinkId(''); }catch{} } } }
-function scrWants(v){ const sm=v&&v.snd&&v.snd.m||'auto'; return sm==='pc'?false:sm==='sel'?(v.snd.ids||[]).includes(MYID):SOUND; }
+function scrWants(v){ if(PREVIA) return false; const sm=v&&v.snd&&v.snd.m||'auto'; return sm==='pc'?false:sm==='sel'?(v.snd.ids||[]).includes(MYID):SOUND; }
 async function scrHi(){ if(PREVIA||TEST||!ws||ws.readyState!==1) return; await scrOuts(); const p=scrPref(); const v=cur&&cur.media&&cur.media.v;
   try{ ws.send(JSON.stringify({hi:{id:MYID,name:p.name||'',info:scrInfo(),outs:OUTS,sink:p.sink||'',snd:scrWants(v)}})); }catch{} }
 async function scrCfg(c){ if(c.allow) await scrAllow(); if(typeof c.name==='string') scrPrefSet({name:c.name.trim()}); if(typeof c.sink==='string'){ scrPrefSet({sink:c.sink}); await scrSink(); }

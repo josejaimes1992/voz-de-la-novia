@@ -1,4 +1,8 @@
 [
+  { "v": "1.11.5", "fecha": "2026-12-24", "items": [
+    "Videos: se corrigió el sonido duplicado. Al elegir una pantalla, también sonaba la vista previa «En directo» de la consola, porque la pantalla abierta desde la consola copiaba su identificación. Ahora cada pantalla es única y solo suena la elegida.",
+    "Videos: mientras el video está en pantalla, la vista previa de la consola siempre queda en silencio (para escucharlo en la consola, elige «Esta computadora»)."
+  ]},
   { "v": "1.11.4", "fecha": "2026-12-24", "items": [
     "Videos: nuevo «🔊 ¿Por dónde sale el sonido?». Puedes elegir: Automático; Esta computadora (suena en la PC donde manejas, por ejemplo la de la sala de audio conectada a la mesa); o Elegir pantallas y parlantes (marca por cuál pantalla suena y si sale por el parlante de la PC o el de la TV / proyector por HDMI).",
     "Pantallas: cada pantalla abierta aparece con su equipo; puedes ponerle nombre (✏, por ejemplo «Proyector» o «TV del pasillo») y tocar 👁 para que muestre su nombre y saber cuál es."
