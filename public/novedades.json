@@ -1,4 +1,8 @@
 [
+  { "v": "1.11.1", "fecha": "2026-12-24", "items": [
+    "Medios: se corrigió el error 524 al subir videos con internet lento. Ahora el archivo se sube por partes de 2 MB; si una parte falla, se reintenta sola y la subida no se corta.",
+    "Medios: mientras sube, aparece al instante la miniatura del video (o de la imagen) con una barra de avance y el porcentaje. Puedes seguir usando la consola, y al terminar queda listo para proyectar."
+  ]},
   { "v": "1.11.0", "fecha": "2026-12-24", "items": [
     "Medios: ahora se pueden subir VIDEOS (MP4, MOV, WebM) y reproducirlos en el proyector con sonido. Desde el en vivo controlas ▶ Reproducir / ⏸ Pausa, adelantar y atrasar 10 segundos, la barra de tiempo, el volumen, repetir y qué mostrar al terminar (logo, negro o el último cuadro).",
     "Medios: lo que subes ahora es «solo para proyectar» y se borra solo al cerrar sesión (en la PC, al cerrar el programa) o a las 12 horas. Si lo quieres para otra vez, marca «☁ Guardar en la nube» al subirlo o toca «☁ Guardar en la nube» después. Lo que ya tenías guardado no cambia.",

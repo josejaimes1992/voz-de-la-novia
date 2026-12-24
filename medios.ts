@@ -2,7 +2,7 @@
    Todo se convierte a imágenes (una por diapositiva o página) para que la pantalla del templo
    las muestre al instante y sin depender de ningún programa. */
 import { randomBytes } from "node:crypto";
-import { mkdirSync, existsSync, rmSync, readdirSync, writeFileSync, renameSync, statSync, copyFileSync } from "node:fs";
+import { mkdirSync, existsSync, rmSync, readdirSync, writeFileSync, renameSync, statSync, copyFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { tool } from "./db.ts";
 
@@ -128,6 +128,51 @@ async function convert(db: any, id: string, kind: string, src: string, work: str
 export async function mediosList(db: any) { const rows = await db`SELECT id, data FROM docs WHERE col = 'medios'`; return rows.map((r: any) => ({ ...parse(r.data), id: r.id })).sort((a: any, b: any) => ((a.ord ?? a.at ?? 0) - (b.ord ?? b.at ?? 0)) || ((a.at || 0) - (b.at || 0))); }
 const list = mediosList;
 
+/* Ya está el archivo en el disco: se revisa, se registra y se convierte en segundo plano */
+async function finishUpload(db: any, user: NonNullable<User>, name: string, keep: boolean, id: string, work: string, src: string, ext: string): Promise<Response> {
+    const size = statSync(src).size; const buf = new Uint8Array(await Bun.file(src).slice(0, 16).arrayBuffer());
+    const kind = kindOf(buf, name);
+    const bad = (code: number, d: any) => { rmSync(work, { recursive: true, force: true }); return jsonR(d, code); };
+    if (!kind) return bad(415, { error: "bad_type", msg: "Ese tipo de archivo no se puede proyectar. Usa videos (MP4, MOV, WebM), PowerPoint (PPT, PPTX), PDF o imágenes (JPG, PNG)." });
+    if (kind !== "video" && size > 200_000_000) return bad(413, { error: "too_large", msg: "El archivo es muy grande (máximo 200 MB)." });
+    if (size > MAX_VIDEO) return bad(413, { error: "too_large", msg: `El video es muy grande (máximo ${MAX_TXT}).` });
+    const title = name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim().slice(0, 160) || "Archivo";
+    const prev = await list(db); const last = prev[prev.length - 1]; const ordN = last ? (last.ord ?? -1) + 1 : 0;
+    const vext = kind === "video" ? (["mov", "qt"].includes(ext) ? "mov" : ext === "webm" || buf[0] === 0x1a ? "webm" : "mp4") : undefined;
+    const data: any = { title, kind, ext, pages: 0, status: "converting", size, by: user.name, at: Date.now(), ...(vext ? { vext } : {}), ...(keep ? {} : { temp: true }), ...(prev.some((m: any) => m.ord != null) ? { ord: ordN } : {}) };
+    await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('medios', ${id}, ${JSON.stringify(data)}::jsonb, ${Date.now()})`;
+    console.log(`Medios: recibido ${name} (${Math.round(size / 1024)} KB, ${kind}${keep ? "" : ", temporal"})`);
+    /* La conversión sigue en segundo plano (un PowerPoint grande puede tardar); la consola consulta el estado */
+    queue = queue.then(() => convert(db, id, kind, src, work, data)).catch(() => {});
+    return jsonR({ ...data, id }, 202);
+}
+/* Subida por partes (2 MB cada una): con internet lento ningún envío tarda tanto como para cortarse, y si una parte falla se reintenta */
+const UPS = new Map<string, { name: string; size: number; keep: boolean; by: string; got: number; work: string; src: string; ext: string; id: string; t: number }>();
+setInterval(() => { for (const [k, u] of UPS) if (Date.now() - u.t > 3600_000) { UPS.delete(k); rmSync(u.work, { recursive: true, force: true }); } }, 600_000);
+async function chunkRoute(req: Request, p: string, user: NonNullable<User>, db: any): Promise<Response | null> {
+  if (p === "/api/medios/subir" && req.method === "POST") {
+    const b: any = await req.json().catch(() => ({})); const size = Number(b.size) || 0; const name = String(b.name || "archivo").slice(0, 200);
+    if (size <= 0) return jsonR({ error: "bad" }, 400); if (size > MAX_VIDEO) return jsonR({ error: "too_large", msg: `El archivo es muy grande (máximo ${MAX_TXT}).` }, 413);
+    const id = randomBytes(8).toString("hex"); const work = `${TMP()}/vdn-md-${id}`; mkdirSync(work, { recursive: true });
+    const ext = (name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
+    const up = { name, size, keep: !!b.keep, by: user.name, got: 0, work, src: `${work}/original.${ext}`, ext, id, t: Date.now() }; writeFileSync(up.src, new Uint8Array(0));
+    const uid = randomBytes(12).toString("hex"); UPS.set(uid, up); return jsonR({ uid, chunk: 2 * 1024 * 1024 });
+  }
+  const m = p.match(/^\/api\/medios\/subir\/([a-f0-9]{24})(\/fin)?$/); if (!m) return null;
+  const up = UPS.get(m[1]); if (!up || up.by !== user.name) return jsonR({ error: "gone", msg: "La subida se interrumpió. Vuelve a subir el archivo." }, 410);
+  up.t = Date.now();
+  if (!m[2] && req.method === "PUT") {
+    const off = Number(new URL(req.url).searchParams.get("off")); if (off !== up.got) return jsonR({ error: "offset", got: up.got }, 409);
+    const buf = new Uint8Array(await req.arrayBuffer()); if (!buf.length || buf.length > 8 * 1024 * 1024 || up.got + buf.length > up.size) return jsonR({ error: "bad", got: up.got }, 400);
+    appendFileSync(up.src, buf); up.got += buf.length; return jsonR({ got: up.got });
+  }
+  if (m[2] && req.method === "POST") {
+    if (up.got !== up.size) return jsonR({ error: "incomplete", got: up.got }, 409);
+    UPS.delete(m[1]); return finishUpload(db, user, up.name, up.keep, up.id, up.work, up.src, up.ext);
+  }
+  return jsonR({ error: "not_found" }, 404);
+}
+
 export async function mediosRoute(req: Request, p: string, user: User, db: any): Promise<Response | null> {
   /* Imágenes: públicas (la pantalla del proyector y OBS no tienen sesión) */
   const im = p.match(/^\/medio\/([a-f0-9]{16})\/(t\/)?(\d{1,4})\.jpg$/);
@@ -145,6 +190,7 @@ export async function mediosRoute(req: Request, p: string, user: User, db: any):
   if (!p.startsWith("/api/medios")) return null;
   if (!user) return jsonR({ error: "unauthorized" }, 401);
   if (p === "/api/medios" && req.method === "GET") return jsonR({ medios: await list(db) });
+  if (p.startsWith("/api/medios/subir")) { const r = await chunkRoute(req, p, user, db); if (r) return r; }
   /* Al cerrar sesión: se borra lo que se subió «solo para proyectar» */
   if (p === "/api/medios/limpiar" && req.method === "POST") return jsonR({ ok: true, borrados: await limpiarTemporales(db, 0, user.name) });
   if (p === "/api/medios" && req.method === "POST") {
@@ -154,22 +200,8 @@ export async function mediosRoute(req: Request, p: string, user: User, db: any):
     const ext = (name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
     const src = `${work}/original.${ext}`;
     /* Se guarda directo al disco (un video grande no pasa por la memoria) */
-    try { await Bun.write(src, new Response(req.body)); } catch { rmSync(work, { recursive: true, force: true }); return jsonR({ error: "upload", msg: "Se cortó la subida. Inténtalo de nuevo." }, 400); }
-    const size = statSync(src).size; const buf = new Uint8Array(await Bun.file(src).slice(0, 16).arrayBuffer());
-    const kind = kindOf(buf, name);
-    const bad = (code: number, d: any) => { rmSync(work, { recursive: true, force: true }); return jsonR(d, code); };
-    if (!kind) return bad(415, { error: "bad_type", msg: "Ese tipo de archivo no se puede proyectar. Usa videos (MP4, MOV, WebM), PowerPoint (PPT, PPTX), PDF o imágenes (JPG, PNG)." });
-    if (kind !== "video" && size > 200_000_000) return bad(413, { error: "too_large", msg: "El archivo es muy grande (máximo 200 MB)." });
-    if (size > MAX_VIDEO) return bad(413, { error: "too_large", msg: `El video es muy grande (máximo ${MAX_TXT}).` });
-    const title = name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim().slice(0, 160) || "Archivo";
-    const prev = await list(db); const last = prev[prev.length - 1]; const ordN = last ? (last.ord ?? -1) + 1 : 0;
-    const vext = kind === "video" ? (["mov", "qt"].includes(ext) ? "mov" : ext === "webm" || buf[0] === 0x1a ? "webm" : "mp4") : undefined;
-    const data: any = { title, kind, ext, pages: 0, status: "converting", size, by: user.name, at: Date.now(), ...(vext ? { vext } : {}), ...(keep ? {} : { temp: true }), ...(prev.some((m: any) => m.ord != null) ? { ord: ordN } : {}) };
-    await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('medios', ${id}, ${JSON.stringify(data)}::jsonb, ${Date.now()})`;
-    console.log(`Medios: recibido ${name} (${Math.round(size / 1024)} KB, ${kind}${keep ? "" : ", temporal"})`);
-    /* La conversión sigue en segundo plano (un PowerPoint grande puede tardar); la consola consulta el estado */
-    queue = queue.then(() => convert(db, id, kind, src, work, data)).catch(() => {});
-    return jsonR({ ...data, id }, 202);
+    try { writeFileSync(src, new Uint8Array(await req.arrayBuffer())); } catch { rmSync(work, { recursive: true, force: true }); return jsonR({ error: "upload", msg: "Se cortó la subida. Inténtalo de nuevo." }, 400); }
+    return finishUpload(db, user, name, keep, id, work, src, ext);
   }
   if (p === "/api/medios/order" && req.method === "PUT") {
     const b: any = await req.json().catch(() => ({})); const ids: string[] = Array.isArray(b.ids) ? b.ids.filter((x: any) => typeof x === "string" && ID_RE.test(x)).slice(0, 2000) : [];
