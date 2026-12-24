@@ -1,4 +1,9 @@
 [
+  { "v": "1.11.0", "fecha": "2026-12-24", "items": [
+    "Medios: ahora se pueden subir VIDEOS (MP4, MOV, WebM) y reproducirlos en el proyector con sonido. Desde el en vivo controlas ▶ Reproducir / ⏸ Pausa, adelantar y atrasar 10 segundos, la barra de tiempo, el volumen, repetir y qué mostrar al terminar (logo, negro o el último cuadro).",
+    "Medios: lo que subes ahora es «solo para proyectar» y se borra solo al cerrar sesión (en la PC, al cerrar el programa) o a las 12 horas. Si lo quieres para otra vez, marca «☁ Guardar en la nube» al subirlo o toca «☁ Guardar en la nube» después. Lo que ya tenías guardado no cambia.",
+    "Varias pantallas: el sonido del video sale por una sola pantalla, para que no se escuche doble."
+  ]},
   { "v": "1.10.9", "fecha": "2026-12-22", "items": [
     "Audios en «Mi iglesia» (teléfono): ahora se pueden escuchar y subir audios de las alabanzas desde el celular. Se guardan en el Google Drive de quien los sube y se comparten solo con el enlace, para que todo el equipo de la iglesia los escuche.",
     "Audios: los que se suben en la PC también los escucha el equipo desde su teléfono (la PC los comparte desde el Google Drive de la iglesia). Los que se suben desde el teléfono bajan solos a la PC para escucharlos sin internet.",

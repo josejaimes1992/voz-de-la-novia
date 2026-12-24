@@ -40,8 +40,11 @@ async function run(cmd: string[], ms = 240000) {
   finally { try { rmSync(log, { force: true }); } catch {} }
 }
 /* Qué clase de archivo es (por su contenido y su extensión) */
-function kindOf(buf: Uint8Array, name: string): "pdf" | "img" | "ppt" | null {
+function kindOf(buf: Uint8Array, name: string): "pdf" | "img" | "ppt" | "video" | null {
   const h = Buffer.from(buf.subarray(0, 12)); const ext = (name.split(".").pop() || "").toLowerCase();
+  if (h.subarray(4, 8).toString() === "ftyp" && ["mp4", "m4v", "mov", "qt", "3gp"].includes(ext)) return "video";
+  if (h[0] === 0x1a && h[1] === 0x45 && h[2] === 0xdf && h[3] === 0xa3) return "video";
+  if (h.subarray(4, 8).toString() === "ftyp" && !["m4a", "aac", "heic", "heif", "avif"].includes(ext)) return "video";
   if (h.subarray(0, 5).toString() === "%PDF-") return "pdf";
   if ((h[0] === 0xff && h[1] === 0xd8) || (h[0] === 0x89 && h[1] === 0x50) || h.subarray(0, 4).toString() === "GIF8" || (h.subarray(0, 4).toString() === "RIFF" && h.subarray(8, 12).toString() === "WEBP")) return "img";
   if (["ppt", "pptx", "pps", "ppsx", "pptm", "odp", "key"].includes(ext)) return "ppt";
@@ -106,7 +109,13 @@ async function convert(db: any, id: string, kind: string, src: string, work: str
   const dir = `${DIR}/${id}`; mkdirSync(dir, { recursive: true }); const t0 = Date.now();
   try {
     let pages = 0;
-    if (kind === "img") pages = await imgPages(src, dir);
+    if (kind === "video") {
+      const v = `${dir}/video.${data.vext}`; try { renameSync(src, v); } catch { copyFileSync(src, v); rmSync(src, { force: true }); } mkdirSync(`${dir}/t`, { recursive: true }); pages = 1;
+      const a = await run([tool("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-ss", "1", "-i", v, "-frames:v", "1", "-vf", "scale=1920:1080:force_original_aspect_ratio=decrease", "-q:v", "3", `${dir}/1.jpg`], 60000);
+      const m = a.err.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/); if (m) data.dur = Math.round((+m[1] * 3600 + +m[2] * 60 + +m[3]) * 10) / 10;
+      if (existsSync(`${dir}/1.jpg`)) await run([tool("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-i", `${dir}/1.jpg`, "-vf", "scale=400:400:force_original_aspect_ratio=decrease", "-q:v", "5", `${dir}/t/1.jpg`], 30000);
+    }
+    else if (kind === "img") pages = await imgPages(src, dir);
     else if (kind === "pdf") pages = await pdfPages(src, dir);
     else pages = await pdfPages(await officeToPdf(src, work), dir);
     Object.assign(data, { pages, status: "ready" }); console.log(`Medios: ${data.title} listo (${pages} pantallas, ${Math.round((Date.now() - t0) / 1000)} s)`);
@@ -124,22 +133,40 @@ export async function mediosRoute(req: Request, p: string, user: User, db: any):
   const im = p.match(/^\/medio\/([a-f0-9]{16})\/(t\/)?(\d{1,4})\.jpg$/);
   if (im) { const f = `${DIR}/${im[1]}/${im[2] ? "t/" : ""}${Number(im[3])}.jpg`;
     return existsSync(f) ? new Response(Bun.file(f), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } }) : new Response("", { status: 404 }); }
+  /* Video: público como las imágenes, con «Range» para poder adelantar y atrasar */
+  const vm = p.match(/^\/medio\/([a-f0-9]{16})\/video$/);
+  if (vm) { const f = videoFile(vm[1]); if (!f) return new Response("", { status: 404 });
+    const file = Bun.file(f), total = file.size, type = f.endsWith(".webm") ? "video/webm" : f.endsWith(".mov") ? "video/quicktime" : "video/mp4";
+    const rg = (req.headers.get("range") || "").match(/^bytes=(\d*)-(\d*)$/);
+    if (rg && (rg[1] || rg[2])) { let a = rg[1] ? Number(rg[1]) : Math.max(0, total - Number(rg[2])); let b = rg[1] && rg[2] ? Number(rg[2]) : total - 1; b = Math.min(b, total - 1, a + 8 * 1024 * 1024 - 1);
+      if (a >= total || a > b) return new Response("", { status: 416, headers: { "content-range": `bytes */${total}` } });
+      return new Response(file.slice(a, b + 1), { status: 206, headers: { "content-type": type, "content-range": `bytes ${a}-${b}/${total}`, "accept-ranges": "bytes", "content-length": String(b - a + 1), "cache-control": "no-store" } }); }
+    return new Response(file, { headers: { "content-type": type, "accept-ranges": "bytes", "content-length": String(total), "cache-control": "no-store" } }); }
   if (!p.startsWith("/api/medios")) return null;
   if (!user) return jsonR({ error: "unauthorized" }, 401);
   if (p === "/api/medios" && req.method === "GET") return jsonR({ medios: await list(db) });
+  /* Al cerrar sesión: se borra lo que se subió «solo para proyectar» */
+  if (p === "/api/medios/limpiar" && req.method === "POST") return jsonR({ ok: true, borrados: await limpiarTemporales(db, 0, user.name) });
   if (p === "/api/medios" && req.method === "POST") {
-    const name = decodeURIComponent(req.headers.get("x-file-name") ?? "archivo");
-    const buf = new Uint8Array(await req.arrayBuffer());
-    if (buf.length > 200_000_000) return jsonR({ error: "too_large", msg: "El archivo es muy grande (máximo 200 MB)." }, 413);
-    const kind = kindOf(buf, name); if (!kind) return jsonR({ error: "bad_type", msg: "Ese tipo de archivo no se puede proyectar. Usa PowerPoint (PPT, PPTX), PDF o imágenes (JPG, PNG)." }, 415);
+    const name = decodeURIComponent(req.headers.get("x-file-name") ?? "archivo"); const keep = req.headers.get("x-keep") === "1";
+    const clen = Number(req.headers.get("content-length") || 0); if (clen > MAX_VIDEO) return jsonR({ error: "too_large", msg: `El archivo es muy grande (máximo ${MAX_TXT}).` }, 413);
     const id = randomBytes(8).toString("hex"); const work = `${TMP()}/vdn-md-${id}`; mkdirSync(work, { recursive: true });
     const ext = (name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
-    const src = `${work}/original.${ext}`; writeFileSync(src, buf);
+    const src = `${work}/original.${ext}`;
+    /* Se guarda directo al disco (un video grande no pasa por la memoria) */
+    try { await Bun.write(src, new Response(req.body)); } catch { rmSync(work, { recursive: true, force: true }); return jsonR({ error: "upload", msg: "Se cortó la subida. Inténtalo de nuevo." }, 400); }
+    const size = statSync(src).size; const buf = new Uint8Array(await Bun.file(src).slice(0, 16).arrayBuffer());
+    const kind = kindOf(buf, name);
+    const bad = (code: number, d: any) => { rmSync(work, { recursive: true, force: true }); return jsonR(d, code); };
+    if (!kind) return bad(415, { error: "bad_type", msg: "Ese tipo de archivo no se puede proyectar. Usa videos (MP4, MOV, WebM), PowerPoint (PPT, PPTX), PDF o imágenes (JPG, PNG)." });
+    if (kind !== "video" && size > 200_000_000) return bad(413, { error: "too_large", msg: "El archivo es muy grande (máximo 200 MB)." });
+    if (size > MAX_VIDEO) return bad(413, { error: "too_large", msg: `El video es muy grande (máximo ${MAX_TXT}).` });
     const title = name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim().slice(0, 160) || "Archivo";
     const prev = await list(db); const last = prev[prev.length - 1]; const ordN = last ? (last.ord ?? -1) + 1 : 0;
-    const data: any = { title, kind, ext, pages: 0, status: "converting", size: buf.length, by: user.name, at: Date.now(), ...(prev.some((m: any) => m.ord != null) ? { ord: ordN } : {}) };
+    const vext = kind === "video" ? (["mov", "qt"].includes(ext) ? "mov" : ext === "webm" || buf[0] === 0x1a ? "webm" : "mp4") : undefined;
+    const data: any = { title, kind, ext, pages: 0, status: "converting", size, by: user.name, at: Date.now(), ...(vext ? { vext } : {}), ...(keep ? {} : { temp: true }), ...(prev.some((m: any) => m.ord != null) ? { ord: ordN } : {}) };
     await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('medios', ${id}, ${JSON.stringify(data)}::jsonb, ${Date.now()})`;
-    console.log(`Medios: recibido ${name} (${Math.round(buf.length / 1024)} KB, ${kind})`);
+    console.log(`Medios: recibido ${name} (${Math.round(size / 1024)} KB, ${kind}${keep ? "" : ", temporal"})`);
     /* La conversión sigue en segundo plano (un PowerPoint grande puede tardar); la consola consulta el estado */
     queue = queue.then(() => convert(db, id, kind, src, work, data)).catch(() => {});
     return jsonR({ ...data, id }, 202);
@@ -155,11 +182,18 @@ export async function mediosRoute(req: Request, p: string, user: User, db: any):
   if (mm) {
     const r = await db`SELECT data FROM docs WHERE col = 'medios' AND id = ${mm[1]}`; if (!r[0]) return jsonR({ error: "not_found" }, 404);
     const d = parse(r[0].data);
-    if (req.method === "PUT") { const b: any = await req.json().catch(() => ({})); d.title = String(b.title ?? d.title).trim().slice(0, 160) || d.title;
+    if (req.method === "PUT") { const b: any = await req.json().catch(() => ({})); d.title = String(b.title ?? d.title).trim().slice(0, 160) || d.title; if (b.keep === true) delete d.temp;
       await db`UPDATE docs SET data = ${JSON.stringify(d)}::jsonb, updated_at = ${Date.now()} WHERE col = 'medios' AND id = ${mm[1]}`; return jsonR({ ...d, id: mm[1] }); }
     if (req.method === "DELETE") { if (user.role !== "admin" && user.name !== d.by) return jsonR({ error: "forbidden" }, 403);
       await db`DELETE FROM docs WHERE col = 'medios' AND id = ${mm[1]}`; rmSync(`${DIR}/${mm[1]}`, { recursive: true, force: true }); return jsonR({ ok: true }); }
   }
   return jsonR({ error: "not_found" }, 404);
 }
-export function medioExists(id: string, n: number) { return ID_RE.test(id) && existsSync(`${DIR}/${id}/${n}.jpg`); }
+export function medioExists(id: string, n: number) { return ID_RE.test(id) && (existsSync(`${DIR}/${id}/${n}.jpg`) || (n === 1 && !!videoFile(id))); }
+const MAX_VIDEO = Bun.env.DESKTOP ? 2_100_000_000 : 520_000_000; const MAX_TXT = Bun.env.DESKTOP ? "2 GB" : "500 MB";
+function videoFile(id: string): string | null { if (!ID_RE.test(id)) return null; for (const e of ["mp4", "webm", "mov"]) { const f = `${DIR}/${id}/video.${e}`; if (existsSync(f)) return f; } return null; }
+/* Lo temporal se borra al cerrar sesión, al abrir de nuevo el programa de la PC y, en la nube, a las 12 horas */
+export async function limpiarTemporales(db: any, olderMs: number, by?: string) { let n = 0;
+  try { for (const r of await db`SELECT id, data FROM docs WHERE col = 'medios'`) { const d = parse(r.data); if (!d.temp || d.status === "converting" && Date.now() - (d.at || 0) < 3600_000) continue; if (olderMs && Date.now() - (d.at || 0) < olderMs) continue; if (by && d.by !== by) continue;
+    await db`DELETE FROM docs WHERE col = 'medios' AND id = ${r.id}`; rmSync(`${DIR}/${r.id}`, { recursive: true, force: true }); n++; } } catch (e) { console.error("Medios: limpiar", e); }
+  if (n) console.log(`Medios: se borraron ${n} archivos temporales`); return n; }

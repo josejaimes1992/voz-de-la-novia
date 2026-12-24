@@ -6,7 +6,7 @@ import { registroRoute } from "./registro.ts";
 import { makeDb, appPath, tool } from "./db.ts";
 import { cuentasRoute, userByEmail, EMAIL_RE, cleanEmail } from "./cuentas.ts";
 import { librosRoute, initLibros } from "./libros.ts";
-import { mediosRoute, initMedios, medioExists, fixInterrupted, mediosList } from "./medios.ts";
+import { mediosRoute, initMedios, medioExists, fixInterrupted, mediosList, limpiarTemporales } from "./medios.ts";
 import { parseSermon, pdfText, sermonList, sermonSearch, sermonMatch, resetIndex, syncSermonMeta, metaFor, metaByTitle, sermonMeta, badTitle, sermonEpoch, sermonsAll } from "./sermones.ts";
 import { buildRefs, type RefIndex } from "./refs.ts";
 import { randomBytes, createDecipheriv } from "node:crypto";
@@ -201,6 +201,8 @@ try {
 /* Estilo de la pantalla (fondo, letra, color) — se guarda y se aplica en vivo */
 initLibros(AUDIO_DIR);
 initMedios(AUDIO_DIR.replace(/\/audio\/?$/, "")); fixInterrupted(db);
+/* Medios temporales («solo para proyectar»): en la PC se borran al abrir el programa de nuevo; en la nube, a las 12 horas */
+limpiarTemporales(db, Bun.env.DESKTOP ? 0 : 12 * 3600_000); setInterval(() => limpiarTemporales(db, 12 * 3600_000), 30 * 60_000);
 const FONDOS_DIR = AUDIO_DIR.replace(/\/audio\/?$/, "") + "/fondos";
 /* ---- Ajustes de la iglesia (para que cada iglesia tenga su copia con su nombre y su logo) ---- */
 const BRAND_DIR = AUDIO_DIR.replace(/\/audio\/?$/, "") + "/marca";
@@ -523,7 +525,7 @@ function gfxUpdate(g: Gfx, b: any) {
 }
 
 const SERVER = Bun.serve({
-  maxRequestBodySize: (Bun.env.DESKTOP ? 2048 : 220) * 1024 * 1024,
+  maxRequestBodySize: (Bun.env.DESKTOP ? 2100 : 520) * 1024 * 1024,
   port: Number(Bun.env.PORT ?? 3000),
   async fetch(req, server) { const __res = await (async () => {
     const url = new URL(req.url);
@@ -843,7 +845,7 @@ const SERVER = Bun.serve({
         C.P = { mode, title: str(b.title, 200), text: str(b.text, 8000), label: str(b.label, 60), ref: str(b.ref, 200), bible: bib, sermon: b.sermon && typeof b.sermon.id === "string" ? { id: str(b.sermon.id, 80), p: Number(b.sermon.p) || 0, part: Number(b.sermon.part) || 0, title: str(b.sermon.title, 160), code: str(b.sermon.code, 20), from: Math.max(0, Math.min(100000, Number(b.sermon.from) || 0)), paras: Array.isArray(b.sermon.paras) ? b.sermon.paras.slice(0, 300).map((x: any) => ({ n: str(x?.n, 10), t: str(x?.t, 8000), hl: Array.isArray(x?.hl) ? x.hl.filter((r: any) => Array.isArray(r) && Number.isFinite(+r[0]) && Number.isFinite(+r[1]) && +r[1] > +r[0]).slice(0, 80).map((r: any) => [Math.floor(+r[0]), Math.floor(+r[1]), /^[hbs]$/.test(String(r[2])) ? String(r[2]) : "h"]) : [] })).filter((x: any) => x.t) : undefined, hl: Array.isArray(b.sermon.hl) ? b.sermon.hl.filter((r: any) => Array.isArray(r) && (r.length === 2 || r.length === 3) && Number.isFinite(+r[0]) && Number.isFinite(+r[1]) && +r[1] > +r[0]).slice(0, 80).map((r: any) => [Math.max(0, Math.floor(+r[0])), Math.min(100000, Math.floor(+r[1])), /^[hbs]$/.test(String(r[2])) ? String(r[2]) : "h"]) : undefined, date: str(b.sermon.date, 20), place: str(b.sermon.place, 120) } : undefined,
           songId: b.songId ? str(b.songId, 80) : null, programId: b.programId ? str(b.programId, 80) : null,
           read: !!b.read, sc: Math.min(1, Math.max(0, Number(b.sc) || 0)), auto: Math.min(5, Math.max(0, Number(b.auto) || 0)), num: b.num ? str(b.num, 8) : undefined,
-          media: b.media && typeof b.media.id === "string" && medioExists(b.media.id, Math.max(1, Number(b.media.n) || 1)) ? { id: b.media.id, n: Math.max(1, Number(b.media.n) || 1), total: Math.max(1, Number(b.media.total) || 1), title: str(b.media.title, 160) } : undefined,
+          media: b.media && typeof b.media.id === "string" && medioExists(b.media.id, Math.max(1, Number(b.media.n) || 1)) ? { id: b.media.id, n: Math.max(1, Number(b.media.n) || 1), total: Math.max(1, Number(b.media.total) || 1), title: str(b.media.title, 160), ...(b.media.kind === "video" ? { kind: "video", v: { play: !!b.media.v?.play, t: Math.max(0, Math.min(86400, Number(b.media.v?.t) || 0)), vol: Math.max(0, Math.min(1, Number(b.media.v?.vol ?? 1))), loop: !!b.media.v?.loop, at: Date.now() } } : {}) } : undefined,
           idx: Number(b.idx) || 0, total: Number(b.total) || 0, sub: Math.min(30, Math.max(0, Number(b.sub) || 0)), subs: Math.min(30, Math.max(0, Number(b.subs) || 0)), by: user.name, at: Date.now() };
         /* Mensaje: completar título, código, fecha y lugar desde el Mensaje guardado (para la ficha de OBS) */
         const SM: any = (C.P as any).sermon;
@@ -879,6 +881,7 @@ const SERVER = Bun.serve({
         return json({ log: rows.map((r: any) => ({ ...r, at: Number(r.at), detail: parseJ(r.detail) })) });
       }
       if (p === "/api/logout" && req.method === "POST") {
+        if (user) limpiarTemporales(db, 0, user.name).catch(() => {});
         const h = req.headers.get("authorization") ?? ""; if (h.startsWith("Bearer ")) await db`DELETE FROM sessions WHERE token = ${h.slice(7)}`;
         return json({ ok: true });
       }

@@ -23,6 +23,8 @@ body.upper .txt p{text-transform:uppercase}
 .layer{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .35s ease}
 .layer.md{background:#000;z-index:3}.layer.md img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s ease}.layer.md img.on{opacity:1}
 .layer.on{opacity:1}
+.layer.vid{background:#000;z-index:4}.layer.vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#vid-tap{position:absolute;right:2vw;bottom:2vh;z-index:5;font:700 2.2vh system-ui;padding:1vh 2vh;border-radius:999px;border:2px solid #e9c45a;background:rgba(0,0,0,.75);color:#fff;cursor:pointer}
 .txt{width:92vw;height:86vh;display:flex;align-items:center;justify-content:center;text-align:center}
 .hl{color:var(--hlc,#ffd54a);font-weight:800}.hb{font-weight:900;color:inherit}mark.hs{color:inherit;background:rgba(255,213,74,.38);border-radius:.12em;padding:0 .08em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .txt p{margin:0;font-weight:700;line-height:1.22;white-space:pre-line;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.6);letter-spacing:.005em}
@@ -72,6 +74,7 @@ body.cur .gear{opacity:1}
   <div class="layer" id="L-a"><div class="txt"><p></p></div><div class="ref"></div></div>
   <div class="layer" id="L-b"><div class="txt"><p></p></div><div class="ref"></div></div>
   <div class="layer md" id="L-md"><img id="md-a" alt=""><img id="md-b" alt=""></div>
+  <div class="layer vid" id="L-vid"><video id="vid" playsinline preload="auto"></video><button type="button" id="vid-tap" hidden>🔊 Toca aquí para activar el sonido</button></div>
 </div>
 <div class="hint" id="hint">Toca la pantalla para verla completa</div>
 <div class="fsbar" id="fsbar" role="button"><span class="k">⛶</span><span><b>Haz clic aquí para pantalla completa</b> (o tecla F11)<small>Así desaparece la barra de Windows y el borde de la ventana</small></span></div>
@@ -170,8 +173,22 @@ function rdSet(px,anim){ const inn=$('#rd-in'); rdOff=Math.max(0,Math.min(rdMax(
 function rdApply(st){ cancelAnimationFrame(rdAuto); rdAuto=null; if(typeof gRaf!=='undefined'&&gRaf){ cancelAnimationFrame(gRaf); gRaf=null; }
   if(st.auto>0){ let last=performance.now(); const sp=st.auto*innerHeight/40; const step=t=>{ const dt=(t-last)/1000; last=t; rdSet(rdOff+sp*dt,false); if(rdOff<rdMax()) rdAuto=requestAnimationFrame(step); }; rdAuto=requestAnimationFrame(step); }
   else { $('#rd-in').classList.toggle('glide',!!st.glide); rdSet((st.sc||0)*rdMax()); } }
+/* ---- Video (Medios): se reproduce con sonido en UNA sola pantalla de esta computadora (la primera que se abrió) ---- */
+let SOUND=false;
+if(!PREVIA){ if(navigator.locks&&navigator.locks.request) navigator.locks.request('vdn-proyector-sonido',()=>{ SOUND=true; const v=document.getElementById('vid'); if(v&&v.dataset.tap!=='1') v.muted=false; return new Promise(()=>{}); }).catch(()=>{ SOUND=true; }); else SOUND=true; }
+function vidApply(st){ const vEl=$('#vid'), L=$('#L-vid'); const m=st.mode==='text'&&st.media&&st.media.kind==='video'?st.media:null;
+  if(!m){ if(L.classList.contains('on')){ L.classList.remove('on'); vEl.pause(); setTimeout(()=>{ if(!L.classList.contains('on')&&vEl.dataset.id){ vEl.dataset.id=''; vEl.removeAttribute('src'); vEl.load(); } },600); } return false; }
+  if(vEl.dataset.id!==m.id){ vEl.dataset.id=m.id; vEl.src='/medio/'+m.id+'/video'; }
+  $('#L-md').classList.remove('on'); $('#L-a').classList.remove('on'); $('#L-b').classList.remove('on'); $('#L-read').classList.remove('on'); L.classList.add('on');
+  const v=m.v||{}; vEl.loop=!!v.loop; vEl.volume=Math.max(0,Math.min(1,v.vol==null?1:v.vol)); vEl.muted=!SOUND||vEl.dataset.tap==='1';
+  const sync=()=>{ let w=(v.t||0)+(v.play?Math.max(0,(Date.now()-(v.at||Date.now()))/1000):0); const d=vEl.duration;
+    if(d&&isFinite(d)){ w=v.loop?w%d:Math.min(w,Math.max(0,d-0.05)); } if(Math.abs(vEl.currentTime-w)>0.8) try{ vEl.currentTime=w; }catch{}
+    if(v.play){ vEl.play().catch(()=>{ if(!vEl.muted){ vEl.muted=true; vEl.dataset.tap='1'; $('#vid-tap').hidden=false; vEl.play().catch(()=>{}); } }); } else vEl.pause(); };
+  if(vEl.readyState>=1) sync(); else vEl.onloadedmetadata=()=>{ vEl.onloadedmetadata=null; sync(); };
+  return true; }
+document.addEventListener('click',e=>{ if(e.target.id!=='vid-tap') return; e.stopPropagation(); const v=$('#vid'); v.dataset.tap=''; v.muted=!SOUND; v.play().catch(()=>{}); e.target.hidden=true; },true);
 function show(st){
-  cur=st; movApply(); const key=st.mode+'|'+(st.mode==='text'?st.text+'|'+(st.ref||'')+'|'+(st.read?1:0)+'|'+(st.media?st.media.id+':'+st.media.n:''):'');
+  cur=st; movApply(); if(vidApply(st)){ lastKey='vid|'+st.media.id; return; } const key=st.mode+'|'+(st.mode==='text'?st.text+'|'+(st.ref||'')+'|'+(st.read?1:0)+'|'+(st.media?st.media.id+':'+st.media.n:''):'');
   if(key===lastKey){ if(st.mode==='text'&&st.read&&st.src!=='wheel') rdApply(st); return; } lastKey=key;
   $('#L-logo').classList.toggle('on', st.mode==='logo');
   const A=$('#L-a'), B=$('#L-b'), R=$('#L-read'), M=$('#L-md');

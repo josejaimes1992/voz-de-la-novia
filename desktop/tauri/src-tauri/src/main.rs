@@ -53,6 +53,9 @@ fn open_external(app: tauri::AppHandle, url: String) {
     let _ = app.opener().open_url(url, None::<&str>);
 }
 
+/* Los videos de Medios suenan en el proyector sin tener que tocar la pantalla (todas las ventanas deben usar los mismos) */
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+
 #[derive(serde::Serialize)]
 struct Screen { i: usize, name: String, w: u32, h: u32, x: i32, y: i32, primary: bool, open: bool }
 
@@ -100,6 +103,7 @@ async fn open_projector(app: tauri::AppHandle, screen: Option<usize>, view: Opti
     let mut b = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(app_url(path)))
         .title(format!("Voz de la Novia — Pantalla {n}"))
         .initialization_script(INIT)
+        .additional_browser_args(BROWSER_ARGS)
         .background_color(tauri::window::Color(0, 0, 0, 255));
     if let Some(m) = target {
         let sf = m.scale_factor();
@@ -149,6 +153,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![open_external, open_projector, toggle_fullscreen, list_screens, close_projector])
         .setup(|app| {
             let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .additional_browser_args(BROWSER_ARGS)
                 .title("Voz de la Novia")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(900.0, 600.0)
