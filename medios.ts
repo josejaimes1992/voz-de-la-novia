@@ -115,9 +115,9 @@ async function convert(db: any, id: string, kind: string, src: string, work: str
       const m = a.err.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/); if (m) data.dur = Math.round((+m[1] * 3600 + +m[2] * 60 + +m[3]) * 10) / 10;
       if (existsSync(`${dir}/1.jpg`)) await run([tool("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-i", `${dir}/1.jpg`, "-vf", "scale=400:400:force_original_aspect_ratio=decrease", "-q:v", "5", `${dir}/t/1.jpg`], 30000);
     }
-    else if (kind === "img") pages = await imgPages(src, dir);
-    else if (kind === "pdf") pages = await pdfPages(src, dir);
-    else pages = await pdfPages(await officeToPdf(src, work), dir);
+    else if (kind === "img") { pages = await imgPages(src, dir); try { copyFileSync(src, `${dir}/src.${data.ext || "img"}`); data.src = `src.${data.ext || "img"}`; } catch {} }
+    else if (kind === "pdf") { pages = await pdfPages(src, dir); try { copyFileSync(src, `${dir}/src.pdf`); data.src = "src.pdf"; } catch {} }
+    else { const pdf = await officeToPdf(src, work); pages = await pdfPages(pdf, dir); try { copyFileSync(pdf, `${dir}/src.pdf`); data.src = "src.pdf"; } catch {} }
     Object.assign(data, { pages, status: "ready" }); console.log(`Medios: ${data.title} listo (${pages} pantallas, ${Math.round((Date.now() - t0) / 1000)} s)`);
   } catch (e: any) {
     rmSync(dir, { recursive: true, force: true }); Object.assign(data, { status: "error", msg: String(e?.message || e).slice(0, 400) }); console.error(`Medios: ${data.title} falló:`, data.msg);
@@ -178,6 +178,12 @@ export async function mediosRoute(req: Request, p: string, user: User, db: any):
   const im = p.match(/^\/medio\/([a-f0-9]{16})\/(t\/)?(\d{1,4})\.jpg$/);
   if (im) { const f = `${DIR}/${im[1]}/${im[2] ? "t/" : ""}${Number(im[3])}.jpg`;
     return existsSync(f) ? new Response(Bun.file(f), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } }) : new Response("", { status: 404 }); }
+  /* Alta resolución para acercar (zoom) sin perder calidad: se crea la primera vez que se pide */
+  const hd = p.match(/^\/medio\/([a-f0-9]{16})\/hd\/(\d{1,4})\.jpg$/);
+  if (hd) { const id = hd[1], n = Number(hd[2]), dir = `${DIR}/${id}`, out = `${dir}/hd/${n}.jpg`;
+    if (!existsSync(out)) await hdMake(dir, n);
+    const f = existsSync(out) ? out : `${dir}/${n}.jpg`;
+    return existsSync(f) ? new Response(Bun.file(f), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }) : new Response("", { status: 404 }); }
   /* Video: público como las imágenes, con «Range» para poder adelantar y atrasar */
   const vm = p.match(/^\/medio\/([a-f0-9]{16})\/video$/);
   if (vm) { const f = videoFile(vm[1]); if (!f) return new Response("", { status: 404 });
@@ -221,6 +227,16 @@ export async function mediosRoute(req: Request, p: string, user: User, db: any):
   }
   return jsonR({ error: "not_found" }, 404);
 }
+const HD_BUSY = new Map<string, Promise<void>>();
+function hdMake(dir: string, n: number): Promise<void> {
+  const key = `${dir}/${n}`; if (HD_BUSY.has(key)) return HD_BUSY.get(key)!;
+  const job = (async () => { try {
+    const srcs = existsSync(dir) ? readdirSync(dir).filter(f => /^src\./.test(f)) : []; if (!srcs.length) return; mkdirSync(`${dir}/hd`, { recursive: true });
+    const src = `${dir}/${srcs[0]}`, out = `${dir}/hd/${n}.jpg`;
+    if (srcs[0] === "src.pdf") { const a = await run([tool("pdftoppm"), "-f", String(n), "-l", String(n), "-singlefile", "-scale-to", "5000", "-jpeg", "-jpegopt", "quality=88", src, `${dir}/hd/${n}`], 120000); if (a.code !== 0) console.error("Medios HD:", a.err.slice(-200)); }
+    else if (n === 1) await run([tool("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-i", src, "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),min(6000,iw),-2)':'if(gt(iw,ih),-2,min(6000,ih))'", "-q:v", "2", out], 60000);
+  } catch (e) { console.error("Medios HD", e); } finally { HD_BUSY.delete(key); } })();
+  HD_BUSY.set(key, job); return job; }
 export function medioExists(id: string, n: number) { return ID_RE.test(id) && (existsSync(`${DIR}/${id}/${n}.jpg`) || (n === 1 && !!videoFile(id))); }
 const MAX_VIDEO = Bun.env.DESKTOP ? 2_100_000_000 : 520_000_000; const MAX_TXT = Bun.env.DESKTOP ? "2 GB" : "500 MB";
 function videoFile(id: string): string | null { if (!ID_RE.test(id)) return null; for (const e of ["mp4", "webm", "mov"]) { const f = `${DIR}/${id}/video.${e}`; if (existsSync(f)) return f; } return null; }
