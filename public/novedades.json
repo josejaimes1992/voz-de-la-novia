@@ -1,4 +1,8 @@
 [
+  { "v": "1.11.9", "fecha": "2026-12-24", "items": [
+    "Medios (zoom): ahora también se puede hacer zoom directo en la pantalla del proyector o la TV, si ese equipo tiene la sesión abierta (por ejemplo, una pantalla extendida con spacedesk o HDMI). Ctrl + rueda acerca, la rueda baja y sube, con clic sostenido arrastras y con doble clic vuelves a verla completa. La consola se actualiza sola.",
+    "Medios: se corrigió que, al pasar de un video a un PDF o una foto, el video a veces volvía solo a la pantalla."
+  ]},
   { "v": "1.11.8", "fecha": "2026-12-24", "items": [
     "Medios (zoom): ahora funciona como en el navegador. Ctrl + rueda acerca o aleja donde está el cursor, la rueda sola baja y sube por la página (Mayús + rueda: a los lados) y con clic sostenido arrastras. Funciona en el recuadro grande y sobre el monitor «En pantalla».",
     "Medios (zoom): nuevo botón «↔ Ajustar al ancho» para hojas largas. Llena el ancho de la pantalla y después bajas con la rueda."

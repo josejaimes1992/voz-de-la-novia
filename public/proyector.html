@@ -222,7 +222,31 @@ function mdZoom(st){ const m=st.mode==='text'&&st.media&&st.media.kind!=='video'
     if(mdHdKey!==k){ mdHdKey=k; const pre=new Image(); pre.onload=()=>{ const cur2=imgs.find(i=>i.classList.contains('on')); if(cur2&&mdHdKey===k&&cur2.dataset.k===k){ cur2.onload=()=>mdZoomApply(cur2,(cur&&cur.media&&cur.media.z)||z); cur2.src=hdSrc; } }; pre.src=hdSrc; } }
   mdZoomApply(on,z); }
 addEventListener('resize',()=>{ if(cur) mdZoom(cur); });
+/* Zoom directo en esta pantalla (si este equipo tiene la sesión abierta): Ctrl + rueda acerca, la rueda baja/sube, clic sostenido arrastra, doble clic: ver completo */
+(()=>{ if(PREVIA) return; const tok=()=>{ try{ const t=localStorage.getItem('vdn-token'); return t&&JSON.parse(t); }catch{ return null; } };
+  const mdOn=()=>cur&&cur.mode==='text'&&cur.media&&cur.media.kind!=='video'?cur.media:null;
+  const geo=()=>{ const L=$('#L-md'), img=[$('#md-a'),$('#md-b')].find(i=>i.classList.contains('on')); if(!img||!img.naturalWidth) return null; const W=L.clientWidth||innerWidth, H=L.clientHeight||innerHeight, c=Math.min(W/img.naturalWidth,H/img.naturalHeight); return {W,H,dw:img.naturalWidth*c,dh:img.naturalHeight*c}; };
+  const clamp=(z,g)=>{ const hw=(g.W/2)/(z.s*g.dw), hh=(g.H/2)/(z.s*g.dh); z.x=hw>=.5?.5:Math.max(hw,Math.min(1-hw,z.x)); z.y=hh>=.5?.5:Math.max(hh,Math.min(1-hh,z.y)); return z; };
+  let T=0, last=0;
+  function apply(z){ const m=mdOn(); if(!m) return; const z2=z.s>1.01?z:null; window.ZL={t:Date.now(),k:m.id+':'+m.n,z:z2}; cur={...cur,media:{...m,...(z2?{z:z2}:{})}}; if(!z2) delete cur.media.z; mdZoom(cur);
+    const go=()=>{ last=Date.now(); const t=tok(); if(!t) return; const c=cur, md=c.media; fetch('/api/proyector'+(TEST?'?prueba=1':''),{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},
+      body:JSON.stringify({mode:'text',title:c.title,text:c.text||' ',label:c.label||'Medio',ref:'',songId:null,programId:null,idx:c.idx,total:c.total,media:{id:md.id,n:md.n,total:md.total,title:md.title,...(md.z?{z:md.z}:{})}})}).catch(()=>{}); };
+    clearTimeout(T); if(Date.now()-last>120) go(); else T=setTimeout(go,120); }
+  const zNow=()=>{ const m=mdOn(); return m&&m.z?{...m.z}:{s:1,x:.5,y:.5}; };
+  addEventListener('wheel',e=>{ if(!mdOn()||!tok()) return; const g=geo(); if(!g) return; e.preventDefault(); let z=zNow();
+    if(e.ctrlKey||e.metaKey){ const f=e.deltaY<0?1.15:1/1.15, s2=Math.max(1,Math.min(10,z.s*f)); const cx=e.clientX, cy=e.clientY; const ux=z.x+(cx-g.W/2)/(z.s*g.dw), uy=z.y+(cy-g.H/2)/(z.s*g.dh); z={s:s2,x:ux-(cx-g.W/2)/(s2*g.dw),y:uy-(cy-g.H/2)/(s2*g.dh)}; }
+    else { if(z.s<=1.01) return; let dx=e.deltaX, dy=e.deltaY; if(e.deltaMode===1){ dx*=40; dy*=40; } if(e.shiftKey&&!dx){ dx=dy; dy=0; } z.x+=dx/(z.s*g.dw); z.y+=dy/(z.s*g.dh); }
+    apply(clamp(z,g)); },{passive:false});
+  let d=null, moved=false;
+  addEventListener('pointerdown',e=>{ if(e.button||!mdOn()||!tok()||e.target.closest('button,.setup')) return; d={x:e.clientX,y:e.clientY,z:zNow()}; moved=false; });
+  addEventListener('pointermove',e=>{ if(!d) return; const g=geo(); if(!g||d.z.s<=1.01) return; if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>4){ moved=true; document.body.style.cursor='grabbing'; }
+    if(moved) apply(clamp({...d.z,x:d.z.x-(e.clientX-d.x)/(d.z.s*g.dw),y:d.z.y-(e.clientY-d.y)/(d.z.s*g.dh)},g)); });
+  addEventListener('pointerup',()=>{ d=null; document.body.style.cursor=''; });
+  addEventListener('click',e=>{ if(moved){ moved=false; e.stopImmediatePropagation(); e.preventDefault(); } },true);
+  addEventListener('dblclick',e=>{ if(!mdOn()||!tok()) return; e.preventDefault(); apply({s:1,x:.5,y:.5}); });
+})();
 function show(st){
+  if(window.ZL&&Date.now()-ZL.t<900&&st&&st.media&&ZL.k===st.media.id+':'+st.media.n){ st={...st,media:{...st.media}}; if(ZL.z) st.media.z=ZL.z; else delete st.media.z; }
   cur=st; movApply(); try{ mdZoom(st); }catch{} if(vidApply(st)){ lastKey='vid|'+st.media.id; return; } const key=st.mode+'|'+(st.mode==='text'?st.text+'|'+(st.ref||'')+'|'+(st.read?1:0)+'|'+(st.media?st.media.id+':'+st.media.n:''):'');
   if(key===lastKey){ if(st.mode==='text'&&st.read&&st.src!=='wheel') rdApply(st); return; } lastKey=key;
   $('#L-logo').classList.toggle('on', st.mode==='logo');
