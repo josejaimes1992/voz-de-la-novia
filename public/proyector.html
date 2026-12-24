@@ -85,7 +85,8 @@ body.cur .gear{opacity:1}
   <div class="map" id="map"></div>
   <div class="row"><button class="pri" id="go">Proyectar en pantalla completa</button><button id="ident">Identificar</button><button id="later">Ahora no</button></div>
   <div class="lg">★ principal · franja verde: donde está esta ventana ahora. Se recuerda para la próxima vez.</div>
-  <div class="row" style="margin-top:12px;border-top:1px solid #2a2a2e;padding-top:12px"><button id="kiosk" style="flex:1">⬇ Acceso directo para Windows: abre la pantalla completa sola en esta pantalla</button></div>
+  <div class="row" style="margin-top:12px;border-top:1px solid #2a2a2e;padding-top:12px"><button id="allow-outs" style="flex:1">🔊 Permitir elegir el parlante de esta pantalla (PC o TV)</button></div>
+  <div class="row" style="margin-top:8px"><button id="kiosk" style="flex:1">⬇ Acceso directo para Windows: abre la pantalla completa sola en esta pantalla</button></div>
 </div>
 <div class="dot" id="dot">Reconectando…</div>
 <script src="/fondos-mov.js?v=1"></script>
@@ -173,20 +174,38 @@ function rdSet(px,anim){ const inn=$('#rd-in'); rdOff=Math.max(0,Math.min(rdMax(
 function rdApply(st){ cancelAnimationFrame(rdAuto); rdAuto=null; if(typeof gRaf!=='undefined'&&gRaf){ cancelAnimationFrame(gRaf); gRaf=null; }
   if(st.auto>0){ let last=performance.now(); const sp=st.auto*innerHeight/40; const step=t=>{ const dt=(t-last)/1000; last=t; rdSet(rdOff+sp*dt,false); if(rdOff<rdMax()) rdAuto=requestAnimationFrame(step); }; rdAuto=requestAnimationFrame(step); }
   else { $('#rd-in').classList.toggle('glide',!!st.glide); rdSet((st.sc||0)*rdMax()); } }
-/* ---- Video (Medios): se reproduce con sonido en UNA sola pantalla de esta computadora (la primera que se abrió) ---- */
+/* ---- Esta pantalla se presenta a la consola: nombre, salidas de sonido (parlantes de la PC, TV por HDMI…) y la elegida ---- */
+const MYID=(()=>{ let i=null; try{ i=sessionStorage.getItem('vdn-scr'); }catch{} if(!i){ i=Math.random().toString(36).slice(2,10); try{ sessionStorage.setItem('vdn-scr',i); }catch{} } return i; })();
+const monKey=()=>`${Math.round((window.screenLeft||window.screenX||0)/100)},${Math.round((window.screenTop||window.screenY||0)/100)},${screen.width}x${screen.height}`;
+function scrPref(){ try{ return JSON.parse(localStorage.getItem('vdn-scr-pref:'+monKey())||'{}')||{}; }catch{ return {}; } }
+function scrPrefSet(o){ try{ localStorage.setItem('vdn-scr-pref:'+monKey(),JSON.stringify({...scrPref(),...o})); }catch{} }
+function scrInfo(){ const u=navigator.userAgent; const os=/Windows/.test(u)?'Windows':/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iPhone/iPad':/Mac/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Equipo'; const br=window.vdnNative||/VozDeLaNovia/.test(u)?'programa Voz de la Novia':/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'navegador'; return `${os} · ${br} · ${screen.width}×${screen.height}`; }
+let OUTS=[];
+async function scrOuts(){ try{ const L=await navigator.mediaDevices.enumerateDevices(); OUTS=L.filter(d=>d.kind==='audiooutput').map(d=>({id:d.deviceId,label:d.label||''})); }catch{ OUTS=[]; } return OUTS; }
+async function scrSink(){ const v=document.getElementById('vid'); const id=scrPref().sink||''; if(v&&v.setSinkId){ try{ if((v.sinkId||'')!==id) await v.setSinkId(id); }catch{ try{ await v.setSinkId(''); }catch{} } } }
+function scrWants(v){ const sm=v&&v.snd&&v.snd.m||'auto'; return sm==='pc'?false:sm==='sel'?(v.snd.ids||[]).includes(MYID):SOUND; }
+async function scrHi(){ if(PREVIA||TEST||!ws||ws.readyState!==1) return; await scrOuts(); const p=scrPref(); const v=cur&&cur.media&&cur.media.v;
+  try{ ws.send(JSON.stringify({hi:{id:MYID,name:p.name||'',info:scrInfo(),outs:OUTS,sink:p.sink||'',snd:scrWants(v)}})); }catch{} }
+async function scrCfg(c){ if(c.allow) await scrAllow(); if(typeof c.name==='string') scrPrefSet({name:c.name.trim()}); if(typeof c.sink==='string'){ scrPrefSet({sink:c.sink}); await scrSink(); }
+  if(c.ident){ const o=document.createElement('div'); o.className='ident'; o.style.fontSize='12vh'; o.textContent='🔊 '+(scrPref().name||'Esta pantalla'); document.body.appendChild(o); setTimeout(()=>o.remove(),3000); }
+  scrHi(); }
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange',()=>scrHi());
+/* Permiso para ver los nombres de las salidas de sonido (una vez por equipo) */
+async function scrAllow(){ try{ const st=await navigator.mediaDevices.getUserMedia({audio:true}); st.getTracks().forEach(t=>t.stop()); }catch{} await scrHi(); }
+/* ---- Video (Medios): suena por la pantalla que se elija en la consola (por defecto: la primera que se abrió en cada equipo) ---- */
 let SOUND=false;
-if(!PREVIA){ if(navigator.locks&&navigator.locks.request) navigator.locks.request('vdn-proyector-sonido',()=>{ SOUND=true; const v=document.getElementById('vid'); if(v&&v.dataset.tap!=='1') v.muted=false; return new Promise(()=>{}); }).catch(()=>{ SOUND=true; }); else SOUND=true; }
+if(!PREVIA){ if(navigator.locks&&navigator.locks.request) navigator.locks.request('vdn-proyector-sonido',()=>{ SOUND=true; const v=document.getElementById('vid'); if(v&&v.dataset.tap!=='1') v.muted=!scrWants(cur&&cur.media&&cur.media.v); scrHi(); return new Promise(()=>{}); }).catch(()=>{ SOUND=true; }); else SOUND=true; }
 function vidApply(st){ const vEl=$('#vid'), L=$('#L-vid'); const m=st.mode==='text'&&st.media&&st.media.kind==='video'?st.media:null;
   if(!m){ if(L.classList.contains('on')){ L.classList.remove('on'); vEl.pause(); setTimeout(()=>{ if(!L.classList.contains('on')&&vEl.dataset.id){ vEl.dataset.id=''; vEl.removeAttribute('src'); vEl.load(); } },600); } return false; }
   if(vEl.dataset.id!==m.id){ vEl.dataset.id=m.id; vEl.src='/medio/'+m.id+'/video'; }
   $('#L-md').classList.remove('on'); $('#L-a').classList.remove('on'); $('#L-b').classList.remove('on'); $('#L-read').classList.remove('on'); L.classList.add('on');
-  const v=m.v||{}; vEl.loop=!!v.loop; vEl.volume=Math.max(0,Math.min(1,v.vol==null?1:v.vol)); vEl.muted=!SOUND||vEl.dataset.tap==='1';
+  const v=m.v||{}; vEl.loop=!!v.loop; vEl.volume=Math.max(0,Math.min(1,v.vol==null?1:v.vol)); const want=scrWants(v); vEl.muted=!want||vEl.dataset.tap==='1'; if(want!==vEl._want){ vEl._want=want; scrSink(); scrHi(); }
   const sync=()=>{ let w=(v.t||0)+(v.play?Math.max(0,(Date.now()-(v.at||Date.now()))/1000):0); const d=vEl.duration;
     if(d&&isFinite(d)){ w=v.loop?w%d:Math.min(w,Math.max(0,d-0.05)); } if(Math.abs(vEl.currentTime-w)>0.8) try{ vEl.currentTime=w; }catch{}
     if(v.play){ vEl.play().catch(()=>{ if(!vEl.muted){ vEl.muted=true; vEl.dataset.tap='1'; $('#vid-tap').hidden=false; vEl.play().catch(()=>{}); } }); } else vEl.pause(); };
   if(vEl.readyState>=1) sync(); else vEl.onloadedmetadata=()=>{ vEl.onloadedmetadata=null; sync(); };
   return true; }
-document.addEventListener('click',e=>{ if(e.target.id!=='vid-tap') return; e.stopPropagation(); const v=$('#vid'); v.dataset.tap=''; v.muted=!SOUND; v.play().catch(()=>{}); e.target.hidden=true; },true);
+document.addEventListener('click',e=>{ if(e.target.id!=='vid-tap') return; e.stopPropagation(); const v=$('#vid'); v.dataset.tap=''; v.muted=!scrWants(cur&&cur.media&&cur.media.v); v.play().catch(()=>{}); e.target.hidden=true; },true);
 function show(st){
   cur=st; movApply(); if(vidApply(st)){ lastKey='vid|'+st.media.id; return; } const key=st.mode+'|'+(st.mode==='text'?st.text+'|'+(st.ref||'')+'|'+(st.read?1:0)+'|'+(st.media?st.media.id+':'+st.media.n:''):'');
   if(key===lastKey){ if(st.mode==='text'&&st.read&&st.src!=='wheel') rdApply(st); return; } lastKey=key;
@@ -219,8 +238,8 @@ addEventListener('resize',()=>{ document.querySelectorAll('.txt p').forEach(fit)
 function connect(){
   const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/proyector'+(TEST?'?prueba=1':'');
   try{ ws=new WebSocket(url); }catch{ return later(); }
-  ws.onopen=()=>{ retry=0; $('#dot').classList.remove('show'); };
-  ws.onmessage=ev=>{ if(ev.data==='pong') return; try{ const d=JSON.parse(ev.data); if(d._ver){ if(!window.VER) window.VER=d._ver; else if(window.VER!==d._ver){ /* hay versión nueva: si está en pantalla completa NO se recarga (se saldría); se actualiza al salir */ if(document.fullscreenElement){ window.PEND_RELOAD=true; vdnHotCss(); } else location.reload(); } return; } if(d._sung) return; if(d._style) applyStyle(d._style); else show(d); }catch{} };
+  ws.onopen=()=>{ retry=0; $('#dot').classList.remove('show'); scrHi(); };
+  ws.onmessage=ev=>{ if(ev.data==='pong') return; try{ const d=JSON.parse(ev.data); if(d._ver){ if(!window.VER) window.VER=d._ver; else if(window.VER!==d._ver){ /* hay versión nueva: si está en pantalla completa NO se recarga (se saldría); se actualiza al salir */ if(document.fullscreenElement){ window.PEND_RELOAD=true; vdnHotCss(); } else location.reload(); } return; } if(d._sung) return; if(d._cfg){ scrCfg(d._cfg); return; } if(d._style) applyStyle(d._style); else show(d); }catch{} };
   ws.onclose=()=>{ $('#dot').classList.add('show'); later(); };
   ws.onerror=()=>{ try{ ws.close(); }catch{} };
 }
@@ -297,6 +316,7 @@ document.addEventListener('DOMContentLoaded',()=>{});
 setTimeout(()=>{
   $('#go').onclick=e=>{ e.stopPropagation(); if(SD&&SD.screens[selIdx]) lsSet('vdn-screen',scrKey(SD.screens[selIdx])); $('#setup').hidden=true; full(); wake(); };
   $('#ident').onclick=e=>{ e.stopPropagation(); ident(); };
+  $('#allow-outs').onclick=async e=>{ e.stopPropagation(); await scrAllow(); const b=$('#allow-outs'); b.textContent=OUTS.some(o=>o.label)?'✓ Listo: elige el parlante desde la consola (Medios → video)':'No se dio el permiso'; };
   $('#later').onclick=e=>{ e.stopPropagation(); $('#setup').hidden=true; };
   $('#setup').addEventListener('click',e=>e.stopPropagation());
   $('#kiosk').onclick=e=>{ e.stopPropagation(); kiosk(); };

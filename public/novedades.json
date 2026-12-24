@@ -1,4 +1,8 @@
 [
+  { "v": "1.11.4", "fecha": "2026-12-24", "items": [
+    "Videos: nuevo «🔊 ¿Por dónde sale el sonido?». Puedes elegir: Automático; Esta computadora (suena en la PC donde manejas, por ejemplo la de la sala de audio conectada a la mesa); o Elegir pantallas y parlantes (marca por cuál pantalla suena y si sale por el parlante de la PC o el de la TV / proyector por HDMI).",
+    "Pantallas: cada pantalla abierta aparece con su equipo; puedes ponerle nombre (✏, por ejemplo «Proyector» o «TV del pasillo») y tocar 👁 para que muestre su nombre y saber cuál es."
+  ]},
   { "v": "1.11.3", "fecha": "2026-12-24", "items": [
     "Videos: un solo control. Con el video en pantalla, lo que hagas en el video de la vista previa (▶ reproducir, ⏸ pausa, adelantar o atrasar con la barra o con los botones de 10 s) pasa al instante a la pantalla del templo. Si otro equipo lo cambia, la vista previa lo sigue sola.",
     "Videos: nuevo botón «⏹ Quitar de la pantalla» (muestra el logo o negro, según «Al terminar»)."

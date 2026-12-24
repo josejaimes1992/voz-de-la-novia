@@ -182,6 +182,7 @@ const DRIVE_HTML = HTML
   .replace('<link rel="manifest" href="/manifest.webmanifest">', '<link rel="manifest" href="/mi-iglesia.webmanifest">')
   .replace("<title>", '<meta name="robots" content="noindex"><title>');
 const LOGO = Bun.file(appPath("./public/logo.jpg"));
+const SCR = new Map<string, any>(), SCR_WS = new Map<string, any>();
 const STATIC: Record<string, string> = { "/drive-mode.js": "text/javascript; charset=utf-8", "/tour.js": "text/javascript; charset=utf-8", "/ortografia.js": "text/javascript; charset=utf-8", "/profesor.js": "text/javascript; charset=utf-8", "/dl-ayuda.js": "text/javascript; charset=utf-8", "/ayuda-luz.jpg": "image/jpeg", "/mi-iglesia.js": "text/javascript; charset=utf-8", "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/vdn-logo.png": "image/png", "/shalom-logo.png": "image/png", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/og-portada.jpg": "image/jpeg", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
 /* ---- Proyección en vivo: un solo estado compartido, en memoria ---- */
@@ -836,6 +837,13 @@ const SERVER = Bun.serve({
         else { C.prev = C.P; C.P = { ...C.P, mode: "black", by: user.name, at: Date.now() }; }
         C.pub(false); return json(C.P);
       }
+      /* Pantallas abiertas (para elegir por cuál sale el sonido de los videos y por qué parlante) */
+      if (p === "/api/proyector/pantallas") {
+        if (!user) return json({ error: "unauthorized" }, 401);
+        if (req.method === "POST") { const b: any = await req.json().catch(() => ({})); const ws = SCR_WS.get(str(b.id, 80));
+          if (ws) { const cfg: any = {}; if (typeof b.name === "string") cfg.name = str(b.name, 40); if (typeof b.sink === "string") cfg.sink = str(b.sink, 200); if (b.rescan) cfg.rescan = 1; if (b.allow) cfg.allow = 1; if (b.ident) cfg.ident = 1; try { ws.send(JSON.stringify({ _cfg: cfg })); } catch {} } }
+        return json({ pantallas: [...SCR.values()].filter(x => !x.test).sort((a, b) => a.since - b.since).map(({ test, since, ...x }) => x) });
+      }
       if (p === "/api/proyector" && req.method === "POST") {
         if (!user) return json({ error: "unauthorized" }, 401);
         const b = await req.json().catch(() => ({}));
@@ -845,7 +853,7 @@ const SERVER = Bun.serve({
         C.P = { mode, title: str(b.title, 200), text: str(b.text, 8000), label: str(b.label, 60), ref: str(b.ref, 200), bible: bib, sermon: b.sermon && typeof b.sermon.id === "string" ? { id: str(b.sermon.id, 80), p: Number(b.sermon.p) || 0, part: Number(b.sermon.part) || 0, title: str(b.sermon.title, 160), code: str(b.sermon.code, 20), from: Math.max(0, Math.min(100000, Number(b.sermon.from) || 0)), paras: Array.isArray(b.sermon.paras) ? b.sermon.paras.slice(0, 300).map((x: any) => ({ n: str(x?.n, 10), t: str(x?.t, 8000), hl: Array.isArray(x?.hl) ? x.hl.filter((r: any) => Array.isArray(r) && Number.isFinite(+r[0]) && Number.isFinite(+r[1]) && +r[1] > +r[0]).slice(0, 80).map((r: any) => [Math.floor(+r[0]), Math.floor(+r[1]), /^[hbs]$/.test(String(r[2])) ? String(r[2]) : "h"]) : [] })).filter((x: any) => x.t) : undefined, hl: Array.isArray(b.sermon.hl) ? b.sermon.hl.filter((r: any) => Array.isArray(r) && (r.length === 2 || r.length === 3) && Number.isFinite(+r[0]) && Number.isFinite(+r[1]) && +r[1] > +r[0]).slice(0, 80).map((r: any) => [Math.max(0, Math.floor(+r[0])), Math.min(100000, Math.floor(+r[1])), /^[hbs]$/.test(String(r[2])) ? String(r[2]) : "h"]) : undefined, date: str(b.sermon.date, 20), place: str(b.sermon.place, 120) } : undefined,
           songId: b.songId ? str(b.songId, 80) : null, programId: b.programId ? str(b.programId, 80) : null,
           read: !!b.read, sc: Math.min(1, Math.max(0, Number(b.sc) || 0)), auto: Math.min(5, Math.max(0, Number(b.auto) || 0)), num: b.num ? str(b.num, 8) : undefined,
-          media: b.media && typeof b.media.id === "string" && medioExists(b.media.id, Math.max(1, Number(b.media.n) || 1)) ? { id: b.media.id, n: Math.max(1, Number(b.media.n) || 1), total: Math.max(1, Number(b.media.total) || 1), title: str(b.media.title, 160), ...(b.media.kind === "video" ? { kind: "video", v: { play: !!b.media.v?.play, t: Math.max(0, Math.min(86400, Number(b.media.v?.t) || 0)), vol: Math.max(0, Math.min(1, Number(b.media.v?.vol ?? 1))), loop: !!b.media.v?.loop, at: Date.now() } } : {}) } : undefined,
+          media: b.media && typeof b.media.id === "string" && medioExists(b.media.id, Math.max(1, Number(b.media.n) || 1)) ? { id: b.media.id, n: Math.max(1, Number(b.media.n) || 1), total: Math.max(1, Number(b.media.total) || 1), title: str(b.media.title, 160), ...(b.media.kind === "video" ? { kind: "video", v: { play: !!b.media.v?.play, t: Math.max(0, Math.min(86400, Number(b.media.v?.t) || 0)), vol: Math.max(0, Math.min(1, Number(b.media.v?.vol ?? 1))), loop: !!b.media.v?.loop, snd: ["auto", "pc", "sel"].includes(b.media.v?.snd?.m) ? { m: b.media.v.snd.m, ids: Array.isArray(b.media.v.snd.ids) ? b.media.v.snd.ids.slice(0, 20).map((x: any) => str(x, 80)) : [] } : undefined, at: Date.now() } } : {}) } : undefined,
           idx: Number(b.idx) || 0, total: Number(b.total) || 0, sub: Math.min(30, Math.max(0, Number(b.sub) || 0)), subs: Math.min(30, Math.max(0, Number(b.subs) || 0)), by: user.name, at: Date.now() };
         /* Mensaje: completar título, código, fecha y lugar desde el Mensaje guardado (para la ficha de OBS) */
         const SM: any = (C.P as any).sermon;
@@ -1195,8 +1203,13 @@ const SERVER = Bun.serve({
     idleTimeout: 60,
     sendPings: true,
     open(ws) { if ((ws.data as any)?.team) { ws.subscribe("team"); return; } const T = !!(ws.data as any)?.test; ws.subscribe(T ? "proj-test" : "proj"); if (T) ws.subscribe("proj-style"); ws.send(JSON.stringify({ _ver: BUILD })); ws.send(JSON.stringify({ _style: STYLE })); ws.send(JSON.stringify(T ? PROJ_T : PROJ)); },
-    message(ws, msg) { if (msg === "ping") ws.send("pong"); },
-    close(ws) { try { const d: any = ws.data; if (d?.team) ws.unsubscribe("team"); else if (d?.test) { ws.unsubscribe("proj-test"); ws.unsubscribe("proj-style"); } else ws.unsubscribe("proj"); } catch {} },
+    message(ws, msg) { if (msg === "ping") { ws.send("pong"); return; }
+      const d: any = ws.data; if (d?.team || typeof msg !== "string" || msg[0] !== "{") return;
+      try { const j = JSON.parse(msg); const h = j?.hi; if (!h || typeof h.id !== "string") return; const id = str(h.id, 80);
+        if (d.scr && d.scr !== id) { SCR.delete(d.scr); SCR_WS.delete(d.scr); } d.scr = id;
+        SCR.set(id, { id, name: str(h.name, 40), info: str(h.info, 120), outs: Array.isArray(h.outs) ? h.outs.slice(0, 20).map((o: any) => ({ id: str(o?.id, 200), label: str(o?.label, 120) })) : [], sink: str(h.sink, 200), snd: !!h.snd, test: !!d.test, since: SCR.get(id)?.since || Date.now() });
+        SCR_WS.set(id, ws); } catch {} },
+    close(ws) { try { const d: any = ws.data; if (d?.scr && SCR_WS.get(d.scr) === ws) { SCR.delete(d.scr); SCR_WS.delete(d.scr); } if (d?.team) ws.unsubscribe("team"); else if (d?.test) { ws.unsubscribe("proj-test"); ws.unsubscribe("proj-style"); } else ws.unsubscribe("proj"); } catch {} },
   },
 });
 console.log("Voz de la Novia escuchando en", Bun.env.PORT ?? 3000);
