@@ -1,4 +1,8 @@
 [
+  { "v": "1.11.8", "fecha": "2026-12-24", "items": [
+    "Medios (zoom): ahora funciona como en el navegador. Ctrl + rueda acerca o aleja donde está el cursor, la rueda sola baja y sube por la página (Mayús + rueda: a los lados) y con clic sostenido arrastras. Funciona en el recuadro grande y sobre el monitor «En pantalla».",
+    "Medios (zoom): nuevo botón «↔ Ajustar al ancho» para hojas largas. Llena el ancho de la pantalla y después bajas con la rueda."
+  ]},
   { "v": "1.11.7", "fecha": "2026-12-24", "items": [
     "Medios: el zoom también funciona sobre el monitor «En pantalla · en directo». Con el cursor encima, la rueda del mouse acerca justo ahí, arrastrando te mueves y con doble clic vuelves a verla completa.",
     "Medios: se corrigió el zoom al arrastrar, que a veces se perdía y dejaba la imagen sin mover."
