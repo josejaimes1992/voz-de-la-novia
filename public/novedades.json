@@ -1,4 +1,8 @@
 [
+  { "v": "1.11.2", "fecha": "2026-12-24", "items": [
+    "Videos: la Vista previa ahora reproduce el video con sus propios controles (play, pausa, adelantar). Busca el punto que quieras y toca «📺 Mandar a la pantalla desde 1:23» para que el templo lo vea justo desde ahí. La vista previa no suena en el templo.",
+    "Videos: «↔ Ver aquí lo que está en pantalla» pone la vista previa en el mismo punto que el proyector."
+  ]},
   { "v": "1.11.1", "fecha": "2026-12-24", "items": [
     "Medios: se corrigió el error 524 al subir videos con internet lento. Ahora el archivo se sube por partes de 2 MB; si una parte falla, se reintenta sola y la subida no se corta.",
     "Medios: mientras sube, aparece al instante la miniatura del video (o de la imagen) con una barra de avance y el porcentaje. Puedes seguir usando la consola, y al terminar queda listo para proyectar."
