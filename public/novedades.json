@@ -1,4 +1,8 @@
 [
+  { "v": "1.11.7", "fecha": "2026-12-24", "items": [
+    "Medios: el zoom también funciona sobre el monitor «En pantalla · en directo». Con el cursor encima, la rueda del mouse acerca justo ahí, arrastrando te mueves y con doble clic vuelves a verla completa.",
+    "Medios: se corrigió el zoom al arrastrar, que a veces se perdía y dejaba la imagen sin mover."
+  ]},
   { "v": "1.11.6", "fecha": "2026-12-24", "items": [
     "Medios: zoom en PDF, PowerPoint e imágenes. La diapositiva que está en pantalla se ve en grande en la consola: con la rueda del mouse acercas justo donde está el cursor, arrastrando te mueves y con doble clic vuelves a verla completa (también hay botones − / + y, en el teléfono o la tablet, se pellizca con dos dedos). El templo ve exactamente lo mismo.",
     "Medios: al acercar, la pantalla carga la página en alta resolución (hasta 5000 px), así se lee nítido aunque sea letra pequeña. Funciona con los archivos que subas desde ahora."
