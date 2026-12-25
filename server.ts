@@ -204,22 +204,24 @@ const ES_AUDIO_MEM = new Map<string, string | null>();
 async function esAudioUrl(code: string): Promise<string | null> {
   if (ES_AUDIO_MEM.has(code)) return ES_AUDIO_MEM.get(code)!;
   const r = (await db`SELECT data FROM docs WHERE col = 'audio_es' AND id = ${code}`)[0]; const d = r ? parseJ(r.data) : null;
-  if (d && (d.url || Date.now() - (d.at || 0) < 7 * 86400_000)) { ES_AUDIO_MEM.set(code, d.url || null); return d.url || null; }
+  if (d && (d.url || Date.now() - (d.at || 0) < 86400_000)) { ES_AUDIO_MEM.set(code, d.url || null); return d.url || null; }
   let found: string | null = null;
   try { const x = await fetch("https://www.messagehub.info/es/listen.do?ref_num=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
     if (x.ok) { const m = (await x.text()).match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?\/mp3\/[^"'\s<>]+?\.mp3/i); if (m) found = m[0].startsWith("/") ? "https://www.messagehub.info" + m[0] : m[0].replace(/^http:/, "https:"); }
     else { console.error("Audio ES", code, x.status); return null; }
   } catch (e: any) { console.error("Audio ES", code, e?.message || e); return null; }
-  ES_AUDIO_MEM.set(code, found);
+  console.log("Audio ES", code, found ? "ok" : "sin mp3 en la página");
+  if (found) ES_AUDIO_MEM.set(code, found);
   await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audio_es', ${code}, ${JSON.stringify({ url: found, at: Date.now() })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
   return found; }
 /* Sincronía automática (en la nube): una a la vez, en segundo plano; el resultado queda guardado para todos */
+const AUTO_V = 2; /* sube cuando cambia la forma de sincronizar: las sincronías anteriores se rehacen */
 const SYNC_Q: { sid: string; code: string; url: string; es?: boolean }[] = []; let SYNC_BUSY = ""; 
 function syncQueue(sid: string, code: string, url: string, es = false) { if (Bun.env.DESKTOP || SYNC_BUSY === sid || SYNC_Q.some(x => x.sid === sid)) return; if (SYNC_Q.length < 30) SYNC_Q.push({ sid, code, url, es }); syncNext(); }
 async function syncNext() { if (SYNC_BUSY || !SYNC_Q.length) return; const job = SYNC_Q.shift()!; SYNC_BUSY = job.sid;
   try { const doc: any = job.es ? await esDocByCode(job.code) : EN ? await sermonById(job.code) : await enDoc(job.code); const res: any = doc?.paras?.length ? await autoSync(job.url, doc.paras) : { error: "sin texto" };
     const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${job.sid}`)[0]; const d = r ? parseJ(r.data) : {};
-    const nd = res.error ? { ...d, autoErr: res.error, autoErrAt: Date.now() } : { ...d, auto: res.auto, autoAt: Date.now(), autoErr: undefined, autoErrAt: undefined };
+    const nd = res.error ? { ...d, autoErr: res.error, autoErrAt: Date.now() } : { ...d, auto: res.auto, autoV: AUTO_V, autoAt: Date.now(), autoErr: undefined, autoErrAt: undefined };
     if (res.error) console.error("Sincronía", job.code, res.error);
     await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audiosync', ${job.sid}, ${JSON.stringify(nd)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
   } catch (e) { console.error("Sincronía", job.code, e); } finally { SYNC_BUSY = ""; setTimeout(syncNext, 3000); } }
@@ -759,9 +761,10 @@ const SERVER = Bun.serve({
             const aurl = enA ? (await audioMap())[code] || (await audioMap())[code.replace(/[A-Z]$/, "")] || null : esA ? await esAudioUrl(code) : null; const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0];
             if (!r && Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio/" + code + (enA ? "?en=1" : ""), { signal: AbortSignal.timeout(15000) }); if (x.ok) { const j: any = await x.json(); return json({ url: aurl || j.url || null, src, anchors: Array.isArray(j.anchors) ? j.anchors : [], auto: Array.isArray(j.auto) ? j.auto : [], syncing: !!j.syncing, by: j.by || "" }); } } catch {} }
             const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {};
-            if (aurl && !Bun.env.DESKTOP && !Array.isArray(d.auto) && !(d.autoErrAt && Date.now() - d.autoErrAt < (d.autoErr === "ocupado" ? 1800_000 : 6 * 3600_000))) syncQueue(sid, code, aurl, esA);
+            const autoOk = Array.isArray(d.auto) && d.autoV === AUTO_V;
+            if (aurl && !Bun.env.DESKTOP && !autoOk && !(d.autoErrAt && (d.autoErrAt > (d.autoAt || 0)) && Date.now() - d.autoErrAt < (d.autoErr === "ocupado" ? 1800_000 : 6 * 3600_000))) syncQueue(sid, code, aurl, esA);
             const syncing = SYNC_BUSY === sid || SYNC_Q.some(x => x.sid === sid);
-            return json({ url: aurl, src, anchors: Array.isArray(d.a) ? d.a : [], auto: Array.isArray(d.auto) ? d.auto : [], syncing, by: d.by || "" }); }
+            return json({ url: aurl, src, anchors: Array.isArray(d.a) ? d.a : [], auto: autoOk ? d.auto : [], syncing, by: d.by || "" }); }
           if (au[2] && req.method === "POST") { if (!user) return json({ error: "unauthorized" }, 401); const b: any = await req.json().catch(() => ({}));
             const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0]; const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {}; let A: [number, number][] = Array.isArray(d.a) ? d.a : [];
             const i = Math.max(0, Math.floor(Number(b.i) || 0)), t = Math.max(0, Number(b.t) || 0);

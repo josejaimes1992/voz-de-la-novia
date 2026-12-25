@@ -1,4 +1,9 @@
 [
+  { "v": "1.12.9", "fecha": "2026-12-25", "items": [
+    "Mensaje y Biblia en modo lectura: ya no aparece el cuadro de proyección. Sale solo en Culto en vivo, o si tocas «📺 Proyectar desde aquí» (y «✕ Ocultar» lo quita).",
+    "Sincronía del audio corregida: la IA a veces mezclaba los trocitos y el texto quedaba corrido. Ahora escucha un trocito a la vez y cada texto queda unido a su segundo exacto. Los mensajes ya sincronizados se vuelven a sincronizar solos.",
+    "Audio en español (Message Hub): mejor registro para detectar cuándo un mensaje no tiene audio."
+  ]},
   { "v": "1.12.8", "fecha": "2026-12-25", "items": [
     "Sincronía del audio más firme: si la IA está saturada, espera y vuelve a intentar; y si una respuesta llega cortada, aprovecha lo que sí llegó."
   ]},

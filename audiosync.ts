@@ -3,7 +3,7 @@
    se busca en el texto del mensaje para saber en qué segundo va cada parte. El texto que se muestra es siempre el del Mensaje. */
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { geminiAudioJSON } from "./ayuda.ts";
+import { geminiAudioText } from "./ayuda.ts";
 
 export type Auto = [number, number, number][]; // [párrafo, letra dentro del párrafo, segundo]
 const CLIP = 25;
@@ -50,7 +50,7 @@ export function align(paras: { t: string }[], wins: { t: number; text: string }[
   return keep.map(c => [W[c.pos].i, W[c.pos].o, Math.round(c.t * 10) / 10] as [number, number, number]);
 }
 
-const SYS = "You transcribe short clips from sermon recordings (William Branham; in English, or in Spanish, sometimes with an interpreter). For EACH clip, write exactly the words spoken, in order, as plain text, in the language they are spoken (do not translate). If a clip has no speech (music, singing, silence, noise), return an empty string for it. Do not summarize or add anything. Reply only JSON: {\"t\":[\"clip 1 text\",\"clip 2 text\",...]} with one string per clip, in the same order.";
+const SYS = "You transcribe one short clip from a sermon recording (William Branham; in English, or in Spanish, sometimes with an interpreter). Write exactly the words spoken, in order, as plain text, in the language they are spoken (do not translate). If there is no speech (music, singing, silence), reply with nothing. No comments, no labels, no timestamps.";
 export async function autoSync(url: string, paras: { t: string }[], log = (s: string) => console.log(s)): Promise<{ auto: Auto; dur: number; n: number } | { error: string }> {
   const dur = await duration(url); if (!dur) return { error: "sin duración" };
   const ts = windows(dur); const dir = mkdtempSync(`${tmpdir()}/vdn-sync-`); const clips: (Uint8Array | null)[] = new Array(ts.length).fill(null);
@@ -58,10 +58,11 @@ export async function autoSync(url: string, paras: { t: string }[], log = (s: st
     let next = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (next < ts.length) { const k = next++; clips[k] = await clip(url, ts[k], dir, k); } }));
     const wins: { t: number; text: string }[] = []; const ok = ts.map((t, k) => ({ t, c: clips[k] })).filter(x => x.c) as { t: number; c: Uint8Array }[];
     if (ok.length < 2) return { error: "no se pudo leer el audio" };
-    for (let b = 0; b < ok.length; b += 8) { const grp = ok.slice(b, b + 8);
-      const r: any = await geminiAudioJSON(SYS, grp.map(x => x.c));
-      if (r?.error === 429) return { error: "ocupado" };
-      const arr = Array.isArray(r?.t) ? r.t : []; grp.forEach((x, k) => wins.push({ t: x.t, text: String(arr[k] || "") })); }
+    /* Un trocito por pedido (3 a la vez): cada texto queda unido a su segundo exacto */
+    let busy = false, nx = 0; await Promise.all(Array.from({ length: 3 }, async () => { while (nx < ok.length && !busy) { const x = ok[nx++];
+      const r: any = await geminiAudioText(SYS, x.c); if (r && typeof r === "object") { busy = true; break; } wins.push({ t: x.t, text: typeof r === "string" ? r : "" }); } }));
+    if (busy && wins.filter(w => w.text.trim()).length < ok.length / 2) return { error: "ocupado" };
+    wins.sort((a, b) => a.t - b.t);
     if (!wins.some(w => w.text.trim())) return { error: "sin transcripción" };
     const auto = align(paras, wins); if (auto.length < 2) return { error: "sin coincidencias" }; log(`Sincronía: ${auto.length} puntos de ${ts.length} trocitos (${Math.round(dur / 60)} min)`);
     return { auto, dur, n: ts.length };

@@ -122,7 +122,8 @@ window.viewMensaje=function(){
     }
     h+=`<div class="ms-head"><button class="btn ghost" data-act="ms-back">${ICON.back}Mensajes</button><h2>${esc(s.title)}${s.place?`<small style="display:block;font-family:var(--f-ui);font-size:13.5px;color:var(--muted);font-weight:500;margin-top:2px">${esc(s.place)}</small>`:''}</h2><code style="color:var(--accent)">${esc(s.code||'')}</code>${can&&!msIsEn(s.id)?`<button class="btn" data-act="ms-edit">${ICON.edit}Editar</button>`:''}</div>${msAudBar()}
       <div class="bb-vlist" id="ms-plist" style="max-height:66vh">${s.paras.map((p,i)=>`<button class="ms-p${onP&&onP.id===s.id&&onP.p===i?' onscr':''}" data-act="ms-p" data-i="${i}" aria-current="${MS.p===i}" title="Doble clic: proyectar · Ctrl+clic en una palabra: proyectar desde ahí"><b>${esc(p.n)}</b>${msAudOk()?`<span class="ms-pplay" data-act="ms-aplay" data-i="${i}" role="button" title="Escuchar desde este párrafo">▶</span>`:''}<span class="t">${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}</span></button>`).join('')}</div>`;
-    if(can){ const P=MS.p!=null?s.paras[MS.p]:null; const steps=P?msSteps(P.t):0; const onThis=onP&&onP.id===s.id&&onP.p===MS.p;
+    if(can&&!lectLive(MS.live)) h+=lectCtlBtn();
+    if(can&&lectLive(MS.live)){ const P=MS.p!=null?s.paras[MS.p]:null; const steps=P?msSteps(P.t):0; const onThis=onP&&onP.id===s.id&&onP.p===MS.p;
       h+=`<div class="bb-bar">
         ${window.bbLiveBox?bbLiveBox(r):''}
         <span class="ref">${P?`Párrafo ${esc(P.n)}${onThis&&steps?` · ${Math.round((MS.part/steps)*100)}% leído`:''}`:'Elige un párrafo'}<small>${MS.live?'● En vivo · ↓↑ o ⏬⏫ bajan/suben el texto y pasan de párrafo · ▶◀ párrafo · F9 negro':'Enter, doble clic o “Proyectar” lo pone en pantalla'}</small></span>
@@ -134,7 +135,7 @@ window.viewMensaje=function(){
         <select id="ms-auto" class="bb-ver" title="Desplazamiento automático mientras se lee" aria-label="Desplazamiento automático">${[[0,'Auto: no'],[0.6,'Auto: lento'],[1,'Auto: normal'],[1.6,'Auto: rápido']].map(([v,t])=>`<option value="${v}" ${+MS.auto===v?'selected':''}>${t}</option>`).join('')}</select>
         <button class="btn" data-act="ms-mode" data-m="black" aria-pressed="${r&&r.mode==='black'}" title="F9">Negro</button>
         <button class="btn" data-act="ms-mode" data-m="logo" aria-pressed="${r&&r.mode==='logo'}">Logo</button>
-        <button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button></div>`; }
+        <button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button>${LECT.ctl&&!(typeof PJ!=='undefined'&&PJ.open)?'<button class="btn ghost" data-act="lect-ctl" data-on="0" title="Volver a solo lectura">✕ Ocultar</button>':''}</div>`; }
     return h+'</div>';
   }
   if(can&&!MS.en) h+=`<div class="ms-imp"><div class="ms-head"><b style="flex:1">Biblioteca: ${MS.list?MS.list.length:'…'} mensajes</b><label class="btn" style="cursor:pointer">＋ Importar mensajes<input type="file" id="ms-file" accept=".pdf,.txt,.zip,application/pdf,text/plain,application/zip" multiple hidden></label></div>
@@ -222,7 +223,7 @@ function msHlFor(sid,n){ try{ if(MS.hlTmp&&MS.hlTmp.sid===sid&&String(MS.hlTmp.n
 function msGoPara(i,keepFocus){ MS.p=i; MS.part=0; if(keepFocus) MS.focusQ=true; render(); setTimeout(msScroll,20); }
 function msOnScreen(){ const s=MS.cur, r=MS.remote; return !!(MS.live&&s&&r&&r.mode==='text'&&r.sermon&&r.sermon.id===s.id&&r.sermon.p===MS.p); }
 async function msProject(){
-  const s=MS.cur; if(!s||MS.p==null||!S.canWrite) return; const P=s.paras[MS.p]; const PT=msParaText(s,MS.p);
+  const s=MS.cur; if(!s||MS.p==null||!S.canWrite||!lectLive(MS.live)) return; const P=s.paras[MS.p]; const PT=msParaText(s,MS.p);
   /* Ctrl+clic en una palabra: el párrafo se proyecta desde esa palabra */
   const from=MS.fromP===MS.p&&MS.from>0&&MS.from<PT.length?MS.from:0; const T=from?'…'+PT.slice(from):PT;
   const steps=msSteps(T); MS.part=Math.max(0,Math.min(MS.part,steps));

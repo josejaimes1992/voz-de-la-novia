@@ -188,3 +188,22 @@ export async function geminiAudioJSON(system: string, clips: Uint8Array[], maxTo
   }
   return partial;
 }
+
+/* Gemini con un solo clip de audio: devuelve el texto tal cual (sin JSON, así no puede mezclar trocitos). "" = no se oye habla. */
+export async function geminiAudioText(system: string, clip: Uint8Array): Promise<string | null | { error: number }> {
+  const key = Bun.env.GEMINI_KEY; if (!key) return null;
+  const body = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ inline_data: { mime_type: "audio/mp3", data: Buffer.from(clip).toString("base64") } }] }], generationConfig: { temperature: 0, maxOutputTokens: 4000 } });
+  if (!goodModel && !discovered.length) await discover(key);
+  const base = discovered.length ? discovered : MODELS(); const list = goodModel ? [goodModel, ...base.filter(m => m !== goodModel)] : base;
+  for (const model of list) for (let tryN = 0; tryN < 4; tryN++) {
+    try {
+      const r = await fetch(`${BASE()}/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: AbortSignal.timeout(90000) });
+      if (r.status === 404 || r.status === 400 && /not found|not supported|audio/i.test(await r.clone().text())) break;
+      if (r.status === 503 || r.status === 500 || r.status === 429) { if (r.status === 429 && tryN >= 2) return { error: 429 }; await Bun.sleep(6000 * (tryN + 1)); continue; }
+      if (!r.ok) { console.error("Gemini audio:", model, r.status, (await r.text()).slice(0, 160)); break; }
+      const j: any = await r.json(); const t = (j.candidates?.[0]?.content?.parts || []).map((x: any) => x.text || "").join(" ").trim();
+      return /^(\[?(no speech|music|silence|sin habla|música|silencio)\]?\.?)$/i.test(t) ? "" : t;
+    } catch (e: any) { console.error("Gemini audio:", e?.message || e); }
+  }
+  return null;
+}

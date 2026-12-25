@@ -45,6 +45,7 @@ const BB_ALIAS={salmo:'Salmos',sl:'Salmos',ps:'Salmos',apoc:'Apocalipsis',rev:'A
 .bb-v[aria-current="true"] b{color:#fff}
 .bb-v.onscr{box-shadow:inset 4px 0 0 #e05a4f}
 .bb-bar{position:sticky;bottom:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:4px;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+.lect-ctl{display:flex;justify-content:flex-end;margin-top:6px}
 .bb-bar .ref{flex:1;min-width:140px;font-weight:700;font-size:15px}
 .bb-live{display:grid;gap:2px;flex:none;text-align:center}
 .bb-live small{font-size:11px;color:#e05a4f;font-weight:700}
@@ -129,7 +130,7 @@ window.viewBible=function(){
         </div>
       </div>
     </div>
-    ${can?`<div class="bb-bar">
+    ${can&&!lectLive(BB.live)?lectCtlBtn():''}${can&&lectLive(BB.live)?`<div class="bb-bar">
       ${bbLiveBox(r)}
       <span class="ref">${BB.v!=null?esc(bbRef(BB.b,BB.c,BB.v)):'Elige un versículo'}<small>${BB.live?'● En vivo · ▶ ◀ envían el siguiente · Enter o doble clic proyecta el marcado':'Enter, doble clic o “Proyectar” lo pone en pantalla'}</small></span>
       <button class="btn" data-act="bb-step" data-d="-1" aria-label="Versículo anterior">◀</button>
@@ -137,7 +138,7 @@ window.viewBible=function(){
       <button class="btn" data-act="bb-step" data-d="1" aria-label="Versículo siguiente">▶</button>
       <button class="btn" data-act="bb-mode" data-m="black" aria-pressed="${r&&r.mode==='black'}">Negro</button>
       <button class="btn" data-act="bb-mode" data-m="logo" aria-pressed="${r&&r.mode==='logo'}">Logo</button>
-      <button class="btn" data-act="md-open" title="Proyectar PowerPoint, PDF o imágenes">🖼 Medios</button><button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button>
+      <button class="btn" data-act="md-open" title="Proyectar PowerPoint, PDF o imágenes">🖼 Medios</button><button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button>${LECT.ctl&&!(typeof PJ!=='undefined'&&PJ.open)?'<button class="btn ghost" data-act="lect-ctl" data-on="0" title="Volver a solo lectura">✕ Ocultar</button>':''}
     </div>`:''}
     <p class="bb-note">${esc(BB.data.name)} · ${esc(BB.data.note||'')}</p>
   </div>`;
@@ -205,6 +206,11 @@ function bbAfter(){
 function bbPickBook(b){ const bk=bbBooks()[b]; BB.b=b; BB.c=0; BB.v=null; BB.sel=0; BB.q=bk[1]+' '; BB.focusQ=true; render(); }
 function bbGo(b,c,v){ BB.b=b; BB.c=c; BB.v=v; BB.q=''; render(); }
 /* Vista previa de lo que está en pantalla ahora */
+/* La barra de proyección solo se muestra en vivo: con Culto en vivo abierto, si ya se está proyectando desde aquí, o si se pidió con «Proyectar desde aquí». En modo lectura no estorba. */
+window.LECT={ctl:false};
+function lectLive(live){ return !!(live||LECT.ctl||(typeof PJ!=='undefined'&&PJ.open)); }
+function lectCtlBtn(){ return `<div class="lect-ctl"><button class="btn sm ghost" data-act="lect-ctl" data-on="1" title="Muestra los controles para proyectar en la pantalla">📺 Proyectar desde aquí</button></div>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-act="lect-ctl"]'); if(!b) return; LECT.ctl=b.dataset.on==='1'; if(!LECT.ctl){ try{ if(typeof BB!=='undefined') BB.live=false; if(typeof MS!=='undefined') MS.live=false; }catch{} } render(); });
 function bbLiveBox(r){
   const x=BB.style||{}; const bg=x.img?`url('${x.img}') center/cover, ${x.bg||'#000'}`:(x.bg||'#000');
   const mdImg=r&&r.mode==='text'&&r.media?`<img src="/medio/${esc(r.media.id)}/${r.media.n}.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2">`:'';
@@ -212,7 +218,7 @@ function bbLiveBox(r){
   return `<div class="bb-live" title="En pantalla ahora"><div class="bb-scr" style="background:${bg};position:relative;overflow:hidden">${mdImg}${x.img?`<i style="opacity:${x.dim??.35}"></i>`:''}<span style="color:${x.color||'#fff'}">${txt}</span>${r&&r.mode==='text'&&r.ref?`<em style="color:${x.ref||'#e9c45a'}">${esc(r.ref)}</em>`:''}</div><small>${!r?'Pantalla':r.mode==='black'?'■ Negro':r.mode==='logo'?'Logo':'● En pantalla'}</small></div>`;
 }
 async function bbProject(){
-  if(BB.v==null||!S.canWrite) return; const bk=bbBooks()[BB.b]; const text=bk[3][BB.c][BB.v]||''; const ref=bbRef(BB.b,BB.c,BB.v);
+  if(BB.v==null||!S.canWrite||!lectLive(BB.live)) return; const bk=bbBooks()[BB.b]; const text=bk[3][BB.c][BB.v]||''; const ref=bbRef(BB.b,BB.c,BB.v);
   const st={mode:'text',title:ref,text,label:BB.data.id,ref:`${ref} · ${BB.data.id}`,songId:null,programId:null,idx:BB.v,total:bk[3][BB.c].length,bible:{b:BB.b,c:BB.c,v:BB.v}};
   BB.remote=st; BB.live=true; render();
   try{ BB.remote=await api('/api/proyector',{method:'POST',body:JSON.stringify(st)}); }
