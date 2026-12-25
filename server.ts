@@ -209,10 +209,10 @@ async function esAudioUrl(code: string): Promise<string | null> {
   try { const x = await fetch("https://www.messagehub.info/es/listen.do?ref_num=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
     if (x.ok) { const html = await x.text(); const m = html.match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?(?:\.\.)?\/?mp3\/[^"'\s<>()]+?\.mp3/i);
       if (m) { const path = m[0].replace(/^https?:\/\/(?:www\.)?messagehub\.info/i, "").replace(/^(?:\.\.)?\/?/, "/"); found = "https://www.messagehub.info" + path; }
-      else { const k = html.search(/audio|\.mp3/i); console.log("Audio ES", code, "página sin mp3", html.length, "bytes", k >= 0 ? JSON.stringify(html.slice(Math.max(0, k - 150), k + 250)) : JSON.stringify(html.slice(0, 300))); } }
+    }
     else { console.error("Audio ES", code, x.status); return null; }
   } catch (e: any) { console.error("Audio ES", code, e?.message || e); return null; }
-  console.log("Audio ES", code, found ? "ok" : "sin mp3 en la página");
+  if (found) console.log("Audio ES", code, "ok");
   if (found) ES_AUDIO_MEM.set(code, found);
   await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audio_es', ${code}, ${JSON.stringify({ url: found, at: Date.now(), v: 2 })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
   return found; }
@@ -1294,4 +1294,11 @@ console.log("Voz de la Novia escuchando en", Bun.env.PORT ?? 3000);
 /* Completa ciudad y nombre de los mensajes con el catálogo público (al arrancar) */
 if (EN && !Bun.env.DESKTOP) setTimeout(() => { seedEnglishSermons(db, appPath("./data/sermons-en-index.json"), () => resetIndex()).catch(e => console.error("Sermons (EN)", e)); }, 3000);
 if (!EN && !Bun.env.DESKTOP) setTimeout(() => { seedEnglishSermons(db, EN_INDEX(), () => resetIndex("sermons_en"), "sermons_en").catch(e => console.error("Mensajes en inglés", e)); }, 90000);
+/* Revisa una vez qué mensajes de la biblioteca tienen audio en español en Message Hub (despacio: 2 a la vez) y deja el enlace guardado */
+async function esAudioScan() { try { const L = await sermonsAll(db); const codes = [...new Set(L.map((x: any) => String(x.code || "").toUpperCase()).filter((c: string) => /^\d\d-\d{4}/.test(c)))];
+  let i = 0, ok = 0, no = 0; const t0 = Date.now();
+  await Promise.all([0, 1].map(async () => { while (i < codes.length) { const c = codes[i++]; const u = await esAudioUrl(c).catch(() => null); if (u) ok++; else no++; await Bun.sleep(400); } }));
+  const r = await db`SELECT count(*)::int AS n FROM docs WHERE col = 'audio_es' AND data->>'url' IS NOT NULL`;
+  console.log(`Audio ES revisión: ${ok} con audio, ${no} sin audio, de ${codes.length} mensajes (guardados con audio: ${r[0].n}) en ${Math.round((Date.now() - t0) / 60000)} min`); } catch (e) { console.error("Audio ES revisión", e); } }
+if (!EN && !Bun.env.DESKTOP) setTimeout(esAudioScan, 120000);
 if (!EN) setTimeout(() => { syncSermonMeta(db).then(r => console.log("Mensajes: catálogo", JSON.stringify(r))).catch(e => console.error("Catálogo de mensajes", e)); }, 5000);
