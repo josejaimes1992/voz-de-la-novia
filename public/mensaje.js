@@ -45,9 +45,8 @@ window.viewMensaje=function(){
   const can=S.canWrite; const r=MS.remote||(typeof PJ!=='undefined'&&PJ.remote)||null; const onP=r&&r.mode==='text'&&r.sermon?r.sermon:null;
   let h=`<div class="bb">
     ${MS.curId&&MS.cur?`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-qin" type="search" autocomplete="off" placeholder="Buscar en este mensaje…" value="${esc(MS.qIn||'')}" aria-label="Buscar en este mensaje"></div><button class="btn ghost" data-act="ms-back" title="Volver a la lista y buscar en todos los mensajes">Buscar en todos</button></div>
-    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-q" type="search" autocomplete="off" placeholder="${MS.deep?'Escribe lo que recuerdas, aunque no sea exacto, y presiona Enter':'Busca una frase en todos los mensajes, un título o un código (65-1125)'}" value="${esc(MS.q)}" aria-label="Buscar en el Mensaje"></div></div>
-    <div class="ms-deep-btns"><button class="btn sm${MS.deep?' pri':''}" data-act="ms-deep" aria-pressed="${!!MS.deep}" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🦅 Búsqueda profunda${MS.deep?' ✓':''}</button>${MS.deep?'<button class="btn sm pri" data-act="ms-deep-go">🔍 Buscar a fondo</button>':''}</div>
-    ${MS.deep?'<p class="bb-note ms-deep-note">🦅 <b>Búsqueda profunda:</b> lee lo que recuerdas e intenta varias maneras de encontrarlo, aunque las palabras no sean exactas (faltas de ortografía, otro orden, palabras parecidas). Tarda más que la búsqueda normal. <b>Solo muestra párrafos reales del Mensaje</b>, tal como están escritos.</p>':''}
+    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-q" type="search" autocomplete="off" placeholder="Busca una frase en todos los mensajes, un título o un código (65-1125)" value="${esc(MS.q)}" aria-label="Buscar en el Mensaje"></div></div>
+    <div class="ms-deep-btns"><button class="btn sm${MS.deep?' pri':''}" data-act="ms-deep" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🦅 Búsqueda profunda</button>${MS.deep?'<button class="btn sm ghost" data-act="ms-deep-off">← Volver a la búsqueda normal</button>':'<small class="bb-note">¿No lo encuentras? Escribe lo que recuerdes, aunque no sea exacto, y toca <b>Búsqueda profunda</b>.</small>'}</div>
     <div id="ms-res" class="bb-sug">${msResHtml()}</div>`}`;
   if(MS.curId){
     const s=MS.cur;
@@ -95,9 +94,9 @@ function msInHtml(){ const H=msInHits(); if(!H) return ''; if(!H.length) return 
   return `<p class="bb-note" style="margin:0 2px">${H.length} ${H.length===1?'párrafo':'párrafos'} · Enter va al siguiente</p>`+H.slice(0,40).map(h=>`<button data-act="ms-inhit" data-i="${h.i}"><b>Párrafo ${esc(h.n)}</b><small class="ms-snip">${msMark(h.snip,MS.qIn)}</small></button>`).join(''); }
 function msDeepHtml(){ const R=MS.dres; if(!R) return ''; if(R.loading) return '<p class="bb-note">🦅 Buscando a fondo… (puede tardar unos segundos)</p>'; if(R.err) return '<p class="bb-note">No se pudo buscar ahora. Inténtalo de nuevo.</p>';
   const row=x=>`<button data-act="ms-go" data-id="${esc(x.id)}" data-n="${esc(x.n)}"><b>${esc(x.code)} · Párrafo ${esc(x.n)}</b> <span class="bb-note">${esc(x.title)}</span><small class="ms-snip">${msMarkDeep(x.snip,R.palabras||[])}</small></button>`;
-  let h=''; if((R.picks||[]).length) h+=`<p class="bb-note ms-deep-h">✨ Los que mejor coinciden con lo que recuerdas</p>`+R.picks.map(row).join('');
+  let h='<p class="bb-note ms-deep-note">🦅 <b>Búsqueda profunda:</b> probó varias maneras de encontrar lo que recuerdas (palabras parecidas, faltas de ortografía, otro orden). Solo muestra párrafos reales del Mensaje, tal como están escritos.</p>'; if((R.picks||[]).length) h+=`<p class="bb-note ms-deep-h">✨ Los que mejor coinciden con lo que recuerdas</p>`+R.picks.map(row).join('');
   if((R.others||[]).length) h+=`<p class="bb-note ms-deep-h">${(R.picks||[]).length?'Otros parecidos':R.ia===false?'Ordenados por parecido (sin la ayuda de la IA: sin internet o se alcanzó el límite)':'Parecidos'}</p>`+R.others.map(row).join('');
-  return h||'<p class="bb-note">No encontré nada parecido. Prueba con otras palabras que recuerdes (un nombre, un lugar, una palabra poco común).</p>'; }
+  return (R.picks||[]).length||(R.others||[]).length?h:'<p class="bb-note">No encontré nada parecido. Prueba con otras palabras que recuerdes (un nombre, un lugar, una palabra poco común).</p>'; }
 /* Resalta las palabras recordadas y sus parecidas (misma raíz) */
 function msMarkDeep(text,words){ let out=esc(text); for(const w of words){ const st=w.length>6?w.slice(0,Math.max(4,w.length-3)):w; const re=new RegExp('(?<![\\p{L}])('+st.split('').map(c=>({a:'[aáà]',e:'[eéè]',i:'[iíì]',o:'[oóò]',u:'[uúùü]',n:'[nñ]',b:'[bv]',v:'[bv]',s:'[szc]',z:'[szc]'}[c]||c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))).join('')+'[\\p{L}]*)','giu'); out=out.replace(re,'<mark>$1</mark>'); } return out; }
 async function msDeep(){ const q=MS.q.trim(); if(q.length<3){ toast('Escribe un poco más de lo que recuerdas.'); return; } const my=++MS.seq||(MS.seq=1); MS.dres={loading:true}; const b=$('#ms-res'); if(b) b.innerHTML=msDeepHtml();
@@ -108,7 +107,7 @@ function msResHtml(){
   if(!MS.q.trim()) return ''; const R=MS.res; if(!R) return '<p class="bb-note">Buscando…</p>';
   let h=''; for(const t of R.titles||[]) h+=`<button data-act="ms-open" data-id="${esc(t.id)}"><b>${esc(t.code)} · ${esc(t.title)}</b>${t.place?`<small>${esc(t.place)}</small>`:''}</button>`;
   for(const x of R.paras||[]) h+=`<button data-act="ms-go" data-id="${esc(x.id)}" data-n="${esc(x.n)}"><b>${esc(x.code)} · Párrafo ${esc(x.n)}</b> <span class="bb-note">${esc(x.title)}</span><small class="ms-snip">${msMark(x.snip,MS.q)}</small></button>`;
-  if(!h) h='<p class="bb-note">Sin resultados.</p>'; if(R.more) h+='<p class="bb-note">Hay más resultados: agrega otra palabra para afinar.</p>';
+  if(!h) h='<p class="bb-note">No aparece con esas palabras exactas. Toca <button class="btn sm" data-act="ms-deep" style="display:inline-flex;margin:0 4px">🦅 Búsqueda profunda</button> para buscarlo aunque no sea exacto.</p>'; if(R.more) h+='<p class="bb-note">Hay más resultados: agrega otra palabra para afinar.</p>';
   return h;
 }
 async function msSearch(){
@@ -213,7 +212,7 @@ function msAfter(){
     qn.addEventListener('input',e=>{ MS.qIn=e.target.value; MS.inIdx=-1; clearTimeout(MS.ti); MS.ti=setTimeout(upd,120); });
     qn.addEventListener('keydown',e=>{ if(e.key==='Escape'){ MS.qIn=''; qn.value=''; upd(); qn.blur(); } else if(e.key==='Enter'){ e.preventDefault(); const H=msInHits(); if(H&&H.length){ MS.inIdx=((MS.inIdx??-1)+1)%H.length; msGoPara(H[MS.inIdx].i,true); } } });
     if(MS.focusQ){ MS.focusQ=false; qn.focus(); const n=qn.value.length; try{ qn.setSelectionRange(n,n); }catch{} } }
-  const qi=$('#ms-q'); if(qi){ qi.addEventListener('input',e=>{ MS.q=e.target.value; if(MS.deep) return; clearTimeout(MS.t); MS.res=null; const b=$('#ms-res'); if(b&&!MS.q.trim()) b.innerHTML=''; MS.t=setTimeout(msSearch,220); });
+  const qi=$('#ms-q'); if(qi){ qi.addEventListener('input',e=>{ MS.q=e.target.value; if(MS.deep){ MS.deep=false; MS.dres=null; const bt=document.querySelector('.ms-deep-btns'); if(bt) bt.outerHTML=`<div class="ms-deep-btns"><button class="btn sm" data-act="ms-deep" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🦅 Búsqueda profunda</button><small class="bb-note">¿No lo encuentras? Escribe lo que recuerdes, aunque no sea exacto, y toca <b>Búsqueda profunda</b>.</small></div>`; } clearTimeout(MS.t); MS.res=null; const b=$('#ms-res'); if(b&&!MS.q.trim()) b.innerHTML=''; MS.t=setTimeout(msSearch,220); });
     qi.addEventListener('keydown',e=>{ if(e.key==='Enter'&&MS.deep){ e.preventDefault(); msDeep(); return; } if(e.key==='Escape'){ MS.q=''; qi.value=''; MS.res=null; $('#ms-res').innerHTML=''; qi.blur(); } });
     if(MS.focusQ){ MS.focusQ=false; qi.focus(); const n=qi.value.length; try{ qi.setSelectionRange(n,n); }catch{} } }
   const L=$('#ms-plist'); if(L){ L.scrollTop=MS.listScroll||0; L.addEventListener('scroll',()=>{ MS.listScroll=L.scrollTop; },{passive:true}); }
@@ -223,8 +222,8 @@ function msAfter(){
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act, d=el.dataset;
   if(a==='ms-open') msOpen(d.id,null);
-  else if(a==='ms-deep'){ MS.deep=!MS.deep; MS.res=null; MS.dres=null; MS.focusQ=true; render(); if(!MS.deep&&MS.q.trim().length>1) msSearch(); }
-  else if(a==='ms-deep-go'){ msDeep(); }
+  else if(a==='ms-deep'){ if(MS.q.trim().length<3){ toast('Escribe en el buscador lo que recuerdas y luego toca Búsqueda profunda.'); const qi=$('#ms-q'); if(qi) qi.focus(); } else { MS.deep=true; render(); msDeep(); } }
+  else if(a==='ms-deep-off'){ MS.deep=false; MS.dres=null; render(); if(MS.q.trim().length>1) msSearch(); }
   else if(a==='ms-go'){ (async()=>{ const gq=MS.deep?'':MS.q; await msOpen(d.id,null); const s=MS.cur; if(!s) return; MS.qIn=gq; const i=s.paras.findIndex(p=>p.n===d.n); MS.p=i>=0?i:null; MS.part=0; render(); setTimeout(msScroll,30); })(); }
   else if(a==='ms-back'){ MS.curId=null; MS.p=null; MS.edit=false; render(); }
   else if(a==='ms-edit'){ MS.edit=true; V.confirm=null; render(); window.scrollTo(0,0); }

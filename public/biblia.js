@@ -7,7 +7,7 @@ const BB_ALIAS={salmo:'Salmos',sl:'Salmos',ps:'Salmos',apoc:'Apocalipsis',rev:'A
 (function(){ const st=document.createElement('style'); st.textContent=`
 .bb{display:grid;gap:12px}
 .bb-find{display:flex;gap:8px;align-items:center}
-.bb-find .search{flex:1}.ms-deep-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ms-deep-btns .btn{font-size:13.5px;padding:7px 12px}.ms-deep-note{margin:8px 2px 0}
+.bb-find .search{flex:1}.ms-deep-btns{display:flex;gap:8px 10px;flex-wrap:wrap;margin-top:8px;align-items:center}.ms-deep-btns small{flex:1 1 220px}.ms-deep-btns .btn{font-size:13.5px;padding:7px 12px}.ms-deep-note{margin:8px 2px 0}
 .bb-sug{display:grid;gap:4px;max-height:50vh;overflow:auto}
 .bb-sug button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;color:inherit;font:inherit;cursor:pointer}
 .bb-sug button b{color:var(--accent)}
