@@ -57,19 +57,28 @@ const msAudKey=s=>(msIsEn(s.id)?'en:':'')+(s.code||s.id);
 const msAudQ=()=>msIsEn(MSA.code)?'?en=1':'';
 async function msAudLoad(){ const s=MS.cur; if(!s) return; const code=msAudKey(s); if(MSA.code===code&&MSA.info) return; MSA.code=code; MSA.info=null; MSA.now=-1;
   try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(code.replace(/^en:/,''))+msAudQ()); if(MSA.code!==code) return; MSA.info=r; }catch{ MSA.info={url:null,anchors:[]}; }
-  if(MSA.info&&MSA.info.url){ const a=msAudEl(); if(a.dataset.code!==code){ a.pause(); a.dataset.code=code; a.src=MSA.info.url; } render(); } }
+  if(MSA.info&&MSA.info.url){ const a=msAudEl(); if(a.dataset.code!==code){ a.pause(); a.dataset.code=code; a.src=MSA.info.url; } render(); }
+  if(MSA.info&&MSA.info.syncing) msAudPoll(code); }
+/* Mientras la nube sincroniza, se pregunta cada 30 s; al terminar se aplica sin cortar el audio */
+function msAudPoll(code){ clearTimeout(MSA.pt); MSA.pt=setTimeout(async()=>{ if(MSA.code!==code) return; try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(code.replace(/^en:/,''))+msAudQ()); if(MSA.code!==code) return;
+  MSA.info={...MSA.info,auto:r.auto||[],anchors:r.anchors||MSA.info.anchors,syncing:r.syncing}; MSA.now=-1; const src=document.querySelector('#ms-audio .ms-aud-src'); if(src&&!r.syncing&&(r.auto||[]).length){ toast('✓ El audio ya está sincronizado con el texto.'); render(); } if(r.syncing) msAudPoll(code); }catch{ msAudPoll(code); } },30000); }
 function msAudBar(){ if(!msAudOk()) return ''; const a=msAudEl(), d=a.duration||0, t=a.currentTime||0, R=MS.p!=null?MS.cur.paras[MS.p]:null;
   return `<div class="ms-audio" id="ms-audio"><button class="btn pri ms-aud-play" data-act="ms-aud" data-op="${a.paused?'play':'pause'}" aria-label="${a.paused?'Reproducir':'Pausa'}">${a.paused?'▶':'⏸'}</button>
     <span class="ms-aud-t" id="ms-aud-t">${msHms(t)} / ${d?msHms(d):'--:--'}</span><input type="range" id="ms-aud-seek" min="0" max="${Math.max(1,Math.round(d))}" step="1" value="${Math.round(t)}" aria-label="Posición del audio">
     <select id="ms-aud-rate" aria-label="Velocidad">${[0.75,1,1.25,1.5,1.75,2].map(v=>`<option value="${v}" ${a.playbackRate===v?'selected':''}>${v}×</option>`).join('')}</select>
     <label class="ms-aud-follow"><input type="checkbox" id="ms-aud-follow" ${MSA.follow?'checked':''}> Seguir el texto</label>
     ${S.canWrite&&R?`<button class="btn sm ghost" data-act="ms-aud-mark" title="Si el audio va adelantado o atrasado: pon el audio justo donde empieza el párrafo marcado y toca aquí">📍 El párrafo ${esc(R.n)} empieza aquí</button>`:''}
-    <small class="ms-aud-src">🔊 Voz original · branham.org${(MSA.info.anchors||[]).length?` · ${MSA.info.anchors.length} ${MSA.info.anchors.length===1?'marca':'marcas'} de sincronía`:''}</small></div>`; }
+    <small class="ms-aud-src">🔊 Voz original · branham.org${(MSA.info.auto||[]).length?' · ✓ Sincronizado automáticamente':MSA.info.syncing?' · ⏳ Sincronizando el audio con el texto (unos minutos)…':''}${(MSA.info.anchors||[]).length?` · ${MSA.info.anchors.length} ${MSA.info.anchors.length===1?'marca':'marcas'} del equipo`:''}</small></div>`; }
 const msHms=x=>{ x=Math.max(0,Math.floor(x||0)); const h=Math.floor(x/3600), m=Math.floor(x%3600/60), s2=String(x%60).padStart(2,'0'); return h?`${h}:${String(m).padStart(2,'0')}:${s2}`:`${m}:${s2}`; };
 /* Dónde empieza cada párrafo: proporcional al largo del texto, corregido con las marcas que haya puesto el equipo */
 function msAudMap(){ const P=MS.cur.paras, d=msAudEl().duration||0; const cum=[0]; for(const p of P) cum.push(cum[cum.length-1]+p.t.length+40); const tot=cum[cum.length-1]||1;
-  const pts=[[0,0],...(MSA.info.anchors||[]).filter(a=>a[0]>0&&a[0]<P.length).map(a=>[cum[a[0]],a[1]]),[tot,d]].sort((x,y)=>x[0]-y[0]);
-  return {cum,pts}; }
+  /* Las marcas del equipo mandan; los puntos automáticos llenan entre ellas (si alguno contradice el orden, se descarta) */
+  const man=(MSA.info.anchors||[]).filter(a=>a[0]>0&&a[0]<P.length).map(a=>[cum[a[0]],a[1],1]);
+  const aut=(MSA.info.auto||[]).filter(a=>a[0]>=0&&a[0]<P.length).map(a=>[cum[a[0]]+Math.min(a[1],P[a[0]].t.length),a[2],0]);
+  const all=[...man,...aut].sort((x,y)=>x[0]-y[0]||y[2]-x[2]); const out=[[0,0]];
+  for(let k=0;k<all.length;k++){ const q=all[k], last=out[out.length-1]; if(q[2]){ while(out.length>1&&(out[out.length-1][1]>=q[1]||out[out.length-1][0]>=q[0])&&!out[out.length-1][2]) out.pop(); out.push(q); continue; }
+    const nm=all.slice(k+1).find(x=>x[2]); if(q[1]>last[1]&&q[0]>last[0]&&(!nm||q[1]<nm[1])&&(!d||q[1]<d)) out.push(q); }
+  out.push([tot,Math.max(d,out[out.length-1][1]+1)]); return {cum,pts:out}; }
 function msAudTimeOf(i){ const {cum,pts}=msAudMap(), c=cum[i]; for(let k=1;k<pts.length;k++) if(c<=pts[k][0]){ const [c0,t0]=pts[k-1],[c1,t1]=pts[k]; return t0+(c1>c0?(c-c0)/(c1-c0):0)*(t1-t0); } return 0; }
 function msAudParaAt(t){ const {cum,pts}=msAudMap(); let c=0; for(let k=1;k<pts.length;k++) if(t<=pts[k][1]){ const [c0,t0]=pts[k-1],[c1,t1]=pts[k]; c=c0+(t1>t0?(t-t0)/(t1-t0):0)*(c1-c0); break; }
   let lo=0, hi=cum.length-2; while(lo<hi){ const mid=(lo+hi+1)>>1; if(cum[mid]<=c) lo=mid; else hi=mid-1; } return lo; }

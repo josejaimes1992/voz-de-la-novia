@@ -1,6 +1,7 @@
 // Voz de la Novia — servidor (Bun + Postgres)
 import { EN, i18nInit, i18nOut } from "./i18n.ts";
 import { seedEnglishSermons, englishList, fetchEnglish } from "./sermons-en.ts";
+import { autoSync } from "./audiosync.ts";
 import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
 import { registroRoute } from "./registro.ts";
 import { makeDb, appPath, tool } from "./db.ts";
@@ -197,6 +198,16 @@ async function enDoc(code0: string) { const code = String(code0 || "").toUpperCa
   if (Bun.env.DESKTOP) { if (EN_MEM.size > 40) EN_MEM.delete(EN_MEM.keys().next().value!); EN_MEM.set(code, { ...d, id: "en:" + code }); }
   else await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('sermons_en', ${code}, ${JSON.stringify(d)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO NOTHING`;
   return { ...d, id: "en:" + code }; }
+/* Sincronía automática (en la nube): una a la vez, en segundo plano; el resultado queda guardado para todos */
+const SYNC_Q: { sid: string; code: string; url: string }[] = []; let SYNC_BUSY = ""; 
+function syncQueue(sid: string, code: string, url: string) { if (Bun.env.DESKTOP || SYNC_BUSY === sid || SYNC_Q.some(x => x.sid === sid)) return; if (SYNC_Q.length < 30) SYNC_Q.push({ sid, code, url }); syncNext(); }
+async function syncNext() { if (SYNC_BUSY || !SYNC_Q.length) return; const job = SYNC_Q.shift()!; SYNC_BUSY = job.sid;
+  try { const doc: any = EN ? await sermonById(job.code) : await enDoc(job.code); const res: any = doc?.paras?.length ? await autoSync(job.url, doc.paras) : { error: "sin texto" };
+    const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${job.sid}`)[0]; const d = r ? parseJ(r.data) : {};
+    const nd = res.error ? { ...d, autoErr: res.error, autoErrAt: Date.now() } : { ...d, auto: res.auto, autoAt: Date.now(), autoErr: undefined, autoErrAt: undefined };
+    if (res.error) console.error("Sincronía", job.code, res.error);
+    await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audiosync', ${job.sid}, ${JSON.stringify(nd)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
+  } catch (e) { console.error("Sincronía", job.code, e); } finally { SYNC_BUSY = ""; setTimeout(syncNext, 3000); } }
 async function sermonById(id: string) { if (/^en:/i.test(id)) return enDoc(id.slice(3)); const r = await db`SELECT data FROM docs WHERE col = 'sermons' AND id = ${id}`; return r[0] ? parseJ(r[0].data) : null; }
 const STATIC: Record<string, string> = { "/drive-mode.js": "text/javascript; charset=utf-8", "/tour.js": "text/javascript; charset=utf-8", "/ortografia.js": "text/javascript; charset=utf-8", "/profesor.js": "text/javascript; charset=utf-8", "/dl-ayuda.js": "text/javascript; charset=utf-8", "/ayuda-luz.jpg": "image/jpeg", "/mi-iglesia.js": "text/javascript; charset=utf-8", "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/vdn-logo.png": "image/png", "/shalom-logo.png": "image/png", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/og-portada.jpg": "image/jpeg", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
@@ -729,13 +740,16 @@ const SERVER = Bun.serve({
         const au = p.match(/^\/api\/sermons\/audio\/([\w-]{6,12})(\/marca)?$/);
         if (au) { const code = au[1].toUpperCase(); const enA = EN || url.searchParams.get("en") === "1"; const sid = (EN || !enA ? "aud-" : "aud-en-") + code;
           if (!au[2] && req.method === "GET") { const aurl = enA ? (await audioMap())[code] || (await audioMap())[code.replace(/[A-Z]$/, "")] || null : null; const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0];
-            if (!r && Bun.env.DESKTOP && enA) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio/" + code + "?en=1", { signal: AbortSignal.timeout(8000) }); if (x.ok) { const j: any = await x.json(); return json({ url: aurl, anchors: Array.isArray(j.anchors) ? j.anchors : [], by: j.by || "" }); } } catch {} }
-            const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {}; return json({ url: aurl, anchors: Array.isArray(d.a) ? d.a : [], by: d.by || "" }); }
+            if (!r && Bun.env.DESKTOP && enA) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio/" + code + "?en=1", { signal: AbortSignal.timeout(8000) }); if (x.ok) { const j: any = await x.json(); return json({ url: aurl, anchors: Array.isArray(j.anchors) ? j.anchors : [], auto: Array.isArray(j.auto) ? j.auto : [], syncing: !!j.syncing, by: j.by || "" }); } } catch {} }
+            const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {};
+            if (aurl && !Bun.env.DESKTOP && !Array.isArray(d.auto) && !(d.autoErrAt && Date.now() - d.autoErrAt < (d.autoErr === "ocupado" ? 1800_000 : 6 * 3600_000))) syncQueue(sid, code, aurl);
+            const syncing = SYNC_BUSY === sid || SYNC_Q.some(x => x.sid === sid);
+            return json({ url: aurl, anchors: Array.isArray(d.a) ? d.a : [], auto: Array.isArray(d.auto) ? d.auto : [], syncing, by: d.by || "" }); }
           if (au[2] && req.method === "POST") { if (!user) return json({ error: "unauthorized" }, 401); const b: any = await req.json().catch(() => ({}));
             const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0]; const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {}; let A: [number, number][] = Array.isArray(d.a) ? d.a : [];
             const i = Math.max(0, Math.floor(Number(b.i) || 0)), t = Math.max(0, Number(b.t) || 0);
             A = A.filter(x => x[0] !== i); if (!b.borrar) A.push([i, Math.round(t * 10) / 10]); A.sort((x, y) => x[0] - y[0]); A = A.filter((x, k) => k === 0 || x[1] > A[k - 1][1]).slice(0, 400);
-            await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audiosync', ${sid}, ${JSON.stringify({ a: A, by: user.name })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
+            await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audiosync', ${sid}, ${JSON.stringify({ ...d, a: A, by: user.name })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
             return json({ anchors: A }); } }
         /* Búsqueda profunda: en la PC se usa la IA de la nube (si hay internet); si no, solo la búsqueda propia */
         if (p === "/api/sermons/profunda" && req.method === "GET") { const q = url.searchParams.get("q") ?? "";

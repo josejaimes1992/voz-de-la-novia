@@ -1,4 +1,9 @@
 [
+  { "v": "1.12.6", "fecha": "2026-12-25", "items": [
+    "Audio del Mensaje: ahora se sincroniza solo con los párrafos. El servidor escucha trocitos del audio a lo largo de todo el mensaje, los ubica en el texto y así sabe en qué segundo empieza cada parte, aunque haya cantos, oraciones o partes sin transcribir.",
+    "La primera vez que alguien abre un mensaje, la sincronización tarda unos minutos (se ve «⏳ Sincronizando…»). Después queda guardada para todos.",
+    "Las marcas 📍 del equipo siguen funcionando y tienen prioridad sobre la sincronización automática."
+  ]},
   { "v": "1.12.5", "fecha": "2026-12-25", "items": [
     "Mensaje: nuevo botón 🇪🇸 Español / 🇺🇸 English. En inglés ves los 1.206 mensajes tal como los publicó Voice of God Recordings (no es traducción automática), con su búsqueda y el audio original de cada uno.",
     "Si tienes un mensaje abierto y cambias de idioma, se abre el mismo mensaje en el otro idioma y en el mismo párrafo.",
