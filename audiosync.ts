@@ -51,20 +51,23 @@ export function align(paras: { t: string }[], wins: { t: number; text: string }[
 }
 
 const SYS = "You transcribe one short clip from a sermon recording (William Branham; in English, or in Spanish, sometimes with an interpreter). Write exactly the words spoken, in order, as plain text, in the language they are spoken (do not translate). If there is no speech (music, singing, silence), reply with nothing. No comments, no labels, no timestamps.";
-export async function autoSync(url: string, paras: { t: string }[], log = (s: string) => console.log(s)): Promise<{ auto: Auto; dur: number; n: number } | { error: string }> {
+/* Orden de trabajo: primero un trocito cada ~8 minutos (sincronía gruesa en ~1 minuto), luego se va afinando */
+function passes(n: number) { const seen = new Set<number>(), out: number[] = []; for (const st of [8, 4, 2, 1]) for (let k = 0; k < n; k += st) if (!seen.has(k)) { seen.add(k); out.push(k); } return out; }
+export async function autoSync(url: string, paras: { t: string }[], log = (s: string) => console.log(s), onPartial?: (auto: Auto) => Promise<void> | void): Promise<{ auto: Auto; dur: number; n: number } | { error: string }> {
   const dur = await duration(url); if (!dur) return { error: "sin duración" };
-  const ts = windows(dur); const dir = mkdtempSync(`${tmpdir()}/vdn-sync-`); const clips: (Uint8Array | null)[] = new Array(ts.length).fill(null);
+  const ts = windows(dur); const dir = mkdtempSync(`${tmpdir()}/vdn-sync-`); const order = passes(ts.length); const t0 = Date.now();
   try {
-    let next = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (next < ts.length) { const k = next++; clips[k] = await clip(url, ts[k], dir, k); } }));
-    const wins: { t: number; text: string }[] = []; const ok = ts.map((t, k) => ({ t, c: clips[k] })).filter(x => x.c) as { t: number; c: Uint8Array }[];
-    if (ok.length < 2) return { error: "no se pudo leer el audio" };
-    /* Un trocito por pedido (3 a la vez): cada texto queda unido a su segundo exacto */
-    let busy = false, nx = 0; await Promise.all(Array.from({ length: 3 }, async () => { while (nx < ok.length && !busy) { const x = ok[nx++];
-      const r: any = await geminiAudioText(SYS, x.c); if (r && typeof r === "object") { busy = true; break; } wins.push({ t: x.t, text: typeof r === "string" ? r : "" }); } }));
-    if (busy && wins.filter(w => w.text.trim()).length < ok.length / 2) return { error: "ocupado" };
+    const wins: { t: number; text: string }[] = []; let next = 0, done = 0, read = 0, wait429 = 0; const flushAt = new Set([Math.min(10, order.length), Math.min(20, order.length), Math.min(40, order.length)]);
+    /* Cada trabajador corta su trocito y lo manda a transcribir en seguida (sin esperar a cortar todos) */
+    await Promise.all(Array.from({ length: 4 }, async () => { while (next < order.length) { const k = order[next++]; const c = await clip(url, ts[k], dir, k); if (!c) continue; read++;
+      let r: any = null; for (let a = 0; a < 4; a++) { r = await geminiAudioText(SYS, c); if (r && typeof r === "object" && r.error === 429) { wait429++; await Bun.sleep(20000 * (a + 1)); continue; } break; }
+      wins.push({ t: ts[k], text: typeof r === "string" ? r : "" }); done++;
+      if (onPartial && flushAt.has(done)) { const part = align(paras, [...wins].sort((a, b) => a.t - b.t)); if (part.length >= 2) { try { await onPartial(part); } catch {} } } } }));
+    if (read < 2) return { error: "no se pudo leer el audio" };
     wins.sort((a, b) => a.t - b.t);
-    if (!wins.some(w => w.text.trim())) return { error: "sin transcripción" };
-    const auto = align(paras, wins); if (auto.length < 2) return { error: "sin coincidencias" }; log(`Sincronía: ${auto.length} puntos de ${ts.length} trocitos (${Math.round(dur / 60)} min)`);
+    if (!wins.some(w => w.text.trim())) return { error: wait429 ? "ocupado" : "sin transcripción" };
+    const auto = align(paras, wins); if (auto.length < 2) return { error: "sin coincidencias" };
+    log(`Sincronía: ${auto.length} puntos de ${ts.length} trocitos (${Math.round(dur / 60)} min de audio) en ${Math.round((Date.now() - t0) / 1000)} s${wait429 ? `, ${wait429} esperas por límite` : ""}`);
     return { auto, dur, n: ts.length };
   } finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
 }

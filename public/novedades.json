@@ -1,4 +1,8 @@
 [
+  { "v": "1.13.6", "fecha": "2026-12-25", "items": [
+    "Sincronía del audio mucho más rápida: en alrededor de un minuto el audio ya sigue el texto (primero en forma general) y luego se va afinando sola mientras escuchas.",
+    "Si la IA gratuita llega a su límite, ahora espera y continúa en vez de abandonar la sincronía."
+  ]},
   { "v": "1.13.5", "fecha": "2026-12-25", "items": [
     "Mensaje: el buscador dentro del mensaje ahora ocupa todo el ancho y es más grande; las flechas ▲ ▼ y «Buscar en todos» van debajo. En el celular ya no se corta la pantalla por la derecha."
   ]},
