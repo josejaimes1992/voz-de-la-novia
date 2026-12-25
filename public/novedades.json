@@ -1,4 +1,9 @@
 [
+  { "v": "1.12.3", "fecha": "2026-12-24", "items": [
+    "Mensaje: la búsqueda normal tiene su botón «🔍 Buscar» (también funciona con Enter).",
+    "Búsqueda profunda: ahora se abre en su propio recuadro dorado, con una breve explicación de cómo usarla, su cuadro para escribir lo que recuerdas y el botón «🔎 Buscar a fondo». Nuevo ícono de lupa.",
+    "Mensaje: las palabras encontradas se resaltan en amarillo intenso para que se noten bien."
+  ]},
   { "v": "1.12.2", "fecha": "2026-12-24", "items": [
     "Mensaje: la búsqueda normal funciona como siempre (busca mientras escribes). Debajo está el botón «🦅 Búsqueda profunda», con una breve explicación: si no lo encuentras, toca ese botón y buscará el mismo texto aunque no sea exacto. Si no hay resultados, también aparece la opción ahí mismo.",
     "Búsqueda profunda: «← Volver a la búsqueda normal» regresa; si sigues escribiendo, también vuelve sola a la búsqueda normal."

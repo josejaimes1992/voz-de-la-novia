@@ -7,7 +7,12 @@ const BB_ALIAS={salmo:'Salmos',sl:'Salmos',ps:'Salmos',apoc:'Apocalipsis',rev:'A
 (function(){ const st=document.createElement('style'); st.textContent=`
 .bb{display:grid;gap:12px}
 .bb-find{display:flex;gap:8px;align-items:center}
-.bb-find .search{flex:1}.ms-deep-btns{display:flex;gap:8px 10px;flex-wrap:wrap;margin-top:8px;align-items:center}.ms-deep-btns small{flex:1 1 220px}.ms-deep-btns .btn{font-size:13.5px;padding:7px 12px}.ms-deep-note{margin:8px 2px 0}
+.bb-find .search{flex:1}.ms-deep-btns{display:flex;gap:8px 10px;flex-wrap:wrap;margin-top:8px;align-items:center}.ms-deep-btns small{flex:1 1 220px}.ms-deep-panel{margin-top:4px;border:2px solid var(--gold,#c9a227);border-radius:16px;padding:12px 14px 14px;background:color-mix(in srgb,var(--gold,#c9a227) 7%,var(--surface,#fff));box-shadow:0 8px 26px rgba(0,0,0,.18)}
+.ms-deep-head{display:flex;align-items:center;gap:8px;font-size:17px}.ms-deep-ic{font-size:20px}
+.ms-deep-how{font-size:13px;color:var(--muted);margin:6px 0 10px;line-height:1.45}
+.ms-deep-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ms-deep-row .search{flex:1 1 260px}
+.ms-deep-panel .bb-sug{margin-top:10px}
+.ms-snip mark,.bb-sug mark{background:#ffd60a!important;color:#111!important;font-weight:700;padding:0 2px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}.ms-deep-btns .btn{font-size:13.5px;padding:7px 12px}.ms-deep-note{margin:8px 2px 0}
 .bb-sug{display:grid;gap:4px;max-height:50vh;overflow:auto}
 .bb-sug button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;color:inherit;font:inherit;cursor:pointer}
 .bb-sug button b{color:var(--accent)}
