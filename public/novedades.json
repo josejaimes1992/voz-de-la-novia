@@ -1,6 +1,10 @@
 [
+  { "v": "1.12.1", "fecha": "2026-12-24", "items": [
+    "Mensaje: en el celular, el cuadro de búsqueda vuelve a ocupar todo el ancho; los botones de la búsqueda profunda pasan a la línea de abajo.",
+    "Búsqueda profunda: nuevo ícono de águila 🦅."
+  ]},
   { "v": "1.12.0", "fecha": "2026-12-24", "items": [
-    "Mensaje: nueva «🧠 Búsqueda profunda». Escribe lo que recuerdas de un pasaje, aunque no sea exacto, y presiona Enter. Encuentra el párrafo aunque haya faltas de ortografía (buela → vuela, sustansia → sustancia), las palabras estén en otro orden o sean parecidas.",
+    "Mensaje: nueva «🦅 Búsqueda profunda». Escribe lo que recuerdas de un pasaje, aunque no sea exacto, y presiona Enter. Encuentra el párrafo aunque haya faltas de ortografía (buela → vuela, sustansia → sustancia), las palabras estén en otro orden o sean parecidas.",
     "Búsqueda profunda: con internet, la IA ayuda a probar otras formas de decirlo y elige, entre los párrafos encontrados, los que mejor coinciden. Nunca escribe texto: solo muestra párrafos reales del Mensaje, tal como están. Sin internet, busca igual con su propio método."
   ]},
   { "v": "1.11.9", "fecha": "2026-12-24", "items": [
