@@ -201,10 +201,14 @@ async function enDoc(code0: string) { const code = String(code0 || "").toUpperCa
 /* Audio en español: Message Hub (permite copiarlo y distribuirlo completo y gratis). Se lee la página de cada mensaje para saber
    el enlace de su mp3 y se escucha directo desde su servidor; nada se guarda aquí salvo el enlace. */
 const ES_AUDIO_MEM = new Map<string, string | null>();
+/* Códigos con audio en español (para marcar 🔊 en la lista) */
+let ES_SET: { at: number; set: Set<string> } | null = null;
+async function esAudioSet() { if (ES_SET && Date.now() - ES_SET.at < 600_000) return ES_SET.set; const set = new Set<string>();
+  for (const r of await db`SELECT id, data FROM docs WHERE col = 'audio_es'`) { const d = parseJ(r.data); if (d?.url) set.add(String(r.id)); } ES_SET = { at: Date.now(), set }; return set; }
 async function esAudioUrl(code: string): Promise<string | null> {
   if (ES_AUDIO_MEM.has(code)) return ES_AUDIO_MEM.get(code)!;
   const r = (await db`SELECT data FROM docs WHERE col = 'audio_es' AND id = ${code}`)[0]; const d = r ? parseJ(r.data) : null;
-  if (d && d.v === 2 && (d.url || Date.now() - (d.at || 0) < 86400_000)) { if (d.url) ES_AUDIO_MEM.set(code, d.url); return d.url || null; }
+  if (d && d.v === 2 && (d.url || Date.now() - (d.at || 0) < 7 * 86400_000)) { if (d.url) ES_AUDIO_MEM.set(code, d.url); return d.url || null; }
   let found: string | null = null;
   try { const x = await fetch("https://www.messagehub.info/es/listen.do?ref_num=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
     if (x.ok) { const html = await x.text(); const m = html.match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?(?:\.\.)?\/?mp3\/[^"'\s<>()]+?\.mp3/i);
@@ -750,7 +754,11 @@ const SERVER = Bun.serve({
         /* Leer y buscar mensajes es público; importar, editar y borrar requiere usuario */
         if (!user && req.method !== "GET") return json({ error: "unauthorized" }, 401);
         const wantEn = !EN && url.searchParams.get("lang") === "en";
-        if (p === "/api/sermons" && req.method === "GET") return json({ sermons: wantEn ? englishList(EN_INDEX()) : await sermonList(db) });
+        if (p === "/api/sermons" && req.method === "GET") { if (wantEn || EN) return json({ sermons: wantEn ? englishList(EN_INDEX()) : await sermonList(db) });
+          const L = await sermonList(db); let A: Set<string> | null = null;
+          if (Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio-es", { signal: AbortSignal.timeout(8000) }); if (x.ok) A = new Set((await x.json()).codes || []); } catch {} } else A = await esAudioSet();
+          return json({ sermons: A ? L.map((s: any) => A!.has(String(s.code || "").toUpperCase()) ? { ...s, audio: true } : s) : L }); }
+        if (p === "/api/sermons/audio-es" && req.method === "GET" && !EN && !Bun.env.DESKTOP) return json({ codes: [...await esAudioSet()] });
         if (p === "/api/sermons/search" && req.method === "GET") { const q = url.searchParams.get("q") ?? "";
           if (wantEn && Bun.env.DESKTOP) { try { const r = await fetch(CUENTAS.source + "/api/sermons/search?lang=en&q=" + encodeURIComponent(q), { signal: AbortSignal.timeout(20000) }); if (r.ok) return json(await r.json()); } catch {} }
           return json(await sermonSearch(db, q, wantEn ? "sermons_en" : "sermons")); }

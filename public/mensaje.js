@@ -33,6 +33,7 @@ async function msSetLang(en){ if(!MS_CAN_EN||MS.en===en) return; MS.en=en; try{ 
 .ms-snip mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 .ms-lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}.ms-lang button{border:0;background:var(--surface);color:inherit;font:inherit;font-size:13.5px;padding:6px 12px;cursor:pointer}.ms-lang button.on{background:var(--accent);color:#fff;font-weight:600}
 .ms-langbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}.ms-langbar small{color:var(--muted);font-size:12.5px}
+.ms-afilter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.ms-has-a{font-size:13px}
 .ms-imp{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);font-size:14px}
 `; document.head.appendChild(st); })();
 
@@ -144,7 +145,9 @@ window.viewMensaje=function(){
   if(!MS.list) h+='<div class="loading">Cargando mensajes…</div>';
   else if(!MS.list.length&&document.getElementById('dk-sync')){ clearTimeout(MS.rt); MS.rt=setTimeout(()=>{ if(V.view==='mensaje') msLoadList(true); },5000); h+=`<div class="empty"><b>⏳ Bajando los Mensajes a esta PC…</b>La primera vez necesita internet. Aparecen aquí solos en cuanto terminen.</div>`; }
   else if(!MS.list.length) h+=`<div class="empty"><b>Aún no hay mensajes</b>${can?'Usa “Importar mensajes” para agregarlos.':'El equipo todavía no ha subido mensajes.'}</div>`;
-  else h+=`<div class="ms-list">${MS.list.map(s=>`<button class="ms-row" data-act="ms-open" data-id="${esc(s.id)}"><code>${esc(s.code||'—')}</code><span>${esc(s.title)}${s.place?`<small>${esc(s.place)}</small>`:''}</span></button>`).join('')}</div>`;
+  else { const hasA=!MS.en&&MS.list.some(s=>s.audio); const L=MS.onlyA&&hasA?MS.list.filter(s=>s.audio):MS.list;
+    if(hasA) h+=`<div class="ms-afilter"><button class="btn sm ${MS.onlyA?'pri':'ghost'}" data-act="ms-onlya" aria-pressed="${!!MS.onlyA}">🔊 Solo los que tienen audio en español</button>${MS.onlyA?'<button class="btn sm ghost" data-act="ms-onlya">Ver todos</button>':''}</div>`;
+    h+=`<div class="ms-list">${L.map(s=>`<button class="ms-row" data-act="ms-open" data-id="${esc(s.id)}"><code>${esc(s.code||'—')}</code><span>${esc(s.title)}${s.audio&&!MS.en?' <span class="ms-has-a" title="Tiene audio en español">🔊</span>':''}${s.place?`<small>${esc(s.place)}</small>`:''}</span></button>`).join('')}</div>`; }
   return h+'</div>';
 };
 function msMark(text,q){ const toks=msNorm(q).split(/[^a-z0-9ñ]+/).filter(t=>t.length>1); let out=esc(text); for(const t of toks){ const re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').split('').map(c=>({a:'[aáà]',e:'[eéè]',i:'[iíì]',o:'[oóò]',u:'[uúùü]',n:'[nñ]'}[c]||c)).join('')+')','gi'); out=out.replace(re,'<mark>$1</mark>'); } return out; }
@@ -292,6 +295,7 @@ document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act, d=el.dataset;
   if(a==='ms-open') msOpen(d.id,null);
   else if(a==='ms-lang') msSetLang(d.l==='en');
+  else if(a==='ms-onlya'){ MS.onlyA=!MS.onlyA; render(); }
   else if(a==='ms-deep'){ MS.deep=true; MS.dq=MS.q||''; MS.dres=null; render(); const di=$('#ms-dq'); if(di){ di.focus(); try{ di.setSelectionRange(di.value.length,di.value.length); }catch{} } if(MS.dq.trim().length>=3) msDeep(); }
   else if(a==='ms-deep-go'){ msDeep(); }
   else if(a==='ms-search-go'){ clearTimeout(MS.t); msSearch(); }
