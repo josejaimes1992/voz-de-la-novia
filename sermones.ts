@@ -96,24 +96,27 @@ export function parseSermon(raw: string, fileName: string): Sermon | null {
 /* Índice en memoria para buscar rápido en todos los mensajes */
 type Idx = { id: string; code: string; title: string; place: string; tn: string; paras: { n: string; t: string; nt: string }[] };
 let INDEX: Idx[] | null = null;
+/* Mensajes en inglés dentro de la versión en español (colección aparte; sus ids empiezan con "en:") */
+const XIDX = new Map<string, Idx[]>();
 let EPOCH = 0;
-export function resetIndex() { INDEX = null; EPOCH++; }
+export function resetIndex(col = "sermons") { if (col !== "sermons") { XIDX.delete(col); return; } INDEX = null; EPOCH++; }
 export const sermonEpoch = () => EPOCH;
 export async function sermonsAll(db: any) { return index(db); }
-async function index(db: any): Promise<Idx[]> {
-  if (INDEX) return INDEX;
-  const rows = await db`SELECT id, data FROM docs WHERE col = 'sermons'`;
-  INDEX = rows.map((r: any) => { const d = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
-    return { id: r.id, code: d.code || "", title: d.title || "", place: d.place || "", tn: norm(`${d.code} ${d.title} ${d.place || ""}`), paras: (d.paras || []).map((p: any) => ({ n: p.n, t: p.t, nt: norm(p.t) })) }; });
-  INDEX.sort((a, b) => a.code.localeCompare(b.code) || a.title.localeCompare(b.title, "es"));
-  return INDEX;
+async function index(db: any, col = "sermons"): Promise<Idx[]> {
+  if (col === "sermons" ? INDEX : XIDX.get(col)) return (col === "sermons" ? INDEX : XIDX.get(col))!;
+  const rows = await db`SELECT id, data FROM docs WHERE col = ${col}`; const pre = col === "sermons" ? "" : "en:";
+  const L: Idx[] = rows.map((r: any) => { const d = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
+    return { id: pre + r.id, code: d.code || "", title: d.title || "", place: d.place || "", tn: norm(`${d.code} ${d.title} ${d.place || ""}`), paras: (d.paras || []).map((p: any) => ({ n: p.n, t: p.t, nt: norm(p.t) })) }; });
+  L.sort((a, b) => a.code.localeCompare(b.code) || a.title.localeCompare(b.title, "es"));
+  if (col === "sermons") INDEX = L; else XIDX.set(col, L);
+  return L;
 }
 export async function sermonList(db: any) { return (await index(db)).map(s => ({ id: s.id, code: s.code, title: s.title, place: s.place, n: s.paras.length })); }
-export async function sermonSearch(db: any, q: string) {
+export async function sermonSearch(db: any, q: string, col = "sermons") {
   const all0 = norm(q).split(/[^a-z0-9ñ-]+/).filter(t => t.length > 1); if (!all0.length) return { titles: [], paras: [] };
   /* Las palabras cortas (de, la, el…) no se exigen sueltas, pero sí cuentan para la frase exacta */
   const long = all0.filter(t => t.length > 2); const toks = long.length ? long : all0;
-  const all = await index(db); const phrase = all0.join(" ");
+  const all = await index(db, col); const phrase = all0.join(" ");
   const titles = all.filter(s => toks.every(t => s.tn.includes(t))).slice(0, 30).map(s => ({ id: s.id, code: s.code, title: s.title, place: s.place, n: s.paras.length }));
   const paras: any[] = [];
   for (const s of all) for (const p of s.paras) {

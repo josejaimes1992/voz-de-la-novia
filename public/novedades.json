@@ -1,4 +1,10 @@
 [
+  { "v": "1.12.5", "fecha": "2026-12-25", "items": [
+    "Mensaje: nuevo botón 🇪🇸 Español / 🇺🇸 English. En inglés ves los 1.206 mensajes tal como los publicó Voice of God Recordings (no es traducción automática), con su búsqueda y el audio original de cada uno.",
+    "Si tienes un mensaje abierto y cambias de idioma, se abre el mismo mensaje en el otro idioma y en el mismo párrafo.",
+    "Biblia: se agregó la King James (inglés). Al pasar el Mensaje a inglés, la Biblia cambia sola a King James; al volver a español, regresa a tu versión de siempre.",
+    "Los párrafos en inglés también se pueden proyectar como siempre."
+  ]},
   { "v": "1.12.4", "fecha": "2026-12-24", "items": [
     "Mensaje (versión en inglés): cada mensaje tiene su audio original con la voz del hermano Branham. Se reproduce directo desde la fuente oficial (branham.org), sin descargar nada ni ocupar espacio.",
     "Audio del Mensaje: botón ▶ en cada párrafo para escuchar desde ahí, barra de tiempo, velocidad (0.75× a 2×) y «Seguir el texto», que resalta y lleva a la vista el párrafo que se está escuchando.",

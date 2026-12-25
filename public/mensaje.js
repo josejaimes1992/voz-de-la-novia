@@ -2,6 +2,21 @@
 "use strict";
 const MS={auto:0,listScroll:0,edit:false,list:null,loading:false,err:'',cur:null,curId:null,p:null,part:0,live:false,q:'',res:null,remote:null,imp:null};
 const MS_WORDS=55;
+/* Ver el Mensaje en inglés (texto publicado por VGR, King James y audio original). Solo en la versión en español. */
+const MS_CAN_EN=window.VDN_LANG!=='en';
+try{ MS.en=MS_CAN_EN&&localStorage.getItem('vdn-ms-en')==='1'; }catch{ MS.en=false; }
+const msIsEn=id=>/^en:/i.test(String(id||''));
+function msLangBtn(){ if(!MS_CAN_EN) return ''; return `<div class="ms-lang" role="group" aria-label="Idioma del Mensaje"><button class="${MS.en?'':'on'}" data-act="ms-lang" data-l="es" aria-pressed="${!MS.en}">🇪🇸 Español</button><button class="${MS.en?'on':''}" data-act="ms-lang" data-l="en" aria-pressed="${MS.en}">🇺🇸 English</button></div>`; }
+/* Cambiar de idioma: la lista, la búsqueda y la Biblia (King James). Si hay un mensaje abierto, se abre el mismo mensaje en el otro idioma, en el mismo párrafo. */
+async function msSetLang(en){ if(!MS_CAN_EN||MS.en===en) return; MS.en=en; try{ localStorage.setItem('vdn-ms-en',en?'1':'0'); }catch{}
+  try{ if(typeof BB!=='undefined'){ if(en){ if(BB.ver!=='KJV'){ localStorage.setItem('vdn-biblia-prev',BB.ver||localStorage.getItem('vdn-biblia')||''); } BB.ver='KJV'; localStorage.setItem('vdn-biblia','KJV'); }
+    else if(BB.ver==='KJV'){ const pv=localStorage.getItem('vdn-biblia-prev')||''; BB.ver=pv&&pv!=='KJV'?pv:null; if(BB.ver) localStorage.setItem('vdn-biblia',BB.ver); else localStorage.removeItem('vdn-biblia'); } BB.data=null; } }catch{}
+  const cur=MS.cur, n=cur&&MS.p!=null&&cur.paras[MS.p]?cur.paras[MS.p].n:null, code=cur&&(cur.code||'').toUpperCase();
+  MS.list=null; MS.res=null; MS.q=''; MS.deep=false; MS.dres=null; MS.curId=null; MS.cur=null; MS.p=null; render(); await msLoadList(true);
+  if(!code) return; let id=null;
+  if(en) id='en:'+code; else { const L=MS.list||[]; const hit=L.find(x=>(x.code||'').toUpperCase()===code)||L.find(x=>(x.code||'').toUpperCase().replace(/[A-Z]$/,'')===code.replace(/[A-Z]$/,'')); id=hit&&hit.id; }
+  if(!id){ toast(en?'Este mensaje no está en la lista en inglés.':'Este mensaje aún no está en la biblioteca en español.'); return; }
+  await msOpen(id,null); const s=MS.cur; if(s&&n!=null){ const i=s.paras.findIndex(p=>String(p.n)===String(n)); if(i>=0){ MS.p=i; render(); setTimeout(msScroll,30); } } }
 
 (function(){ const st=document.createElement('style'); st.textContent=`
 .ms-list{display:grid;gap:4px}
@@ -16,6 +31,8 @@ const MS_WORDS=55;
 .ms-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ms-head h2{font-family:var(--f-display);font-size:22px;margin:0;flex:1;min-width:200px}
 .ms-snip mark{background:var(--accent-soft);color:inherit;border-radius:3px}
+.ms-lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}.ms-lang button{border:0;background:var(--surface);color:inherit;font:inherit;font-size:13.5px;padding:6px 12px;cursor:pointer}.ms-lang button.on{background:var(--accent);color:#fff;font-weight:600}
+.ms-langbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}.ms-langbar small{color:var(--muted);font-size:12.5px}
 .ms-imp{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);font-size:14px}
 `; document.head.appendChild(st); })();
 
@@ -23,7 +40,7 @@ function msNorm(s){ return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLow
 async function msLoadList(force){
   if(MS.loading||(MS.list&&MS.list.length&&!force)) return;
   MS.loading=true; MS.err=''; fetch('/api/proyector/estilo').then(x=>x.json()).then(x=>{ MS.style=x; if(typeof BB!=='undefined'&&!BB.style) BB.style=x; }).catch(()=>{});
-  try{ MS.list=(await api('/api/sermons')).sermons; }catch(e){ if(e.message==='auth'){ lostAuth(); } MS.err='No se pudo cargar la lista de mensajes.'; }
+  try{ MS.list=(await api('/api/sermons'+(MS.en?'?lang=en':''))).sermons; }catch(e){ if(e.message==='auth'){ lostAuth(); } MS.err='No se pudo cargar la lista de mensajes.'; }
   MS.loading=false; if(V.view==='mensaje') render();
 }
 async function msOpen(id,p){
@@ -33,11 +50,13 @@ async function msOpen(id,p){
 }
 /* ---------- Audio original del Mensaje: se escucha desde la fuente oficial y se puede empezar en cualquier párrafo ---------- */
 const MSA={info:null,code:'',follow:true,now:-1};
-const msAudOk=()=>!!(MSA.info&&MSA.info.url&&MS.cur&&MSA.code===(MS.cur.code||MS.cur.id));
+const msAudOk=()=>!!(MSA.info&&MSA.info.url&&MS.cur&&MSA.code===msAudKey(MS.cur));
 function msAudEl(){ let a=document.getElementById('ms-aud-el'); if(!a){ a=document.createElement('audio'); a.id='ms-aud-el'; a.preload='metadata'; document.body.appendChild(a);
   a.addEventListener('timeupdate',msAudTick); a.addEventListener('play',msAudPaint); a.addEventListener('pause',msAudPaint); a.addEventListener('loadedmetadata',msAudPaint); a.addEventListener('ratechange',msAudPaint); } return a; }
-async function msAudLoad(){ const s=MS.cur; if(!s) return; const code=s.code||s.id; if(MSA.code===code&&MSA.info) return; MSA.code=code; MSA.info=null; MSA.now=-1;
-  try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(code)); if(MSA.code!==code) return; MSA.info=r; }catch{ MSA.info={url:null,anchors:[]}; }
+const msAudKey=s=>(msIsEn(s.id)?'en:':'')+(s.code||s.id);
+const msAudQ=()=>msIsEn(MSA.code)?'?en=1':'';
+async function msAudLoad(){ const s=MS.cur; if(!s) return; const code=msAudKey(s); if(MSA.code===code&&MSA.info) return; MSA.code=code; MSA.info=null; MSA.now=-1;
+  try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(code.replace(/^en:/,''))+msAudQ()); if(MSA.code!==code) return; MSA.info=r; }catch{ MSA.info={url:null,anchors:[]}; }
   if(MSA.info&&MSA.info.url){ const a=msAudEl(); if(a.dataset.code!==code){ a.pause(); a.dataset.code=code; a.src=MSA.info.url; } render(); } }
 function msAudBar(){ if(!msAudOk()) return ''; const a=msAudEl(), d=a.duration||0, t=a.currentTime||0, R=MS.p!=null?MS.cur.paras[MS.p]:null;
   return `<div class="ms-audio" id="ms-audio"><button class="btn pri ms-aud-play" data-act="ms-aud" data-op="${a.paused?'play':'pause'}" aria-label="${a.paused?'Reproducir':'Pausa'}">${a.paused?'▶':'⏸'}</button>
@@ -76,10 +95,10 @@ function msParts(t){
 window.viewMensaje=function(){
   msLoadList();
   const can=S.canWrite; const r=MS.remote||(typeof PJ!=='undefined'&&PJ.remote)||null; const onP=r&&r.mode==='text'&&r.sermon?r.sermon:null;
-  let h=`<div class="bb">
+  let h=`<div class="bb">${MS_CAN_EN&&!(MS.edit&&MS.curId)?`<div class="ms-langbar">${msLangBtn()}${MS.en?'<small>Mensajes en inglés tal como los publicó VGR (sin traducción automática) · Biblia King James · audio original</small>':''}</div>`:''}
     ${MS.curId&&MS.cur?`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-qin" type="search" autocomplete="off" placeholder="Buscar en este mensaje…" value="${esc(MS.qIn||'')}" aria-label="Buscar en este mensaje"></div><button class="btn ghost" data-act="ms-back" title="Volver a la lista y buscar en todos los mensajes">Buscar en todos</button></div>
-    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:MS.deep?msDeepPanel():`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Busca una frase en todos los mensajes, un título o un código (65-1125)" value="${esc(MS.q)}" aria-label="Buscar en el Mensaje"></div></div>
-    <div class="ms-deep-btns"><button class="btn sm pri" data-act="ms-search-go">🔍 Buscar</button><button class="btn sm" data-act="ms-deep" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🔎 Búsqueda profunda</button><small class="bb-note">¿No lo encuentras? Prueba la <b>Búsqueda profunda</b>: busca aunque no recuerdes las palabras exactas.</small></div>
+    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:MS.deep?msDeepPanel():`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="${MS.en?'Search a phrase in all the sermons, a title or a code (65-1125)':'Busca una frase en todos los mensajes, un título o un código (65-1125)'}" value="${esc(MS.q)}" aria-label="Buscar en el Mensaje"></div></div>
+    <div class="ms-deep-btns"><button class="btn sm pri" data-act="ms-search-go">🔍 Buscar</button>${MS.en?'':`<button class="btn sm" data-act="ms-deep" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🔎 Búsqueda profunda</button><small class="bb-note">¿No lo encuentras? Prueba la <b>Búsqueda profunda</b>: busca aunque no recuerdes las palabras exactas.</small>`}</div>
     <div id="ms-res" class="bb-sug">${msResHtml()}</div>`}`;
   if(MS.curId){
     const s=MS.cur;
@@ -92,7 +111,7 @@ window.viewMensaje=function(){
         <textarea id="ms-e-text" spellcheck="true" style="width:100%;min-height:60vh;font:inherit;font-size:16px;line-height:1.5;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;resize:vertical">${esc(txt)}</textarea>
         <div class="actions"><button class="btn pri" data-act="ms-edit-save">Guardar cambios</button><button class="btn" data-act="ms-edit-cancel">Cancelar</button>${S.isAdmin?`<span style="flex:1"></span>${V.confirm==='ms-del'?`<span class="confirm">¿Borrar este mensaje? <button class="btn danger" data-act="ms-del-yes">Sí, borrar</button><button class="btn" data-act="confirm-no">No</button></span>`:`<button class="btn ghost danger" data-act="ms-del">Borrar mensaje</button>`}`:''}</div></div>`;
     }
-    h+=`<div class="ms-head"><button class="btn ghost" data-act="ms-back">${ICON.back}Mensajes</button><h2>${esc(s.title)}${s.place?`<small style="display:block;font-family:var(--f-ui);font-size:13.5px;color:var(--muted);font-weight:500;margin-top:2px">${esc(s.place)}</small>`:''}</h2><code style="color:var(--accent)">${esc(s.code||'')}</code>${can?`<button class="btn" data-act="ms-edit">${ICON.edit}Editar</button>`:''}</div>${msAudBar()}
+    h+=`<div class="ms-head"><button class="btn ghost" data-act="ms-back">${ICON.back}Mensajes</button><h2>${esc(s.title)}${s.place?`<small style="display:block;font-family:var(--f-ui);font-size:13.5px;color:var(--muted);font-weight:500;margin-top:2px">${esc(s.place)}</small>`:''}</h2><code style="color:var(--accent)">${esc(s.code||'')}</code>${can&&!msIsEn(s.id)?`<button class="btn" data-act="ms-edit">${ICON.edit}Editar</button>`:''}</div>${msAudBar()}
       <div class="bb-vlist" id="ms-plist" style="max-height:66vh">${s.paras.map((p,i)=>`<button class="ms-p${onP&&onP.id===s.id&&onP.p===i?' onscr':''}" data-act="ms-p" data-i="${i}" aria-current="${MS.p===i}" title="Doble clic: proyectar · Ctrl+clic en una palabra: proyectar desde ahí"><b>${esc(p.n)}</b>${msAudOk()?`<span class="ms-pplay" data-act="ms-aplay" data-i="${i}" role="button" title="Escuchar desde este párrafo">▶</span>`:''}<span class="t">${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}</span></button>`).join('')}</div>`;
     if(can){ const P=MS.p!=null?s.paras[MS.p]:null; const steps=P?msSteps(P.t):0; const onThis=onP&&onP.id===s.id&&onP.p===MS.p;
       h+=`<div class="bb-bar">
@@ -109,7 +128,7 @@ window.viewMensaje=function(){
         <button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button></div>`; }
     return h+'</div>';
   }
-  if(can) h+=`<div class="ms-imp"><div class="ms-head"><b style="flex:1">Biblioteca: ${MS.list?MS.list.length:'…'} mensajes</b><label class="btn" style="cursor:pointer">＋ Importar mensajes<input type="file" id="ms-file" accept=".pdf,.txt,.zip,application/pdf,text/plain,application/zip" multiple hidden></label></div>
+  if(can&&!MS.en) h+=`<div class="ms-imp"><div class="ms-head"><b style="flex:1">Biblioteca: ${MS.list?MS.list.length:'…'} mensajes</b><label class="btn" style="cursor:pointer">＋ Importar mensajes<input type="file" id="ms-file" accept=".pdf,.txt,.zip,application/pdf,text/plain,application/zip" multiple hidden></label></div>
     ${MS.imp?`<p style="margin:8px 0 0">${esc(MS.imp)}</p>`:`<p class="muted" style="margin:6px 0 0;font-size:13px">Descarga los mensajes en PDF (por ejemplo desde Message Hub) y súbelos aquí: puedes elegir muchos a la vez o un .zip. Se guardan solo para el equipo.</p>`}</div>`;
   if(MS.err) h+=`<div class="banner">${esc(MS.err)}</div>`;
   if(!MS.list) h+='<div class="loading">Cargando mensajes…</div>';
@@ -144,13 +163,14 @@ function msResHtml(){
   if(!MS.q.trim()) return ''; const R=MS.res; if(!R) return '<p class="bb-note">Buscando…</p>';
   let h=''; for(const t of R.titles||[]) h+=`<button data-act="ms-open" data-id="${esc(t.id)}"><b>${esc(t.code)} · ${esc(t.title)}</b>${t.place?`<small>${esc(t.place)}</small>`:''}</button>`;
   for(const x of R.paras||[]) h+=`<button data-act="ms-go" data-id="${esc(x.id)}" data-n="${esc(x.n)}"><b>${esc(x.code)} · Párrafo ${esc(x.n)}</b> <span class="bb-note">${esc(x.title)}</span><small class="ms-snip">${msMark(x.snip,MS.q)}</small></button>`;
+  if(!h&&MS.en) h='<p class="bb-note">No aparece con esas palabras exactas. Prueba con menos palabras.</p>';
   if(!h) h='<p class="bb-note">No aparece con esas palabras exactas. Toca <button class="btn sm" data-act="ms-deep" style="display:inline-flex;margin:0 4px">🔎 Búsqueda profunda</button> para buscarlo aunque no sea exacto.</p>'; if(R.more) h+='<p class="bb-note">Hay más resultados: agrega otra palabra para afinar.</p>';
   return h;
 }
 async function msSearch(){
   const q=MS.q.trim(); if(q.length<2){ MS.res=null; const b=$('#ms-res'); if(b) b.innerHTML=''; return; }
   const my=++MS.seq||(MS.seq=1);
-  try{ const r=await api('/api/sermons/search?q='+encodeURIComponent(q)); if(my!==MS.seq) return; MS.res=r; }catch{ MS.res={titles:[],paras:[]}; }
+  try{ const r=await api('/api/sermons/search?q='+encodeURIComponent(q)+(MS.en?'&lang=en':'')); if(my!==MS.seq) return; MS.res=r; }catch{ MS.res={titles:[],paras:[]}; }
   const b=$('#ms-res'); if(b) b.innerHTML=msResHtml();
 }
 function msScroll(){ const cur=document.querySelector('#ms-plist [aria-current="true"]'); const L=$('#ms-plist'); if(cur&&L){ const a=cur.getBoundingClientRect(), b=L.getBoundingClientRect(); if(a.top<b.top||a.bottom>b.bottom) L.scrollTop+=a.top-b.top-L.clientHeight/4; } }
@@ -261,6 +281,7 @@ function msAfter(){
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-act]'); if(!el) return; const a=el.dataset.act, d=el.dataset;
   if(a==='ms-open') msOpen(d.id,null);
+  else if(a==='ms-lang') msSetLang(d.l==='en');
   else if(a==='ms-deep'){ MS.deep=true; MS.dq=MS.q||''; MS.dres=null; render(); const di=$('#ms-dq'); if(di){ di.focus(); try{ di.setSelectionRange(di.value.length,di.value.length); }catch{} } if(MS.dq.trim().length>=3) msDeep(); }
   else if(a==='ms-deep-go'){ msDeep(); }
   else if(a==='ms-search-go'){ clearTimeout(MS.t); msSearch(); }
@@ -268,7 +289,7 @@ document.addEventListener('click',ev=>{
   else if(a==='ms-go'){ (async()=>{ const gq=MS.deep?'':MS.q; await msOpen(d.id,null); const s=MS.cur; if(!s) return; MS.qIn=gq; const i=s.paras.findIndex(p=>p.n===d.n); MS.p=i>=0?i:null; MS.part=0; render(); setTimeout(msScroll,30); })(); }
   else if(a==='ms-aplay'){ msAudPlayFrom(+d.i); }
   else if(a==='ms-aud'){ const el=msAudEl(); if(d.op==='play') el.play().catch(()=>{}); else el.pause(); }
-  else if(a==='ms-aud-mark'){ const el=msAudEl(); if(MS.p==null) return; (async()=>{ try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(MSA.code)+'/marca',{method:'POST',body:JSON.stringify({i:MS.p,t:el.currentTime})}); MSA.info.anchors=r.anchors||[]; MSA.now=-1; toast('📍 Listo: el párrafo '+MS.cur.paras[MS.p].n+' empieza en '+msHms(el.currentTime)+'. Los demás se ajustan solos.'); render(); }catch{ toast('No se pudo guardar la marca.'); } })(); }
+  else if(a==='ms-aud-mark'){ const el=msAudEl(); if(MS.p==null) return; (async()=>{ try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(MSA.code.replace(/^en:/,''))+'/marca'+msAudQ(),{method:'POST',body:JSON.stringify({i:MS.p,t:el.currentTime})}); MSA.info.anchors=r.anchors||[]; MSA.now=-1; toast('📍 Listo: el párrafo '+MS.cur.paras[MS.p].n+' empieza en '+msHms(el.currentTime)+'. Los demás se ajustan solos.'); render(); }catch{ toast('No se pudo guardar la marca.'); } })(); }
   else if(a==='ms-back'){ MS.curId=null; MS.p=null; MS.edit=false; render(); }
   else if(a==='ms-edit'){ MS.edit=true; V.confirm=null; render(); window.scrollTo(0,0); }
   else if(a==='ms-edit-cancel'){ MS.edit=false; V.confirm=null; render(); }
