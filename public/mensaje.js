@@ -138,7 +138,7 @@ window.viewMensaje=function(){
         <button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button>${LECT.ctl&&!(typeof PJ!=='undefined'&&PJ.open)?'<button class="btn ghost" data-act="lect-ctl" data-on="0" title="Volver a solo lectura">✕ Ocultar</button>':''}</div>`; }
     return h+'</div>';
   }
-  if(can&&!MS.en) h+=`<div class="ms-imp"><div class="ms-head"><b style="flex:1">Biblioteca: ${MS.list?MS.list.length:'…'} mensajes</b><label class="btn" style="cursor:pointer">＋ Importar mensajes<input type="file" id="ms-file" accept=".pdf,.txt,.zip,application/pdf,text/plain,application/zip" multiple hidden></label></div>
+  if(can&&!MS.en) h+=`<div class="ms-imp"><div class="ms-head"><b style="flex:1">Biblioteca de mensajes</b><label class="btn" style="cursor:pointer">＋ Importar mensajes<input type="file" id="ms-file" accept=".pdf,.txt,.zip,application/pdf,text/plain,application/zip" multiple hidden></label></div>
     ${MS.imp?`<p style="margin:8px 0 0">${esc(MS.imp)}</p>`:`<p class="muted" style="margin:6px 0 0;font-size:13px">Descarga los mensajes en PDF (por ejemplo desde Message Hub) y súbelos aquí: puedes elegir muchos a la vez o un .zip. Se guardan solo para el equipo.</p>`}</div>`;
   if(MS.err) h+=`<div class="banner">${esc(MS.err)}</div>`;
   if(!MS.list) h+='<div class="loading">Cargando mensajes…</div>';

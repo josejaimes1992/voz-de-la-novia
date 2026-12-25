@@ -6,7 +6,7 @@
   let S={}; const tok=()=>{ try{ return JSON.parse(localStorage.getItem('vdn-token')||'null'); }catch{ return null; } };
   const ago=t=>{ if(!t) return 'nunca'; const m=Math.round((Date.now()-t)/60000); return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`; };
   function draw(){
-    if(S.mode==='local'){ const ready=S.rvr&&S.nSermons>0; let t=S.syncing&&S.sermons?`Bajando mensajes ${S.sermons}`:S.syncing?'Bajando Biblia y Mensajes…':ready?`${S.nSermons} mensajes · RVR1960`:S.online===false?'Sin internet · conéctate una vez para bajar Biblia y Mensajes':'Bajando Biblia y Mensajes…';
+    if(S.mode==='local'){ const ready=S.rvr&&S.nSermons>0; let t=S.syncing&&S.sermons?`Bajando mensajes ${S.sermons}`:S.syncing?'Bajando Biblia y Mensajes…':ready?`Mensajes · RVR1960`:S.online===false?'Sin internet · conéctate una vez para bajar Biblia y Mensajes':'Bajando Biblia y Mensajes…';
       el.innerHTML=`<span style="color:${ready?'#9fd39f':'#e9c45a'}">●</span> ${t}`; el.title='Tus alabanzas y programas quedan solo en esta PC. La Biblia RVR1960 y los Mensajes se bajan una vez y se actualizan solos cuando hay internet.\n\nClic para buscar Mensajes nuevos.'; return; }
     if(S.mode!=='cloud'){ el.hidden=true; return; }
     let dot='#9fd39f', txt=`Sincronizado ${ago(S.lastPull)}`;

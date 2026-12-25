@@ -235,7 +235,7 @@ const gPage = (ok: boolean, msg = "") => new Response(`<!doctype html><html lang
 
 export async function authCfg() { return gConfig(); }
 export function desktopHtml(h: string) {
-  return h.replace("</body>", '<script src="/escritorio.js?v=13" defer></script></body>');
+  return h.replace("</body>", '<script src="/escritorio.js?v=14" defer></script></body>');
 }
 
 /* ---- Llamadas a la nube ---- */

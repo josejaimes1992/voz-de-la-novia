@@ -1,4 +1,7 @@
 [
+  { "v": "1.13.0", "fecha": "2026-12-25", "items": [
+    "Mensaje: ya no se muestra la cantidad de mensajes de la biblioteca."
+  ]},
   { "v": "1.12.9", "fecha": "2026-12-25", "items": [
     "Mensaje y Biblia en modo lectura: ya no aparece el cuadro de proyección. Sale solo en Culto en vivo, o si tocas «📺 Proyectar desde aquí» (y «✕ Ocultar» lo quita).",
     "Sincronía del audio corregida: la IA a veces mezclaba los trocitos y el texto quedaba corrido. Ahora escucha un trocito a la vez y cada texto queda unido a su segundo exacto. Los mensajes ya sincronizados se vuelven a sincronizar solos.",
@@ -18,7 +21,7 @@
     "Las marcas 📍 del equipo siguen funcionando y tienen prioridad sobre la sincronización automática."
   ]},
   { "v": "1.12.5", "fecha": "2026-12-25", "items": [
-    "Mensaje: nuevo botón 🇪🇸 Español / 🇺🇸 English. En inglés ves los 1.206 mensajes tal como los publicó Voice of God Recordings (no es traducción automática), con su búsqueda y el audio original de cada uno.",
+    "Mensaje: nuevo botón 🇪🇸 Español / 🇺🇸 English. En inglés ves los mensajes tal como los publicó Voice of God Recordings (no es traducción automática), con su búsqueda y el audio original de cada uno.",
     "Si tienes un mensaje abierto y cambias de idioma, se abre el mismo mensaje en el otro idioma y en el mismo párrafo.",
     "Biblia: se agregó la King James (inglés). Al pasar el Mensaje a inglés, la Biblia cambia sola a King James; al volver a español, regresa a tu versión de siempre.",
     "Los párrafos en inglés también se pueden proyectar como siempre."
