@@ -29,8 +29,41 @@ async function msLoadList(force){
 async function msOpen(id,p){
   if(MS.curId!==id){ MS.listScroll=0; MS.qIn=''; } MS.curId=id; MS.edit=false; MS.p=p!=null?p:null; MS.part=0; if(!MS.cur||MS.cur.id!==id){ MS.cur=null; render();
     try{ MS.cur=await api('/api/sermons/'+encodeURIComponent(id)); }catch{ toast('No se pudo abrir el mensaje.'); MS.curId=null; } }
-  MS.q=''; MS.res=null; render(); if(MS.p!=null) setTimeout(msScroll,30);
+  MS.q=''; MS.res=null; render(); if(MS.p!=null) setTimeout(msScroll,30); msAudLoad();
 }
+/* ---------- Audio original del Mensaje: se escucha desde la fuente oficial y se puede empezar en cualquier párrafo ---------- */
+const MSA={info:null,code:'',follow:true,now:-1};
+const msAudOk=()=>!!(MSA.info&&MSA.info.url&&MS.cur&&MSA.code===(MS.cur.code||MS.cur.id));
+function msAudEl(){ let a=document.getElementById('ms-aud-el'); if(!a){ a=document.createElement('audio'); a.id='ms-aud-el'; a.preload='metadata'; document.body.appendChild(a);
+  a.addEventListener('timeupdate',msAudTick); a.addEventListener('play',msAudPaint); a.addEventListener('pause',msAudPaint); a.addEventListener('loadedmetadata',msAudPaint); a.addEventListener('ratechange',msAudPaint); } return a; }
+async function msAudLoad(){ const s=MS.cur; if(!s) return; const code=s.code||s.id; if(MSA.code===code&&MSA.info) return; MSA.code=code; MSA.info=null; MSA.now=-1;
+  try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(code)); if(MSA.code!==code) return; MSA.info=r; }catch{ MSA.info={url:null,anchors:[]}; }
+  if(MSA.info&&MSA.info.url){ const a=msAudEl(); if(a.dataset.code!==code){ a.pause(); a.dataset.code=code; a.src=MSA.info.url; } render(); } }
+function msAudBar(){ if(!msAudOk()) return ''; const a=msAudEl(), d=a.duration||0, t=a.currentTime||0, R=MS.p!=null?MS.cur.paras[MS.p]:null;
+  return `<div class="ms-audio" id="ms-audio"><button class="btn pri ms-aud-play" data-act="ms-aud" data-op="${a.paused?'play':'pause'}" aria-label="${a.paused?'Reproducir':'Pausa'}">${a.paused?'▶':'⏸'}</button>
+    <span class="ms-aud-t" id="ms-aud-t">${msHms(t)} / ${d?msHms(d):'--:--'}</span><input type="range" id="ms-aud-seek" min="0" max="${Math.max(1,Math.round(d))}" step="1" value="${Math.round(t)}" aria-label="Posición del audio">
+    <select id="ms-aud-rate" aria-label="Velocidad">${[0.75,1,1.25,1.5,1.75,2].map(v=>`<option value="${v}" ${a.playbackRate===v?'selected':''}>${v}×</option>`).join('')}</select>
+    <label class="ms-aud-follow"><input type="checkbox" id="ms-aud-follow" ${MSA.follow?'checked':''}> Seguir el texto</label>
+    ${S.canWrite&&R?`<button class="btn sm ghost" data-act="ms-aud-mark" title="Si el audio va adelantado o atrasado: pon el audio justo donde empieza el párrafo marcado y toca aquí">📍 El párrafo ${esc(R.n)} empieza aquí</button>`:''}
+    <small class="ms-aud-src">🔊 Voz original · branham.org${(MSA.info.anchors||[]).length?` · ${MSA.info.anchors.length} ${MSA.info.anchors.length===1?'marca':'marcas'} de sincronía`:''}</small></div>`; }
+const msHms=x=>{ x=Math.max(0,Math.floor(x||0)); const h=Math.floor(x/3600), m=Math.floor(x%3600/60), s2=String(x%60).padStart(2,'0'); return h?`${h}:${String(m).padStart(2,'0')}:${s2}`:`${m}:${s2}`; };
+/* Dónde empieza cada párrafo: proporcional al largo del texto, corregido con las marcas que haya puesto el equipo */
+function msAudMap(){ const P=MS.cur.paras, d=msAudEl().duration||0; const cum=[0]; for(const p of P) cum.push(cum[cum.length-1]+p.t.length+40); const tot=cum[cum.length-1]||1;
+  const pts=[[0,0],...(MSA.info.anchors||[]).filter(a=>a[0]>0&&a[0]<P.length).map(a=>[cum[a[0]],a[1]]),[tot,d]].sort((x,y)=>x[0]-y[0]);
+  return {cum,pts}; }
+function msAudTimeOf(i){ const {cum,pts}=msAudMap(), c=cum[i]; for(let k=1;k<pts.length;k++) if(c<=pts[k][0]){ const [c0,t0]=pts[k-1],[c1,t1]=pts[k]; return t0+(c1>c0?(c-c0)/(c1-c0):0)*(t1-t0); } return 0; }
+function msAudParaAt(t){ const {cum,pts}=msAudMap(); let c=0; for(let k=1;k<pts.length;k++) if(t<=pts[k][1]){ const [c0,t0]=pts[k-1],[c1,t1]=pts[k]; c=c0+(t1>t0?(t-t0)/(t1-t0):0)*(c1-c0); break; }
+  let lo=0, hi=cum.length-2; while(lo<hi){ const mid=(lo+hi+1)>>1; if(cum[mid]<=c) lo=mid; else hi=mid-1; } return lo; }
+async function msAudPlayFrom(i){ const a=msAudEl(); const go=()=>{ a.currentTime=Math.max(0,msAudTimeOf(i)-0.5); a.play().catch(()=>toast('Toca ▶ para empezar el audio.')); };
+  if(a.readyState>=1) go(); else { a.addEventListener('loadedmetadata',go,{once:true}); a.load(); } }
+function msAudPaint(){ const b=document.querySelector('#ms-audio .ms-aud-play'), a=msAudEl(); if(b){ b.textContent=a.paused?'▶':'⏸'; b.dataset.op=a.paused?'play':'pause'; }
+  const sk=document.getElementById('ms-aud-seek'); if(sk&&a.duration) sk.max=Math.round(a.duration); msAudTick(); }
+function msAudTick(){ const a=msAudEl(); const t=document.getElementById('ms-aud-t'); if(t) t.textContent=`${msHms(a.currentTime)} / ${a.duration?msHms(a.duration):'--:--'}`;
+  const sk=document.getElementById('ms-aud-seek'); if(sk&&!MSA.seeking) sk.value=Math.round(a.currentTime);
+  if(!msAudOk()||!a.duration) return; const i=msAudParaAt(a.currentTime); if(i===MSA.now) return; MSA.now=i;
+  const L=document.getElementById('ms-plist'); if(!L) return; L.querySelectorAll('.ms-p.aud-now').forEach(e=>e.classList.remove('aud-now')); const el=L.querySelector(`.ms-p[data-i="${i}"]`); if(el){ el.classList.add('aud-now'); if(MSA.follow&&!a.paused){ const r1=el.getBoundingClientRect(), r2=L.getBoundingClientRect(); if(r1.top<r2.top||r1.bottom>r2.bottom) L.scrollTop+=r1.top-r2.top-L.clientHeight/3; } } }
+document.addEventListener('input',e=>{ if(e.target.id==='ms-aud-seek'){ MSA.seeking=true; const t=document.getElementById('ms-aud-t'), a=msAudEl(); if(t) t.textContent=`${msHms(+e.target.value)} / ${a.duration?msHms(a.duration):'--:--'}`; } });
+document.addEventListener('change',e=>{ const id=e.target.id, a=msAudEl(); if(id==='ms-aud-seek'){ MSA.seeking=false; a.currentTime=+e.target.value; } else if(id==='ms-aud-rate'){ a.playbackRate=+e.target.value; } else if(id==='ms-aud-follow'){ MSA.follow=e.target.checked; } });
 /* Un párrafo largo se proyecta en partes */
 function msParts(t){
   const w=t.split(/\s+/); if(w.length<=MS_WORDS*1.25) return [t];
@@ -59,8 +92,8 @@ window.viewMensaje=function(){
         <textarea id="ms-e-text" spellcheck="true" style="width:100%;min-height:60vh;font:inherit;font-size:16px;line-height:1.5;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;resize:vertical">${esc(txt)}</textarea>
         <div class="actions"><button class="btn pri" data-act="ms-edit-save">Guardar cambios</button><button class="btn" data-act="ms-edit-cancel">Cancelar</button>${S.isAdmin?`<span style="flex:1"></span>${V.confirm==='ms-del'?`<span class="confirm">¿Borrar este mensaje? <button class="btn danger" data-act="ms-del-yes">Sí, borrar</button><button class="btn" data-act="confirm-no">No</button></span>`:`<button class="btn ghost danger" data-act="ms-del">Borrar mensaje</button>`}`:''}</div></div>`;
     }
-    h+=`<div class="ms-head"><button class="btn ghost" data-act="ms-back">${ICON.back}Mensajes</button><h2>${esc(s.title)}${s.place?`<small style="display:block;font-family:var(--f-ui);font-size:13.5px;color:var(--muted);font-weight:500;margin-top:2px">${esc(s.place)}</small>`:''}</h2><code style="color:var(--accent)">${esc(s.code||'')}</code>${can?`<button class="btn" data-act="ms-edit">${ICON.edit}Editar</button>`:''}</div>
-      <div class="bb-vlist" id="ms-plist" style="max-height:66vh">${s.paras.map((p,i)=>`<button class="ms-p${onP&&onP.id===s.id&&onP.p===i?' onscr':''}" data-act="ms-p" data-i="${i}" aria-current="${MS.p===i}" title="Doble clic: proyectar · Ctrl+clic en una palabra: proyectar desde ahí"><b>${esc(p.n)}</b><span class="t">${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}</span></button>`).join('')}</div>`;
+    h+=`<div class="ms-head"><button class="btn ghost" data-act="ms-back">${ICON.back}Mensajes</button><h2>${esc(s.title)}${s.place?`<small style="display:block;font-family:var(--f-ui);font-size:13.5px;color:var(--muted);font-weight:500;margin-top:2px">${esc(s.place)}</small>`:''}</h2><code style="color:var(--accent)">${esc(s.code||'')}</code>${can?`<button class="btn" data-act="ms-edit">${ICON.edit}Editar</button>`:''}</div>${msAudBar()}
+      <div class="bb-vlist" id="ms-plist" style="max-height:66vh">${s.paras.map((p,i)=>`<button class="ms-p${onP&&onP.id===s.id&&onP.p===i?' onscr':''}" data-act="ms-p" data-i="${i}" aria-current="${MS.p===i}" title="Doble clic: proyectar · Ctrl+clic en una palabra: proyectar desde ahí"><b>${esc(p.n)}</b>${msAudOk()?`<span class="ms-pplay" data-act="ms-aplay" data-i="${i}" role="button" title="Escuchar desde este párrafo">▶</span>`:''}<span class="t">${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}</span></button>`).join('')}</div>`;
     if(can){ const P=MS.p!=null?s.paras[MS.p]:null; const steps=P?msSteps(P.t):0; const onThis=onP&&onP.id===s.id&&onP.p===MS.p;
       h+=`<div class="bb-bar">
         ${window.bbLiveBox?bbLiveBox(r):''}
@@ -233,6 +266,9 @@ document.addEventListener('click',ev=>{
   else if(a==='ms-search-go'){ clearTimeout(MS.t); msSearch(); }
   else if(a==='ms-deep-off'){ MS.deep=false; MS.dres=null; render(); if(MS.q.trim().length>1) msSearch(); }
   else if(a==='ms-go'){ (async()=>{ const gq=MS.deep?'':MS.q; await msOpen(d.id,null); const s=MS.cur; if(!s) return; MS.qIn=gq; const i=s.paras.findIndex(p=>p.n===d.n); MS.p=i>=0?i:null; MS.part=0; render(); setTimeout(msScroll,30); })(); }
+  else if(a==='ms-aplay'){ msAudPlayFrom(+d.i); }
+  else if(a==='ms-aud'){ const el=msAudEl(); if(d.op==='play') el.play().catch(()=>{}); else el.pause(); }
+  else if(a==='ms-aud-mark'){ const el=msAudEl(); if(MS.p==null) return; (async()=>{ try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(MSA.code)+'/marca',{method:'POST',body:JSON.stringify({i:MS.p,t:el.currentTime})}); MSA.info.anchors=r.anchors||[]; MSA.now=-1; toast('📍 Listo: el párrafo '+MS.cur.paras[MS.p].n+' empieza en '+msHms(el.currentTime)+'. Los demás se ajustan solos.'); render(); }catch{ toast('No se pudo guardar la marca.'); } })(); }
   else if(a==='ms-back'){ MS.curId=null; MS.p=null; MS.edit=false; render(); }
   else if(a==='ms-edit'){ MS.edit=true; V.confirm=null; render(); window.scrollTo(0,0); }
   else if(a==='ms-edit-cancel'){ MS.edit=false; V.confirm=null; render(); }

@@ -182,7 +182,9 @@ const DRIVE_HTML = HTML
   .replace('<link rel="manifest" href="/manifest.webmanifest">', '<link rel="manifest" href="/mi-iglesia.webmanifest">')
   .replace("<title>", '<meta name="robots" content="noindex"><title>');
 const LOGO = Bun.file(appPath("./public/logo.jpg"));
-const SCR = new Map<string, any>(), SCR_WS = new Map<string, any>(); const IA_IP = new Map<string, number[]>();
+const SCR = new Map<string, any>(), SCR_WS = new Map<string, any>();
+let AUDIO_MAP: Record<string, string> | null = null;
+async function audioMap(): Promise<Record<string, string>> { if (AUDIO_MAP) return AUDIO_MAP; try { AUDIO_MAP = JSON.parse(await Bun.file(`${import.meta.dir}/data/sermons-en-audio.json`).text()); } catch { AUDIO_MAP = {}; } return AUDIO_MAP!; } const IA_IP = new Map<string, number[]>();
 const STATIC: Record<string, string> = { "/drive-mode.js": "text/javascript; charset=utf-8", "/tour.js": "text/javascript; charset=utf-8", "/ortografia.js": "text/javascript; charset=utf-8", "/profesor.js": "text/javascript; charset=utf-8", "/dl-ayuda.js": "text/javascript; charset=utf-8", "/ayuda-luz.jpg": "image/jpeg", "/mi-iglesia.js": "text/javascript; charset=utf-8", "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/vdn-logo.png": "image/png", "/shalom-logo.png": "image/png", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/og-portada.jpg": "image/jpeg", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
 /* ---- Proyección en vivo: un solo estado compartido, en memoria ---- */
@@ -705,6 +707,17 @@ const SERVER = Bun.serve({
         if (!user && req.method !== "GET") return json({ error: "unauthorized" }, 401);
         if (p === "/api/sermons" && req.method === "GET") return json({ sermons: await sermonList(db) });
         if (p === "/api/sermons/search" && req.method === "GET") return json(await sermonSearch(db, url.searchParams.get("q") ?? ""));
+        /* Audio original del mensaje (se reproduce directo desde el servidor oficial de branham.org) y marcas de sincronía por párrafo */
+        const au = p.match(/^\/api\/sermons\/audio\/([\w-]{6,12})(\/marca)?$/);
+        if (au) { const code = au[1].toUpperCase(); const sid = "aud-" + code;
+          if (!au[2] && req.method === "GET") { const url = EN ? (await audioMap())[code] || (await audioMap())[code.replace(/[A-Z]$/, "")] || null : null; const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0];
+            const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {}; return json({ url, anchors: Array.isArray(d.a) ? d.a : [], by: d.by || "" }); }
+          if (au[2] && req.method === "POST") { if (!user) return json({ error: "unauthorized" }, 401); const b: any = await req.json().catch(() => ({}));
+            const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0]; const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {}; let A: [number, number][] = Array.isArray(d.a) ? d.a : [];
+            const i = Math.max(0, Math.floor(Number(b.i) || 0)), t = Math.max(0, Number(b.t) || 0);
+            A = A.filter(x => x[0] !== i); if (!b.borrar) A.push([i, Math.round(t * 10) / 10]); A.sort((x, y) => x[0] - y[0]); A = A.filter((x, k) => k === 0 || x[1] > A[k - 1][1]).slice(0, 400);
+            await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audiosync', ${sid}, ${JSON.stringify({ a: A, by: user.name })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
+            return json({ anchors: A }); } }
         /* Búsqueda profunda: en la PC se usa la IA de la nube (si hay internet); si no, solo la búsqueda propia */
         if (p === "/api/sermons/profunda" && req.method === "GET") { const q = url.searchParams.get("q") ?? "";
           const ai = Bun.env.DESKTOP

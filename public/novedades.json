@@ -1,4 +1,9 @@
 [
+  { "v": "1.12.4", "fecha": "2026-12-24", "items": [
+    "Mensaje (versión en inglés): cada mensaje tiene su audio original con la voz del hermano Branham. Se reproduce directo desde la fuente oficial (branham.org), sin descargar nada ni ocupar espacio.",
+    "Audio del Mensaje: botón ▶ en cada párrafo para escuchar desde ahí, barra de tiempo, velocidad (0.75× a 2×) y «Seguir el texto», que resalta y lleva a la vista el párrafo que se está escuchando.",
+    "Audio del Mensaje: si el audio va adelantado o atrasado, pon el audio donde empieza el párrafo marcado y toca «📍 El párrafo X empieza aquí». Los demás párrafos se ajustan solos y la marca queda guardada para todos."
+  ]},
   { "v": "1.12.3", "fecha": "2026-12-24", "items": [
     "Mensaje: la búsqueda normal tiene su botón «🔍 Buscar» (también funciona con Enter).",
     "Búsqueda profunda: ahora se abre en su propio recuadro dorado, con una breve explicación de cómo usarla, su cuadro para escribir lo que recuerdas y el botón «🔎 Buscar a fondo». Nuevo ícono de lupa.",

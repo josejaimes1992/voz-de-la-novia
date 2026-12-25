@@ -7,7 +7,15 @@ const BB_ALIAS={salmo:'Salmos',sl:'Salmos',ps:'Salmos',apoc:'Apocalipsis',rev:'A
 (function(){ const st=document.createElement('style'); st.textContent=`
 .bb{display:grid;gap:12px}
 .bb-find{display:flex;gap:8px;align-items:center}
-.bb-find .search{flex:1}.ms-deep-btns{display:flex;gap:8px 10px;flex-wrap:wrap;margin-top:8px;align-items:center}.ms-deep-btns small{flex:1 1 220px}.ms-deep-panel{margin-top:4px;border:2px solid var(--gold,#c9a227);border-radius:16px;padding:12px 14px 14px;background:color-mix(in srgb,var(--gold,#c9a227) 7%,var(--surface,#fff));box-shadow:0 8px 26px rgba(0,0,0,.18)}
+.bb-find .search{flex:1}.ms-deep-btns{display:flex;gap:8px 10px;flex-wrap:wrap;margin-top:8px;align-items:center}.ms-deep-btns small{flex:1 1 220px}.ms-audio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.ms-aud-play{width:46px;height:46px;border-radius:50%;justify-content:center;font-size:18px;padding:0}
+.ms-aud-t{font-variant-numeric:tabular-nums;font-size:13.5px;min-width:110px}
+#ms-aud-seek{flex:1 1 180px}.ms-aud-follow{display:flex;align-items:center;gap:6px;font-size:13px}.ms-aud-follow input{width:16px;height:16px}
+.ms-aud-src{flex-basis:100%;color:var(--muted);font-size:12px}
+.ms-pplay{display:inline-grid;place-items:center;width:26px;height:26px;margin:0 6px 0 2px;border-radius:50%;border:1px solid var(--line);font-size:11px;color:var(--accent);cursor:pointer;flex:0 0 auto;vertical-align:middle}
+.ms-pplay:hover{background:var(--accent);color:#111}
+.ms-p.aud-now{outline:3px solid #ffd60a;outline-offset:-3px}.ms-p.aud-now:not([aria-current="true"]){background:color-mix(in srgb,#ffd60a 14%,transparent)!important}
+.ms-deep-panel{margin-top:4px;border:2px solid var(--gold,#c9a227);border-radius:16px;padding:12px 14px 14px;background:color-mix(in srgb,var(--gold,#c9a227) 7%,var(--surface,#fff));box-shadow:0 8px 26px rgba(0,0,0,.18)}
 .ms-deep-head{display:flex;align-items:center;gap:8px;font-size:17px}.ms-deep-ic{font-size:20px}
 .ms-deep-how{font-size:13px;color:var(--muted);margin:6px 0 10px;line-height:1.45}
 .ms-deep-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ms-deep-row .search{flex:1 1 260px}
