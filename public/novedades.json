@@ -1,4 +1,9 @@
 [
+  { "v": "1.12.7", "fecha": "2026-12-25", "items": [
+    "Mensaje en español: ahora también tiene audio. Se escucha directo desde Message Hub (que permite compartirlo completo y gratis), con ▶ en cada párrafo, velocidad y «Seguir el texto».",
+    "El audio en español también se sincroniza solo con los párrafos; la primera vez que se abre un mensaje tarda unos minutos.",
+    "Si un mensaje no tiene audio en español en Message Hub, simplemente no aparece el reproductor."
+  ]},
   { "v": "1.12.6", "fecha": "2026-12-25", "items": [
     "Audio del Mensaje: ahora se sincroniza solo con los párrafos. El servidor escucha trocitos del audio a lo largo de todo el mensaje, los ubica en el texto y así sabe en qué segundo empieza cada parte, aunque haya cantos, oraciones o partes sin transcribir.",
     "La primera vez que alguien abre un mensaje, la sincronización tarda unos minutos (se ve «⏳ Sincronizando…»). Después queda guardada para todos.",

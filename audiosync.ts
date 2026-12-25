@@ -18,7 +18,7 @@ export async function duration(url: string) {
   const r = await run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", url], 60000); const d = parseFloat(r.out); return Number.isFinite(d) ? d : 0;
 }
 /* Ventanas: una cada ~2 minutos (más seguido en mensajes cortos), máximo 70 */
-export function windows(dur: number) { const step = Math.max(60, Math.min(150, dur / 50)); const out: number[] = []; for (let t = 15; t + 8 < dur && out.length < 70; t += step) out.push(Math.round(t)); return out; }
+export function windows(dur: number) { const step = Math.max(60, dur / 70); const out: number[] = []; for (let t = 15; t + 8 < dur && out.length < 80; t += step) out.push(Math.round(t)); return out; }
 async function clip(url: string, t: number, dir: string, k: number) {
   const f = `${dir}/${k}.mp3`; const r = await run(["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-ss", String(t), "-t", String(CLIP), "-i", url, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", "-f", "mp3", f], 90000);
   try { return r.ok ? new Uint8Array(readFileSync(f)) : null; } catch { return null; }
@@ -50,7 +50,7 @@ export function align(paras: { t: string }[], wins: { t: number; text: string }[
   return keep.map(c => [W[c.pos].i, W[c.pos].o, Math.round(c.t * 10) / 10] as [number, number, number]);
 }
 
-const SYS = "You transcribe short clips from old sermon recordings (William Branham, English). For EACH clip, write exactly the words spoken, in order, as plain text. If a clip has no speech (music, singing, silence, noise), return an empty string for it. Do not summarize or add anything. Reply only JSON: {\"t\":[\"clip 1 text\",\"clip 2 text\",...]} with one string per clip, in the same order.";
+const SYS = "You transcribe short clips from sermon recordings (William Branham; in English, or in Spanish, sometimes with an interpreter). For EACH clip, write exactly the words spoken, in order, as plain text, in the language they are spoken (do not translate). If a clip has no speech (music, singing, silence, noise), return an empty string for it. Do not summarize or add anything. Reply only JSON: {\"t\":[\"clip 1 text\",\"clip 2 text\",...]} with one string per clip, in the same order.";
 export async function autoSync(url: string, paras: { t: string }[], log = (s: string) => console.log(s)): Promise<{ auto: Auto; dur: number; n: number } | { error: string }> {
   const dur = await duration(url); if (!dur) return { error: "sin duración" };
   const ts = windows(dur); const dir = mkdtempSync(`${tmpdir()}/vdn-sync-`); const clips: (Uint8Array | null)[] = new Array(ts.length).fill(null);

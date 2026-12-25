@@ -198,16 +198,32 @@ async function enDoc(code0: string) { const code = String(code0 || "").toUpperCa
   if (Bun.env.DESKTOP) { if (EN_MEM.size > 40) EN_MEM.delete(EN_MEM.keys().next().value!); EN_MEM.set(code, { ...d, id: "en:" + code }); }
   else await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('sermons_en', ${code}, ${JSON.stringify(d)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO NOTHING`;
   return { ...d, id: "en:" + code }; }
+/* Audio en español: Message Hub (permite copiarlo y distribuirlo completo y gratis). Se lee la página de cada mensaje para saber
+   el enlace de su mp3 y se escucha directo desde su servidor; nada se guarda aquí salvo el enlace. */
+const ES_AUDIO_MEM = new Map<string, string | null>();
+async function esAudioUrl(code: string): Promise<string | null> {
+  if (ES_AUDIO_MEM.has(code)) return ES_AUDIO_MEM.get(code)!;
+  const r = (await db`SELECT data FROM docs WHERE col = 'audio_es' AND id = ${code}`)[0]; const d = r ? parseJ(r.data) : null;
+  if (d && (d.url || Date.now() - (d.at || 0) < 7 * 86400_000)) { ES_AUDIO_MEM.set(code, d.url || null); return d.url || null; }
+  let found: string | null = null;
+  try { const x = await fetch("https://www.messagehub.info/es/listen.do?ref_num=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
+    if (x.ok) { const m = (await x.text()).match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?\/mp3\/[^"'\s<>]+?\.mp3/i); if (m) found = m[0].startsWith("/") ? "https://www.messagehub.info" + m[0] : m[0].replace(/^http:/, "https:"); }
+    else { console.error("Audio ES", code, x.status); return null; }
+  } catch (e: any) { console.error("Audio ES", code, e?.message || e); return null; }
+  ES_AUDIO_MEM.set(code, found);
+  await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audio_es', ${code}, ${JSON.stringify({ url: found, at: Date.now() })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
+  return found; }
 /* Sincronía automática (en la nube): una a la vez, en segundo plano; el resultado queda guardado para todos */
-const SYNC_Q: { sid: string; code: string; url: string }[] = []; let SYNC_BUSY = ""; 
-function syncQueue(sid: string, code: string, url: string) { if (Bun.env.DESKTOP || SYNC_BUSY === sid || SYNC_Q.some(x => x.sid === sid)) return; if (SYNC_Q.length < 30) SYNC_Q.push({ sid, code, url }); syncNext(); }
+const SYNC_Q: { sid: string; code: string; url: string; es?: boolean }[] = []; let SYNC_BUSY = ""; 
+function syncQueue(sid: string, code: string, url: string, es = false) { if (Bun.env.DESKTOP || SYNC_BUSY === sid || SYNC_Q.some(x => x.sid === sid)) return; if (SYNC_Q.length < 30) SYNC_Q.push({ sid, code, url, es }); syncNext(); }
 async function syncNext() { if (SYNC_BUSY || !SYNC_Q.length) return; const job = SYNC_Q.shift()!; SYNC_BUSY = job.sid;
-  try { const doc: any = EN ? await sermonById(job.code) : await enDoc(job.code); const res: any = doc?.paras?.length ? await autoSync(job.url, doc.paras) : { error: "sin texto" };
+  try { const doc: any = job.es ? await esDocByCode(job.code) : EN ? await sermonById(job.code) : await enDoc(job.code); const res: any = doc?.paras?.length ? await autoSync(job.url, doc.paras) : { error: "sin texto" };
     const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${job.sid}`)[0]; const d = r ? parseJ(r.data) : {};
     const nd = res.error ? { ...d, autoErr: res.error, autoErrAt: Date.now() } : { ...d, auto: res.auto, autoAt: Date.now(), autoErr: undefined, autoErrAt: undefined };
     if (res.error) console.error("Sincronía", job.code, res.error);
     await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audiosync', ${job.sid}, ${JSON.stringify(nd)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
   } catch (e) { console.error("Sincronía", job.code, e); } finally { SYNC_BUSY = ""; setTimeout(syncNext, 3000); } }
+async function esDocByCode(code: string) { const L = await sermonsAll(db); return L.find((s: any) => String(s.code || "").toUpperCase() === code) || null; }
 async function sermonById(id: string) { if (/^en:/i.test(id)) return enDoc(id.slice(3)); const r = await db`SELECT data FROM docs WHERE col = 'sermons' AND id = ${id}`; return r[0] ? parseJ(r[0].data) : null; }
 const STATIC: Record<string, string> = { "/drive-mode.js": "text/javascript; charset=utf-8", "/tour.js": "text/javascript; charset=utf-8", "/ortografia.js": "text/javascript; charset=utf-8", "/profesor.js": "text/javascript; charset=utf-8", "/dl-ayuda.js": "text/javascript; charset=utf-8", "/ayuda-luz.jpg": "image/jpeg", "/mi-iglesia.js": "text/javascript; charset=utf-8", "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/vdn-logo.png": "image/png", "/shalom-logo.png": "image/png", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/og-portada.jpg": "image/jpeg", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
@@ -739,12 +755,13 @@ const SERVER = Bun.serve({
         /* Audio original del mensaje (se reproduce directo desde el servidor oficial de branham.org) y marcas de sincronía por párrafo */
         const au = p.match(/^\/api\/sermons\/audio\/([\w-]{6,12})(\/marca)?$/);
         if (au) { const code = au[1].toUpperCase(); const enA = EN || url.searchParams.get("en") === "1"; const sid = (EN || !enA ? "aud-" : "aud-en-") + code;
-          if (!au[2] && req.method === "GET") { const aurl = enA ? (await audioMap())[code] || (await audioMap())[code.replace(/[A-Z]$/, "")] || null : null; const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0];
-            if (!r && Bun.env.DESKTOP && enA) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio/" + code + "?en=1", { signal: AbortSignal.timeout(8000) }); if (x.ok) { const j: any = await x.json(); return json({ url: aurl, anchors: Array.isArray(j.anchors) ? j.anchors : [], auto: Array.isArray(j.auto) ? j.auto : [], syncing: !!j.syncing, by: j.by || "" }); } } catch {} }
+          if (!au[2] && req.method === "GET") { const esA = !enA && !Bun.env.DESKTOP; const src = enA ? "branham.org" : "Message Hub";
+            const aurl = enA ? (await audioMap())[code] || (await audioMap())[code.replace(/[A-Z]$/, "")] || null : esA ? await esAudioUrl(code) : null; const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0];
+            if (!r && Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio/" + code + (enA ? "?en=1" : ""), { signal: AbortSignal.timeout(15000) }); if (x.ok) { const j: any = await x.json(); return json({ url: aurl || j.url || null, src, anchors: Array.isArray(j.anchors) ? j.anchors : [], auto: Array.isArray(j.auto) ? j.auto : [], syncing: !!j.syncing, by: j.by || "" }); } } catch {} }
             const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {};
-            if (aurl && !Bun.env.DESKTOP && !Array.isArray(d.auto) && !(d.autoErrAt && Date.now() - d.autoErrAt < (d.autoErr === "ocupado" ? 1800_000 : 6 * 3600_000))) syncQueue(sid, code, aurl);
+            if (aurl && !Bun.env.DESKTOP && !Array.isArray(d.auto) && !(d.autoErrAt && Date.now() - d.autoErrAt < (d.autoErr === "ocupado" ? 1800_000 : 6 * 3600_000))) syncQueue(sid, code, aurl, esA);
             const syncing = SYNC_BUSY === sid || SYNC_Q.some(x => x.sid === sid);
-            return json({ url: aurl, anchors: Array.isArray(d.a) ? d.a : [], auto: Array.isArray(d.auto) ? d.auto : [], syncing, by: d.by || "" }); }
+            return json({ url: aurl, src, anchors: Array.isArray(d.a) ? d.a : [], auto: Array.isArray(d.auto) ? d.auto : [], syncing, by: d.by || "" }); }
           if (au[2] && req.method === "POST") { if (!user) return json({ error: "unauthorized" }, 401); const b: any = await req.json().catch(() => ({}));
             const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0]; const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {}; let A: [number, number][] = Array.isArray(d.a) ? d.a : [];
             const i = Math.max(0, Math.floor(Number(b.i) || 0)), t = Math.max(0, Number(b.t) || 0);
