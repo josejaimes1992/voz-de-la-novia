@@ -1,4 +1,7 @@
 [
+  { "v": "1.13.3", "fecha": "2026-12-25", "items": [
+    "Audio en español: además de Message Hub, ahora se busca en branham.org (Grabaciones La Voz de Dios). Se escucha directo desde su servidor, se sincroniza solo con los párrafos y se indica la fuente."
+  ]},
   { "v": "1.13.2", "fecha": "2026-12-25", "items": [
     "Mensaje: los mensajes que tienen audio en español llevan un 🔊 en la lista, y el botón «🔊 Solo los que tienen audio en español» muestra solo esos."
   ]},

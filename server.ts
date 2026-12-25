@@ -205,21 +205,33 @@ const ES_AUDIO_MEM = new Map<string, string | null>();
 let ES_SET: { at: number; set: Set<string> } | null = null;
 async function esAudioSet() { if (ES_SET && Date.now() - ES_SET.at < 600_000) return ES_SET.set; const set = new Set<string>();
   for (const r of await db`SELECT id, data FROM docs WHERE col = 'audio_es'`) { const d = parseJ(r.data); if (d?.url) set.add(String(r.id)); } ES_SET = { at: Date.now(), set }; return set; }
+/* Fuentes del audio en español, en orden: Message Hub (permite distribuirlo gratis) y, si no lo tiene, branham.org
+   (Voice of God Recordings). En ambos casos se escucha directo desde su servidor; aquí solo se guarda el enlace. */
+const ES_SRC = new Map<string, string>();
+async function mhFind(code: string): Promise<string | null | false> {
+  try { const x = await fetch("https://www.messagehub.info/es/listen.do?ref_num=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
+    if (!x.ok) { console.error("Audio ES MH", code, x.status); return false; }
+    const m = (await x.text()).match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?(?:\.\.)?\/?mp3\/[^"'\s<>()]+?\.mp3/i);
+    return m ? "https://www.messagehub.info" + m[0].replace(/^https?:\/\/(?:www\.)?messagehub\.info/i, "").replace(/^(?:\.\.)?\/?/, "/") : null;
+  } catch (e: any) { console.error("Audio ES MH", code, e?.message || e); return false; } }
+async function vgrFind(code: string): Promise<string | null | false> {
+  try { const x = await fetch("https://branham.org/es/messagestream/SPN=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
+    if (x.status === 404) return null; if (!x.ok) { console.error("Audio ES VGR", code, x.status); return false; }
+    const m = (await x.text()).match(/https:\/\/[a-z0-9]+\.cloudfront\.net\/repo\/[^"'\s<>()]+?\.(?:m4a|mp3)/i); return m ? m[0] : null;
+  } catch (e: any) { console.error("Audio ES VGR", code, e?.message || e); return false; } }
 async function esAudioUrl(code: string): Promise<string | null> {
   if (ES_AUDIO_MEM.has(code)) return ES_AUDIO_MEM.get(code)!;
   const r = (await db`SELECT data FROM docs WHERE col = 'audio_es' AND id = ${code}`)[0]; const d = r ? parseJ(r.data) : null;
-  if (d && d.v === 2 && (d.url || Date.now() - (d.at || 0) < 7 * 86400_000)) { if (d.url) ES_AUDIO_MEM.set(code, d.url); return d.url || null; }
-  let found: string | null = null;
-  try { const x = await fetch("https://www.messagehub.info/es/listen.do?ref_num=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
-    if (x.ok) { const html = await x.text(); const m = html.match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?(?:\.\.)?\/?mp3\/[^"'\s<>()]+?\.mp3/i);
-      if (m) { const path = m[0].replace(/^https?:\/\/(?:www\.)?messagehub\.info/i, "").replace(/^(?:\.\.)?\/?/, "/"); found = "https://www.messagehub.info" + path; }
-    }
-    else { console.error("Audio ES", code, x.status); return null; }
-  } catch (e: any) { console.error("Audio ES", code, e?.message || e); return null; }
-  if (found) console.log("Audio ES", code, "ok");
-  if (found) ES_AUDIO_MEM.set(code, found);
-  await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audio_es', ${code}, ${JSON.stringify({ url: found, at: Date.now(), v: 2 })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
-  return found; }
+  const fresh = d && Date.now() - (d.at || 0) < 7 * 86400_000;
+  if (d && d.url && d.v >= 2) { ES_AUDIO_MEM.set(code, d.url); ES_SRC.set(code, d.src || "Message Hub"); return d.url; }
+  if (d && d.v === 3 && fresh) return null;
+  /* Message Hub: si ya se revisó (v2) y no tenía, no se vuelve a preguntar */
+  let url: string | null = null, src = "";
+  const mh = d && d.v === 2 ? null : await mhFind(code); if (mh === false) return null; if (mh) { url = mh; src = "Message Hub"; }
+  if (!url) { const vg = await vgrFind(code); if (vg === false) return null; if (vg) { url = vg; src = "branham.org"; } }
+  if (url) { console.log("Audio ES", code, "ok", src); ES_AUDIO_MEM.set(code, url); ES_SRC.set(code, src); ES_SET = null; }
+  await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audio_es', ${code}, ${JSON.stringify({ url, src, at: Date.now(), v: 3 })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
+  return url; }
 /* Sincronía automática (en la nube): una a la vez, en segundo plano; el resultado queda guardado para todos */
 const AUTO_V = 2; /* sube cuando cambia la forma de sincronizar: las sincronías anteriores se rehacen */
 const SYNC_Q: { sid: string; code: string; url: string; es?: boolean }[] = []; let SYNC_BUSY = ""; 
@@ -767,9 +779,9 @@ const SERVER = Bun.serve({
         /* Audio original del mensaje (se reproduce directo desde el servidor oficial de branham.org) y marcas de sincronía por párrafo */
         const au = p.match(/^\/api\/sermons\/audio\/([\w-]{6,12})(\/marca)?$/);
         if (au) { const code = au[1].toUpperCase(); const enA = EN || url.searchParams.get("en") === "1"; const sid = (EN || !enA ? "aud-" : "aud-en-") + code;
-          if (!au[2] && req.method === "GET") { const esA = !enA && !Bun.env.DESKTOP; const src = enA ? "branham.org" : "Message Hub";
-            const aurl = enA ? (await audioMap())[code] || (await audioMap())[code.replace(/[A-Z]$/, "")] || null : esA ? await esAudioUrl(code) : null; const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0];
-            if (!r && Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio/" + code + (enA ? "?en=1" : ""), { signal: AbortSignal.timeout(15000) }); if (x.ok) { const j: any = await x.json(); return json({ url: aurl || j.url || null, src, anchors: Array.isArray(j.anchors) ? j.anchors : [], auto: Array.isArray(j.auto) ? j.auto : [], syncing: !!j.syncing, by: j.by || "" }); } } catch {} }
+          if (!au[2] && req.method === "GET") { const esA = !enA && !Bun.env.DESKTOP; let src = enA ? "branham.org" : "Message Hub";
+            const aurl = enA ? (await audioMap())[code] || (await audioMap())[code.replace(/[A-Z]$/, "")] || null : esA ? await esAudioUrl(code) : null; if (esA && aurl) src = ES_SRC.get(code) || src; const r = (await db`SELECT data FROM docs WHERE col = 'audiosync' AND id = ${sid}`)[0];
+            if (!r && Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/sermons/audio/" + code + (enA ? "?en=1" : ""), { signal: AbortSignal.timeout(15000) }); if (x.ok) { const j: any = await x.json(); return json({ url: aurl || j.url || null, src: j.src || src, anchors: Array.isArray(j.anchors) ? j.anchors : [], auto: Array.isArray(j.auto) ? j.auto : [], syncing: !!j.syncing, by: j.by || "" }); } } catch {} }
             const d = r ? (typeof r.data === "string" ? JSON.parse(r.data) : r.data) : {};
             const autoOk = Array.isArray(d.auto) && d.autoV === AUTO_V;
             if (aurl && !Bun.env.DESKTOP && !autoOk && !(d.autoErrAt && (d.autoErrAt > (d.autoAt || 0)) && Date.now() - d.autoErrAt < (d.autoErr === "ocupado" ? 1800_000 : 6 * 3600_000))) syncQueue(sid, code, aurl, esA);
@@ -1307,6 +1319,7 @@ async function esAudioScan() { try { const L = await sermonsAll(db); const codes
   let i = 0, ok = 0, no = 0; const t0 = Date.now();
   await Promise.all([0, 1].map(async () => { while (i < codes.length) { const c = codes[i++]; const u = await esAudioUrl(c).catch(() => null); if (u) ok++; else no++; await Bun.sleep(400); } }));
   const r = await db`SELECT count(*)::int AS n FROM docs WHERE col = 'audio_es' AND data->>'url' IS NOT NULL`;
-  console.log(`Audio ES revisión: ${ok} con audio, ${no} sin audio, de ${codes.length} mensajes (guardados con audio: ${r[0].n}) en ${Math.round((Date.now() - t0) / 60000)} min`); } catch (e) { console.error("Audio ES revisión", e); } }
+  let mhN = 0, vgN = 0; for (const c of codes) { const k = ES_SRC.get(c); if (k === "branham.org") vgN++; else if (k) mhN++; }
+  console.log(`Audio ES revisión: ${ok} con audio (Message Hub ${mhN}, branham.org ${vgN}), ${no} sin audio, de ${codes.length} mensajes en ${Math.round((Date.now() - t0) / 60000)} min`); } catch (e) { console.error("Audio ES revisión", e); } }
 if (!EN && !Bun.env.DESKTOP) setTimeout(esAudioScan, 120000);
 if (!EN) setTimeout(() => { syncSermonMeta(db).then(r => console.log("Mensajes: catálogo", JSON.stringify(r))).catch(e => console.error("Catálogo de mensajes", e)); }, 5000);
