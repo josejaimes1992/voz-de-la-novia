@@ -34,7 +34,8 @@ async function msSetLang(en){ if(!MS_CAN_EN||MS.en===en) return; MS.en=en; try{ 
 .ms-lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}.ms-lang button{border:0;background:var(--surface);color:inherit;font:inherit;font-size:13.5px;padding:6px 12px;cursor:pointer}.ms-lang button.on{background:var(--accent);color:#fff;font-weight:600}
 .ms-langbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}.ms-langbar small{color:var(--muted);font-size:12.5px}
 .ms-gen{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:8px 0 10px;background:color-mix(in srgb,var(--surface) 70%,transparent)}.ms-gen-h{display:block;font-size:13.5px;color:var(--muted);margin:0 0 6px}.ms-gen .search{width:100%}
-.ms-infind{flex-wrap:wrap}.ms-innav{display:inline-flex;align-items:center;gap:4px;flex:none}.ms-innav .bb-note{min-width:52px;text-align:right}
+.ms-infind{flex-wrap:wrap;max-width:100%}.ms-infind .search{flex:1 1 100%;min-width:0;width:100%}.ms-infind .search input{font-size:17px;min-height:48px}.ms-innav{display:inline-flex;align-items:center;gap:6px;flex:none}.ms-innav .btn{min-width:44px;min-height:40px}.ms-innav .bb-note{min-width:52px;text-align:right}.ms-infind [data-act="ms-in-all"]{margin-left:auto}
+.ms-head{flex-wrap:wrap;min-width:0}.ms-head h2{min-width:0;flex:1 1 220px;overflow-wrap:break-word}
 .ms-afilter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.ms-has-a{font-size:13px}
 .ms-imp{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);font-size:14px}
 `; document.head.appendChild(st); })();

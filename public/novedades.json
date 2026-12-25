@@ -1,4 +1,7 @@
 [
+  { "v": "1.13.5", "fecha": "2026-12-25", "items": [
+    "Mensaje: el buscador dentro del mensaje ahora ocupa todo el ancho y es más grande; las flechas ▲ ▼ y «Buscar en todos» van debajo. En el celular ya no se corta la pantalla por la derecha."
+  ]},
   { "v": "1.13.4", "fecha": "2026-12-25", "items": [
     "Mensaje, búsquedas ordenadas: arriba un buscador solo de títulos (o código) que filtra la lista mientras escribes; debajo «Buscar dentro de los mensajes» para una frase en todos, con 🔍 Buscar y 🔎 Búsqueda profunda.",
     "Dentro de un mensaje: flechas ▲ ▼ para saltar entre coincidencias con contador («3 de 12»), y «Buscar en todos» lleva esa misma frase al buscador general.",
