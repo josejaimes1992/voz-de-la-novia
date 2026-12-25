@@ -1,4 +1,8 @@
 [
+  { "v": "1.12.0", "fecha": "2026-12-24", "items": [
+    "Mensaje: nueva «🧠 Búsqueda profunda». Escribe lo que recuerdas de un pasaje, aunque no sea exacto, y presiona Enter. Encuentra el párrafo aunque haya faltas de ortografía (buela → vuela, sustansia → sustancia), las palabras estén en otro orden o sean parecidas.",
+    "Búsqueda profunda: con internet, la IA ayuda a probar otras formas de decirlo y elige, entre los párrafos encontrados, los que mejor coinciden. Nunca escribe texto: solo muestra párrafos reales del Mensaje, tal como están. Sin internet, busca igual con su propio método."
+  ]},
   { "v": "1.11.9", "fecha": "2026-12-24", "items": [
     "Medios (zoom): ahora también se puede hacer zoom directo en la pantalla del proyector o la TV, si ese equipo tiene la sesión abierta (por ejemplo, una pantalla extendida con spacedesk o HDMI). Ctrl + rueda acerca, la rueda baja y sube, con clic sostenido arrastras y con doble clic vuelves a verla completa. La consola se actualiza sola.",
     "Medios: se corrigió que, al pasar de un video a un PDF o una foto, el video a veces volvía solo a la pantalla."

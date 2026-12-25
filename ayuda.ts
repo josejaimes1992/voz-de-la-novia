@@ -141,3 +141,23 @@ export async function ortoRoute(req: Request, p: string, C: Ctx): Promise<Respon
   }
   return J({ error: "falla" }, 502);
 }
+
+/* Llamada genérica a Gemini que devuelve JSON (para la búsqueda profunda del Mensaje). null si no hay clave o falla. */
+export async function geminiJSON(system: string, user: string, maxTokens = 1500): Promise<any | null> {
+  const key = Bun.env.GEMINI_KEY; if (!key) return null;
+  const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; dayCount = 0; } if (++dayCount > DAY_MAX * 2) return null;
+  const body = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { temperature: 0, maxOutputTokens: maxTokens, responseMimeType: "application/json" } });
+  if (!goodModel && !discovered.length) await discover(key);
+  const base = discovered.length ? discovered : MODELS(); const list = goodModel ? [goodModel, ...base.filter(m => m !== goodModel)] : base;
+  for (const model of list) {
+    try {
+      const r = await fetch(`${BASE()}/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: AbortSignal.timeout(40000) });
+      if (r.status === 404 || r.status === 400 && /not found|not supported/i.test(await r.clone().text())) continue;
+      if (!r.ok) { console.error("Gemini JSON:", model, r.status); if (r.status === 429) return null; continue; }
+      const j: any = await r.json(); goodModel = model;
+      const raw = (j.candidates?.[0]?.content?.parts || []).map((x: any) => x.text || "").join("").trim().replace(/^```(?:json)?|```$/g, "");
+      try { return JSON.parse(raw); } catch { return null; }
+    } catch (e) { console.error("Gemini JSON:", e); }
+  }
+  return null;
+}

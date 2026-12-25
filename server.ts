@@ -1,13 +1,13 @@
 // Voz de la Novia — servidor (Bun + Postgres)
 import { EN, i18nInit, i18nOut } from "./i18n.ts";
 import { seedEnglishSermons } from "./sermons-en.ts";
-import { ayudaRoute, ortoRoute } from "./ayuda.ts";
+import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
 import { registroRoute } from "./registro.ts";
 import { makeDb, appPath, tool } from "./db.ts";
 import { cuentasRoute, userByEmail, EMAIL_RE, cleanEmail } from "./cuentas.ts";
 import { librosRoute, initLibros } from "./libros.ts";
 import { mediosRoute, initMedios, medioExists, fixInterrupted, mediosList, limpiarTemporales } from "./medios.ts";
-import { parseSermon, pdfText, sermonList, sermonSearch, sermonMatch, resetIndex, syncSermonMeta, metaFor, metaByTitle, sermonMeta, badTitle, sermonEpoch, sermonsAll } from "./sermones.ts";
+import { parseSermon, pdfText, sermonList, sermonSearch, sermonDeep, sermonWarm, sermonMatch, resetIndex, syncSermonMeta, metaFor, metaByTitle, sermonMeta, badTitle, sermonEpoch, sermonsAll } from "./sermones.ts";
 import { buildRefs, type RefIndex } from "./refs.ts";
 import { randomBytes, createDecipheriv } from "node:crypto";
 import { mkdirSync, existsSync, unlinkSync, statSync, renameSync } from "node:fs";
@@ -182,7 +182,7 @@ const DRIVE_HTML = HTML
   .replace('<link rel="manifest" href="/manifest.webmanifest">', '<link rel="manifest" href="/mi-iglesia.webmanifest">')
   .replace("<title>", '<meta name="robots" content="noindex"><title>');
 const LOGO = Bun.file(appPath("./public/logo.jpg"));
-const SCR = new Map<string, any>(), SCR_WS = new Map<string, any>();
+const SCR = new Map<string, any>(), SCR_WS = new Map<string, any>(); const IA_IP = new Map<string, number[]>();
 const STATIC: Record<string, string> = { "/drive-mode.js": "text/javascript; charset=utf-8", "/tour.js": "text/javascript; charset=utf-8", "/ortografia.js": "text/javascript; charset=utf-8", "/profesor.js": "text/javascript; charset=utf-8", "/dl-ayuda.js": "text/javascript; charset=utf-8", "/ayuda-luz.jpg": "image/jpeg", "/mi-iglesia.js": "text/javascript; charset=utf-8", "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/vdn-logo.png": "image/png", "/shalom-logo.png": "image/png", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/og-portada.jpg": "image/jpeg", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
 /* ---- Proyección en vivo: un solo estado compartido, en memoria ---- */
@@ -203,7 +203,7 @@ try {
 initLibros(AUDIO_DIR);
 initMedios(AUDIO_DIR.replace(/\/audio\/?$/, "")); fixInterrupted(db);
 /* Medios temporales («solo para proyectar»): en la PC se borran al abrir el programa de nuevo; en la nube, a las 12 horas */
-limpiarTemporales(db, Bun.env.DESKTOP ? 0 : 12 * 3600_000); setInterval(() => limpiarTemporales(db, 12 * 3600_000), 30 * 60_000);
+sermonWarm(db); limpiarTemporales(db, Bun.env.DESKTOP ? 0 : 12 * 3600_000); setInterval(() => limpiarTemporales(db, 12 * 3600_000), 30 * 60_000);
 const FONDOS_DIR = AUDIO_DIR.replace(/\/audio\/?$/, "") + "/fondos";
 /* ---- Ajustes de la iglesia (para que cada iglesia tenga su copia con su nombre y su logo) ---- */
 const BRAND_DIR = AUDIO_DIR.replace(/\/audio\/?$/, "") + "/marca";
@@ -696,11 +696,21 @@ const SERVER = Bun.serve({
         refs.sort((x, y) => (x.code || "").localeCompare(y.code || "") || x.i - y.i);
         return json({ refs });
       }
+      if (p === "/api/ia/json" && req.method === "POST" && !Bun.env.DESKTOP) { const b: any = await req.json().catch(() => ({})); const sys = String(b.sys || "");
+        if (!/sermón|sermon/i.test(sys) || sys.length > 1500) return json({ error: "bad" }, 400);
+        const ipk = "ia:" + CUENTAS.ip(req); const now = Date.now(); const arr = (IA_IP.get(ipk) || []).filter((t: number) => now - t < 3600_000); if (arr.length >= 60) return json({ error: "limite" }, 429); arr.push(now); IA_IP.set(ipk, arr);
+        const r = await geminiJSON(sys, String(b.u || "").slice(0, 30000), Math.min(800, Number(b.max) || 400)); return r ? json(r) : json({ error: "falla" }, 502); }
       if (p.startsWith("/api/sermons")) {
         /* Leer y buscar mensajes es público; importar, editar y borrar requiere usuario */
         if (!user && req.method !== "GET") return json({ error: "unauthorized" }, 401);
         if (p === "/api/sermons" && req.method === "GET") return json({ sermons: await sermonList(db) });
         if (p === "/api/sermons/search" && req.method === "GET") return json(await sermonSearch(db, url.searchParams.get("q") ?? ""));
+        /* Búsqueda profunda: en la PC se usa la IA de la nube (si hay internet); si no, solo la búsqueda propia */
+        if (p === "/api/sermons/profunda" && req.method === "GET") { const q = url.searchParams.get("q") ?? "";
+          const ai = Bun.env.DESKTOP
+            ? async (sys: string, u: string, max?: number) => { try { const r = await fetch(CUENTAS.source + "/api/ia/json", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sys, u, max }), signal: AbortSignal.timeout(45000) }); return r.ok ? await r.json() : null; } catch { return null; } }
+            : geminiJSON;
+          return json(await sermonDeep(db, q, { ai, ip: CUENTAS.ip(req), en: EN })); }
         if (p === "/api/sermons/match" && req.method === "POST") { const b: any = await req.json().catch(() => ({})); return json(await sermonMatch(db, String(b.text || "").slice(0, 8000), String(b.code || ""))); }
         if (p === "/api/sermons/import" && req.method === "POST") {
           const name = decodeURIComponent(req.headers.get("x-file-name") ?? "mensaje").slice(0, 200);
