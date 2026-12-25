@@ -204,15 +204,17 @@ const ES_AUDIO_MEM = new Map<string, string | null>();
 async function esAudioUrl(code: string): Promise<string | null> {
   if (ES_AUDIO_MEM.has(code)) return ES_AUDIO_MEM.get(code)!;
   const r = (await db`SELECT data FROM docs WHERE col = 'audio_es' AND id = ${code}`)[0]; const d = r ? parseJ(r.data) : null;
-  if (d && (d.url || Date.now() - (d.at || 0) < 86400_000)) { ES_AUDIO_MEM.set(code, d.url || null); return d.url || null; }
+  if (d && d.v === 2 && (d.url || Date.now() - (d.at || 0) < 86400_000)) { if (d.url) ES_AUDIO_MEM.set(code, d.url); return d.url || null; }
   let found: string | null = null;
   try { const x = await fetch("https://www.messagehub.info/es/listen.do?ref_num=" + encodeURIComponent(code), { headers: { "user-agent": "Mozilla/5.0 (VozDeLaNovia)" }, signal: AbortSignal.timeout(15000) });
-    if (x.ok) { const m = (await x.text()).match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?\/mp3\/[^"'\s<>]+?\.mp3/i); if (m) found = m[0].startsWith("/") ? "https://www.messagehub.info" + m[0] : m[0].replace(/^http:/, "https:"); }
+    if (x.ok) { const html = await x.text(); const m = html.match(/(?:https?:\/\/(?:www\.)?messagehub\.info)?(?:\.\.)?\/?mp3\/[^"'\s<>()]+?\.mp3/i);
+      if (m) { const path = m[0].replace(/^https?:\/\/(?:www\.)?messagehub\.info/i, "").replace(/^(?:\.\.)?\/?/, "/"); found = "https://www.messagehub.info" + path; }
+      else { const k = html.search(/audio|\.mp3/i); console.log("Audio ES", code, "página sin mp3", html.length, "bytes", k >= 0 ? JSON.stringify(html.slice(Math.max(0, k - 150), k + 250)) : JSON.stringify(html.slice(0, 300))); } }
     else { console.error("Audio ES", code, x.status); return null; }
   } catch (e: any) { console.error("Audio ES", code, e?.message || e); return null; }
   console.log("Audio ES", code, found ? "ok" : "sin mp3 en la página");
   if (found) ES_AUDIO_MEM.set(code, found);
-  await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audio_es', ${code}, ${JSON.stringify({ url: found, at: Date.now() })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
+  await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('audio_es', ${code}, ${JSON.stringify({ url: found, at: Date.now(), v: 2 })}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
   return found; }
 /* Sincronía automática (en la nube): una a la vez, en segundo plano; el resultado queda guardado para todos */
 const AUTO_V = 2; /* sube cuando cambia la forma de sincronizar: las sincronías anteriores se rehacen */

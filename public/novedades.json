@@ -1,4 +1,8 @@
 [
+  { "v": "1.13.1", "fecha": "2026-12-25", "items": [
+    "Mensaje y Biblia: el cuadro de proyección ya no aparece en modo lectura aunque Culto en vivo esté minimizado; solo con «📺 Proyectar desde aquí».",
+    "Audio en español: se vuelve a buscar en Message Hub y reconoce más formas del enlace al audio."
+  ]},
   { "v": "1.13.0", "fecha": "2026-12-25", "items": [
     "Mensaje: ya no se muestra la cantidad de mensajes de la biblioteca."
   ]},

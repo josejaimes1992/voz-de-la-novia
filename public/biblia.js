@@ -130,7 +130,7 @@ window.viewBible=function(){
         </div>
       </div>
     </div>
-    ${can&&!lectLive(BB.live)?lectCtlBtn():''}${can&&lectLive(BB.live)?`<div class="bb-bar">
+    ${can&&!LECT.ctl?lectCtlBtn():''}${can&&LECT.ctl?`<div class="bb-bar">
       ${bbLiveBox(r)}
       <span class="ref">${BB.v!=null?esc(bbRef(BB.b,BB.c,BB.v)):'Elige un versículo'}<small>${BB.live?'● En vivo · ▶ ◀ envían el siguiente · Enter o doble clic proyecta el marcado':'Enter, doble clic o “Proyectar” lo pone en pantalla'}</small></span>
       <button class="btn" data-act="bb-step" data-d="-1" aria-label="Versículo anterior">◀</button>
@@ -138,7 +138,7 @@ window.viewBible=function(){
       <button class="btn" data-act="bb-step" data-d="1" aria-label="Versículo siguiente">▶</button>
       <button class="btn" data-act="bb-mode" data-m="black" aria-pressed="${r&&r.mode==='black'}">Negro</button>
       <button class="btn" data-act="bb-mode" data-m="logo" aria-pressed="${r&&r.mode==='logo'}">Logo</button>
-      <button class="btn" data-act="md-open" title="Proyectar PowerPoint, PDF o imágenes">🖼 Medios</button><button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button>${LECT.ctl&&!(typeof PJ!=='undefined'&&PJ.open)?'<button class="btn ghost" data-act="lect-ctl" data-on="0" title="Volver a solo lectura">✕ Ocultar</button>':''}
+      <button class="btn" data-act="md-open" title="Proyectar PowerPoint, PDF o imágenes">🖼 Medios</button><button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button>${LECT.ctl?'<button class="btn ghost" data-act="lect-ctl" data-on="0" title="Volver a solo lectura">✕ Ocultar</button>':''}
     </div>`:''}
     <p class="bb-note">${esc(BB.data.name)} · ${esc(BB.data.note||'')}</p>
   </div>`;
