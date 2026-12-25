@@ -1,4 +1,7 @@
 [
+  { "v": "1.12.8", "fecha": "2026-12-25", "items": [
+    "Sincronía del audio más firme: si la IA está saturada, espera y vuelve a intentar; y si una respuesta llega cortada, aprovecha lo que sí llegó."
+  ]},
   { "v": "1.12.7", "fecha": "2026-12-25", "items": [
     "Mensaje en español: ahora también tiene audio. Se escucha directo desde Message Hub (que permite compartirlo completo y gratis), con ▶ en cada párrafo, velocidad y «Seguir el texto».",
     "El audio en español también se sincroniza solo con los párrafos; la primera vez que se abre un mensaje tarda unos minutos.",

@@ -58,7 +58,7 @@ export async function autoSync(url: string, paras: { t: string }[], log = (s: st
     let next = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (next < ts.length) { const k = next++; clips[k] = await clip(url, ts[k], dir, k); } }));
     const wins: { t: number; text: string }[] = []; const ok = ts.map((t, k) => ({ t, c: clips[k] })).filter(x => x.c) as { t: number; c: Uint8Array }[];
     if (ok.length < 2) return { error: "no se pudo leer el audio" };
-    for (let b = 0; b < ok.length; b += 14) { const grp = ok.slice(b, b + 14);
+    for (let b = 0; b < ok.length; b += 8) { const grp = ok.slice(b, b + 8);
       const r: any = await geminiAudioJSON(SYS, grp.map(x => x.c));
       if (r?.error === 429) return { error: "ocupado" };
       const arr = Array.isArray(r?.t) ? r.t : []; grp.forEach((x, k) => wins.push({ t: x.t, text: String(arr[k] || "") })); }
