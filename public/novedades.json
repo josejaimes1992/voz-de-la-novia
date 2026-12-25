@@ -1,4 +1,9 @@
 [
+  { "v": "1.13.4", "fecha": "2026-12-25", "items": [
+    "Mensaje, búsquedas ordenadas: arriba un buscador solo de títulos (o código) que filtra la lista mientras escribes; debajo «Buscar dentro de los mensajes» para una frase en todos, con 🔍 Buscar y 🔎 Búsqueda profunda.",
+    "Dentro de un mensaje: flechas ▲ ▼ para saltar entre coincidencias con contador («3 de 12»), y «Buscar en todos» lleva esa misma frase al buscador general.",
+    "El celular ya no debería ofrecer «Autorrellenar contacto» al tocar los buscadores del Mensaje."
+  ]},
   { "v": "1.13.3", "fecha": "2026-12-25", "items": [
     "Audio en español: además de Message Hub, ahora se busca en branham.org (Grabaciones La Voz de Dios). Se escucha directo desde su servidor, se sincroniza solo con los párrafos y se indica la fuente."
   ]},

@@ -33,6 +33,8 @@ async function msSetLang(en){ if(!MS_CAN_EN||MS.en===en) return; MS.en=en; try{ 
 .ms-snip mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 .ms-lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}.ms-lang button{border:0;background:var(--surface);color:inherit;font:inherit;font-size:13.5px;padding:6px 12px;cursor:pointer}.ms-lang button.on{background:var(--accent);color:#fff;font-weight:600}
 .ms-langbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}.ms-langbar small{color:var(--muted);font-size:12.5px}
+.ms-gen{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:8px 0 10px;background:color-mix(in srgb,var(--surface) 70%,transparent)}.ms-gen-h{display:block;font-size:13.5px;color:var(--muted);margin:0 0 6px}.ms-gen .search{width:100%}
+.ms-infind{flex-wrap:wrap}.ms-innav{display:inline-flex;align-items:center;gap:4px;flex:none}.ms-innav .bb-note{min-width:52px;text-align:right}
 .ms-afilter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.ms-has-a{font-size:13px}
 .ms-imp{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);font-size:14px}
 `; document.head.appendChild(st); })();
@@ -106,10 +108,11 @@ window.viewMensaje=function(){
   msLoadList();
   const can=S.canWrite; const r=MS.remote||(typeof PJ!=='undefined'&&PJ.remote)||null; const onP=r&&r.mode==='text'&&r.sermon?r.sermon:null;
   let h=`<div class="bb">${MS_CAN_EN&&!(MS.edit&&MS.curId)?`<div class="ms-langbar">${msLangBtn()}${MS.en?'<small>Mensajes en inglés tal como los publicó VGR (sin traducción automática) · Biblia King James · audio original</small>':''}</div>`:''}
-    ${MS.curId&&MS.cur?`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-qin" type="search" autocomplete="off" placeholder="Buscar en este mensaje…" value="${esc(MS.qIn||'')}" aria-label="Buscar en este mensaje"></div><button class="btn ghost" data-act="ms-back" title="Volver a la lista y buscar en todos los mensajes">Buscar en todos</button></div>
-    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:MS.deep?msDeepPanel():`<div class="bb-find"><div class="search">${ICON.search}<input id="ms-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="${MS.en?'Search a phrase in all the sermons, a title or a code (65-1125)':'Busca una frase en todos los mensajes, un título o un código (65-1125)'}" value="${esc(MS.q)}" aria-label="Buscar en el Mensaje"></div></div>
-    <div class="ms-deep-btns"><button class="btn sm pri" data-act="ms-search-go">🔍 Buscar</button>${MS.en?'':`<button class="btn sm" data-act="ms-deep" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🔎 Búsqueda profunda</button><small class="bb-note">¿No lo encuentras? Prueba la <b>Búsqueda profunda</b>: busca aunque no recuerdes las palabras exactas.</small>`}</div>
-    <div id="ms-res" class="bb-sug">${msResHtml()}</div>`}`;
+    ${MS.curId&&MS.cur?`<div class="bb-find ms-infind"><div class="search">${ICON.search}<input id="ms-qin" name="vdn-ms-in" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Buscar en este mensaje…" value="${esc(MS.qIn||'')}" aria-label="Buscar en este mensaje"></div><span class="ms-innav"><span id="ms-incount" class="bb-note" aria-live="polite">${msInCount()}</span><button class="btn sm" data-act="ms-innav" data-d="-1" aria-label="Coincidencia anterior">▲</button><button class="btn sm" data-act="ms-innav" data-d="1" aria-label="Coincidencia siguiente">▼</button></span><button class="btn ghost" data-act="ms-in-all" title="Buscar esta frase en todos los mensajes">Buscar en todos</button></div>
+    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:`<div class="bb-find ms-tfind"><div class="search">${ICON.search}<input id="ms-t" name="vdn-ms-title" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Buscar mensaje por título o código…" value="${esc(MS.tq||'')}" aria-label="Buscar mensaje por título o código"></div></div>
+    ${MS.deep?msDeepPanel():`<section class="ms-gen" aria-label="Buscar dentro de los mensajes"><b class="ms-gen-h">Buscar dentro de los mensajes</b><div class="search">${ICON.search}<input id="ms-q" name="vdn-ms-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Una frase en todos los mensajes…" value="${esc(MS.q||'')}" aria-label="Buscar una frase en todos los mensajes"></div>
+    <div class="ms-deep-btns"><button class="btn sm pri" data-act="ms-search-go">🔍 Buscar</button>${MS.en?'':`<button class="btn sm" data-act="ms-deep" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🔎 Búsqueda profunda</button>`}</div>
+    <div id="ms-res" class="bb-sug">${msResHtml()}</div></section>`}`}`;
   if(MS.curId){
     const s=MS.cur;
     if(!s) return h+'<div class="loading">Abriendo el mensaje…</div></div>';
@@ -139,17 +142,26 @@ window.viewMensaje=function(){
         <button class="btn" data-act="proj-style">🎨 Fondo</button><button class="btn" data-act="open-proj">Abrir pantalla</button>${LECT.ctl?'<button class="btn ghost" data-act="lect-ctl" data-on="0" title="Volver a solo lectura">✕ Ocultar</button>':''}</div>`; }
     return h+'</div>';
   }
-  if(can&&!MS.en) h+=`<div class="ms-imp"><div class="ms-head"><b style="flex:1">Biblioteca de mensajes</b><label class="btn" style="cursor:pointer">＋ Importar mensajes<input type="file" id="ms-file" accept=".pdf,.txt,.zip,application/pdf,text/plain,application/zip" multiple hidden></label></div>
-    ${MS.imp?`<p style="margin:8px 0 0">${esc(MS.imp)}</p>`:`<p class="muted" style="margin:6px 0 0;font-size:13px">Descarga los mensajes en PDF (por ejemplo desde Message Hub) y súbelos aquí: puedes elegir muchos a la vez o un .zip. Se guardan solo para el equipo.</p>`}</div>`;
   if(MS.err) h+=`<div class="banner">${esc(MS.err)}</div>`;
   if(!MS.list) h+='<div class="loading">Cargando mensajes…</div>';
   else if(!MS.list.length&&document.getElementById('dk-sync')){ clearTimeout(MS.rt); MS.rt=setTimeout(()=>{ if(V.view==='mensaje') msLoadList(true); },5000); h+=`<div class="empty"><b>⏳ Bajando los Mensajes a esta PC…</b>La primera vez necesita internet. Aparecen aquí solos en cuanto terminen.</div>`; }
   else if(!MS.list.length) h+=`<div class="empty"><b>Aún no hay mensajes</b>${can?'Usa “Importar mensajes” para agregarlos.':'El equipo todavía no ha subido mensajes.'}</div>`;
   else { const hasA=!MS.en&&MS.list.some(s=>s.audio); const L=MS.onlyA&&hasA?MS.list.filter(s=>s.audio):MS.list;
     if(hasA) h+=`<div class="ms-afilter"><button class="btn sm ${MS.onlyA?'pri':'ghost'}" data-act="ms-onlya" aria-pressed="${!!MS.onlyA}">🔊 Solo los que tienen audio en español</button>${MS.onlyA?'<button class="btn sm ghost" data-act="ms-onlya">Ver todos</button>':''}</div>`;
-    h+=`<div class="ms-list">${L.map(s=>`<button class="ms-row" data-act="ms-open" data-id="${esc(s.id)}"><code>${esc(s.code||'—')}</code><span>${esc(s.title)}${s.audio&&!MS.en?' <span class="ms-has-a" title="Tiene audio en español">🔊</span>':''}${s.place?`<small>${esc(s.place)}</small>`:''}</span></button>`).join('')}</div>`; }
+    h+=`<div class="ms-list" id="ms-list">${msListHtml(L)}</div>`; }
+  if(can&&!MS.en&&MS.list) h+=`<div class="ms-imp"><div class="ms-head"><b style="flex:1">Biblioteca de mensajes</b><label class="btn" style="cursor:pointer">＋ Importar mensajes<input type="file" id="ms-file" accept=".pdf,.txt,.zip,application/pdf,text/plain,application/zip" multiple hidden></label></div>
+    ${MS.imp?`<p style="margin:8px 0 0">${esc(MS.imp)}</p>`:`<p class="muted" style="margin:6px 0 0;font-size:13px">Descarga los mensajes en PDF (por ejemplo desde Message Hub) y súbelos aquí: puedes elegir muchos a la vez o un .zip. Se guardan solo para el equipo.</p>`}</div>`;
   return h+'</div>';
 };
+/* Lista de mensajes filtrada por el buscador de títulos (título, código o ciudad) */
+function msListHtml(L){ const q=msNorm(MS.tq||'').trim(); const toks=q.split(/\s+/).filter(Boolean);
+  const F=toks.length?L.filter(s=>{ const n=msNorm(`${s.code||''} ${s.title||''} ${s.place||''}`); return toks.every(t=>n.includes(t)); }):L;
+  if(!F.length) return `<p class="bb-note">Ningún título coincide con “${esc(MS.tq)}”. Si buscas una frase del contenido, usa <b>Buscar dentro de los mensajes</b>.</p>`;
+  return F.map(s=>`<button class="ms-row" data-act="ms-open" data-id="${esc(s.id)}"><code>${esc(s.code||'—')}</code><span>${esc(s.title)}${s.audio&&!MS.en?' <span class="ms-has-a" title="Tiene audio en español">🔊</span>':''}${s.place?`<small>${esc(s.place)}</small>`:''}</span></button>`).join(''); }
+function msListCur(){ const hasA=!MS.en&&(MS.list||[]).some(s=>s.audio); return MS.onlyA&&hasA?MS.list.filter(s=>s.audio):(MS.list||[]); }
+/* Contador y flechas de la búsqueda dentro del mensaje */
+function msInCount(){ const H=msInHits(); if(!H) return ''; if(!H.length) return '0'; return MS.inIdx>=0?`${MS.inIdx+1} de ${H.length}`:`${H.length}`; }
+function msInNav(d){ const H=(msInHits()||[]).slice().sort((x,y)=>x.i-y.i); if(!H.length) return; const k=MS.inIdx??-1; MS.inIdx=k<0?(d>0?0:H.length-1):(k+d+H.length)%H.length; msGoPara(H[MS.inIdx].i,true); const c=$('#ms-incount'); if(c) c.textContent=msInCount(); }
 function msMark(text,q){ const toks=msNorm(q).split(/[^a-z0-9ñ]+/).filter(t=>t.length>1); let out=esc(text); for(const t of toks){ const re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').split('').map(c=>({a:'[aáà]',e:'[eéè]',i:'[iíì]',o:'[oóò]',u:'[uúùü]',n:'[nñ]'}[c]||c)).join('')+')','gi'); out=out.replace(re,'<mark>$1</mark>'); } return out; }
 /* Buscar dentro del mensaje abierto */
 function msInHits(){ const s=MS.cur, q=(MS.qIn||'').trim(); if(!s||q.length<2) return null; const toks=msNorm(q).split(/[^a-z0-9ñ]+/).filter(t=>t.length>1); if(!toks.length) return null; const phrase=toks.join(' ');
@@ -174,10 +186,10 @@ async function msDeep(){ const di=$('#ms-dq'); if(di) MS.dq=di.value; const q=(M
   const b2=$('#ms-dres'); if(b2) b2.innerHTML=msDeepHtml(); }
 function msResHtml(){
   if(!MS.q.trim()) return ''; const R=MS.res; if(!R) return '<p class="bb-note">Buscando…</p>';
-  let h=''; for(const t of R.titles||[]) h+=`<button data-act="ms-open" data-id="${esc(t.id)}"><b>${esc(t.code)} · ${esc(t.title)}</b>${t.place?`<small>${esc(t.place)}</small>`:''}</button>`;
+  let h='';
   for(const x of R.paras||[]) h+=`<button data-act="ms-go" data-id="${esc(x.id)}" data-n="${esc(x.n)}"><b>${esc(x.code)} · Párrafo ${esc(x.n)}</b> <span class="bb-note">${esc(x.title)}</span><small class="ms-snip">${msMark(x.snip,MS.q)}</small></button>`;
   if(!h&&MS.en) h='<p class="bb-note">No aparece con esas palabras exactas. Prueba con menos palabras.</p>';
-  if(!h) h='<p class="bb-note">No aparece con esas palabras exactas. Toca <button class="btn sm" data-act="ms-deep" style="display:inline-flex;margin:0 4px">🔎 Búsqueda profunda</button> para buscarlo aunque no sea exacto.</p>'; if(R.more) h+='<p class="bb-note">Hay más resultados: agrega otra palabra para afinar.</p>';
+  if(!h) h='<p class="bb-note">¿No lo encuentras? No aparece con esas palabras exactas. Prueba la <button class="btn sm" data-act="ms-deep" style="display:inline-flex;margin:0 4px">🔎 Búsqueda profunda</button> para buscarlo aunque no sea exacto.</p>'; if(R.more) h+='<p class="bb-note">Hay más resultados: agrega otra palabra para afinar.</p>';
   return h;
 }
 async function msSearch(){
@@ -278,13 +290,15 @@ async function msSaveEdit(){
   catch(e){ if(e.message==='auth') lostAuth(); else toast('No se pudo guardar.'); }
 }
 function msAfter(){
-  const qn=$('#ms-qin'); if(qn){ const upd=()=>{ const b=$('#ms-resin'); if(b) b.innerHTML=msInHtml(); const L=$('#ms-plist'); if(L){ const s=MS.cur; L.querySelectorAll('.ms-p').forEach(el=>{ const p=s.paras[+el.dataset.i]; el.innerHTML=`<b>${esc(p.n)}</b>${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}`; }); } };
+  const qn=$('#ms-qin'); if(qn){ const upd=()=>{ const b=$('#ms-resin'); if(b) b.innerHTML=msInHtml(); const c=$('#ms-incount'); if(c) c.textContent=msInCount(); const L=$('#ms-plist'); if(L){ const s=MS.cur; L.querySelectorAll('.ms-p').forEach(el=>{ const p=s.paras[+el.dataset.i]; el.innerHTML=`<b>${esc(p.n)}</b>${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}`; }); } };
     qn.addEventListener('input',e=>{ MS.qIn=e.target.value; MS.inIdx=-1; clearTimeout(MS.ti); MS.ti=setTimeout(upd,120); });
-    qn.addEventListener('keydown',e=>{ if(e.key==='Escape'){ MS.qIn=''; qn.value=''; upd(); qn.blur(); } else if(e.key==='Enter'){ e.preventDefault(); const H=msInHits(); if(H&&H.length){ MS.inIdx=((MS.inIdx??-1)+1)%H.length; msGoPara(H[MS.inIdx].i,true); } } });
+    qn.addEventListener('keydown',e=>{ if(e.key==='Escape'){ MS.qIn=''; qn.value=''; upd(); qn.blur(); } else if(e.key==='Enter'){ e.preventDefault(); msInNav(e.shiftKey?-1:1); } });
     if(MS.focusQ){ MS.focusQ=false; qn.focus(); const n=qn.value.length; try{ qn.setSelectionRange(n,n); }catch{} } }
   const qi=$('#ms-q'); if(qi){ qi.addEventListener('input',e=>{ MS.q=e.target.value; clearTimeout(MS.t); MS.res=null; const b=$('#ms-res'); if(b&&!MS.q.trim()) b.innerHTML=''; MS.t=setTimeout(msSearch,220); });
     qi.addEventListener('keydown',e=>{ if(e.key==='Enter'&&MS.deep){ e.preventDefault(); msDeep(); return; } if(e.key==='Escape'){ MS.q=''; qi.value=''; MS.res=null; $('#ms-res').innerHTML=''; qi.blur(); } });
     if(MS.focusQ){ MS.focusQ=false; qi.focus(); const n=qi.value.length; try{ qi.setSelectionRange(n,n); }catch{} } }
+  const ti=$('#ms-t'); if(ti){ ti.addEventListener('input',e=>{ MS.tq=e.target.value; const b=$('#ms-list'); if(b) b.innerHTML=msListHtml(msListCur()); });
+    ti.addEventListener('keydown',e=>{ if(e.key==='Escape'){ MS.tq=''; ti.value=''; const b=$('#ms-list'); if(b) b.innerHTML=msListHtml(msListCur()); ti.blur(); } else if(e.key==='Enter'){ e.preventDefault(); ti.blur(); } }); }
   const dqi=$('#ms-dq'); if(dqi){ dqi.addEventListener('input',e=>{ MS.dq=e.target.value; }); dqi.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); msDeep(); } else if(e.key==='Escape'){ MS.deep=false; render(); } }); }
   qi&&qi.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!MS.deep){ e.preventDefault(); clearTimeout(MS.t); msSearch(); } });
   const L=$('#ms-plist'); if(L){ L.scrollTop=MS.listScroll||0; L.addEventListener('scroll',()=>{ MS.listScroll=L.scrollTop; },{passive:true}); }
@@ -315,6 +329,8 @@ document.addEventListener('click',ev=>{
   else if(a==='ms-p'){ MS.fromP=null; const i=+d.i; const now=Date.now(); const dbl=MS.lastTap&&MS.lastTap.i===i&&now-MS.lastTap.t<450; MS.lastTap={i,t:now}; if(MS.p!==i){ MS.p=i; MS.part=0; } render(); if(dbl&&S.canWrite){ MS.lastTap=null; MS.part=0; msProject(); } }
   else if(a==='ms-scroll') msScrollLive(+d.d);
   else if(a==='ms-inhit') msGoPara(+d.i,false);
+  else if(a==='ms-innav') msInNav(+d.d);
+  else if(a==='ms-in-all'){ MS.q=(MS.qIn||'').trim(); MS.res=null; MS.curId=null; MS.cur=null; MS.p=null; MS.deep=false; render(); if(MS.q) msSearch(); setTimeout(()=>{ const x=$('#ms-q'); if(x) x.focus(); },60); }
   else if(a==='ms-proj'){ if(MS.p==null) toast('Primero elige un párrafo.'); else if(MS.live&&MS.remote&&MS.remote.sermon&&MS.remote.mode==='text'&&MS.remote.sermon.p===MS.p){ MS.live=false; render(); toast('Modo en vivo apagado.'); } else msProject(); }
   else if(a==='ms-step') msStep(+d.d);
   else if(a==='ms-mode') msMode(d.m);
