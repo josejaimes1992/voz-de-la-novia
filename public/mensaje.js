@@ -36,6 +36,8 @@ async function msSetLang(en){ if(!MS_CAN_EN||MS.en===en) return; MS.en=en; try{ 
 .ms-gen{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:8px 0 10px;background:color-mix(in srgb,var(--surface) 70%,transparent)}.ms-gen-h{display:block;font-size:13.5px;color:var(--muted);margin:0 0 6px}.ms-gen .search{width:100%}
 .ms-infind{flex-wrap:wrap;max-width:100%}.ms-infind .search{flex:1 1 100%;min-width:0;width:100%}.ms-infind .search input{font-size:17px;min-height:48px}.ms-innav{display:inline-flex;align-items:center;gap:6px;flex:none}.ms-innav .btn{min-width:44px;min-height:40px}.ms-innav .bb-note{min-width:52px;text-align:right}.ms-infind [data-act="ms-in-all"]{margin-left:auto}
 .ms-head{flex-wrap:wrap;min-width:0}.ms-head h2{min-width:0;flex:1 1 220px;overflow-wrap:break-word}
+.ms-wplay{position:fixed;z-index:9999;background:#ffd60a;color:#111;border:0;border-radius:999px;padding:11px 16px;font:700 15px system-ui,sans-serif;box-shadow:0 6px 24px #0008;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ms-plist .ms-p{-webkit-touch-callout:none}
 .ms-afilter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.ms-has-a{font-size:13px}
 .ms-imp{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);font-size:14px}
 `; document.head.appendChild(st); })();
@@ -70,7 +72,7 @@ function msAudBar(){ if(!msAudOk()) return ''; const a=msAudEl(), d=a.duration||
   return `<div class="ms-audio" id="ms-audio"><button class="btn pri ms-aud-play" data-act="ms-aud" data-op="${a.paused?'play':'pause'}" aria-label="${a.paused?'Reproducir':'Pausa'}">${a.paused?'▶':'⏸'}</button>
     <span class="ms-aud-t" id="ms-aud-t">${msHms(t)} / ${d?msHms(d):'--:--'}</span><input type="range" id="ms-aud-seek" min="0" max="${Math.max(1,Math.round(d))}" step="1" value="${Math.round(t)}" aria-label="Posición del audio">
     <select id="ms-aud-rate" aria-label="Velocidad">${[0.75,1,1.25,1.5,1.75,2].map(v=>`<option value="${v}" ${a.playbackRate===v?'selected':''}>${v}×</option>`).join('')}</select>
-    <label class="ms-aud-follow"><input type="checkbox" id="ms-aud-follow" ${MSA.follow?'checked':''}> Seguir el texto</label>
+    <label class="ms-aud-follow"><input type="checkbox" id="ms-aud-follow" ${MSA.follow?'checked':''}> Seguir el texto</label><small class="bb-note ms-aud-tip">💡 Mantén presionada una palabra (en la PC: Alt+clic) para escuchar desde ahí.</small>
     ${S.canWrite&&R?`<button class="btn sm ghost" data-act="ms-aud-mark" title="Si el audio va adelantado o atrasado: pon el audio justo donde empieza el párrafo marcado y toca aquí">📍 El párrafo ${esc(R.n)} empieza aquí</button>`:''}
     <small class="ms-aud-src">${window.VDN_LANG==='en'||msIsEn(MSA.code)||!MSA.info.src?'🔊 Voz original · branham.org':'🔊 Audio en español · '+esc(MSA.info.src)}${(MSA.info.auto||[]).length&&!MSA.info.syncing?' · ✓ Sincronizado automáticamente':(MSA.info.auto||[]).length?' · ⏳ Ya sigue el texto; afinando la sincronía…':MSA.info.syncing?' · ⏳ Sincronizando el audio con el texto (alrededor de un minuto)…':''}${(MSA.info.anchors||[]).length?` · ${MSA.info.anchors.length} ${MSA.info.anchors.length===1?'marca':'marcas'} del equipo`:''}</small></div>`; }
 const msHms=x=>{ x=Math.max(0,Math.floor(x||0)); const h=Math.floor(x/3600), m=Math.floor(x%3600/60), s2=String(x%60).padStart(2,'0'); return h?`${h}:${String(m).padStart(2,'0')}:${s2}`:`${m}:${s2}`; };
@@ -83,10 +85,10 @@ function msAudMap(){ const P=MS.cur.paras, d=msAudEl().duration||0; const cum=[0
   for(let k=0;k<all.length;k++){ const q=all[k], last=out[out.length-1]; if(q[2]){ while(out.length>1&&(out[out.length-1][1]>=q[1]||out[out.length-1][0]>=q[0])&&!out[out.length-1][2]) out.pop(); out.push(q); continue; }
     const nm=all.slice(k+1).find(x=>x[2]); if(q[1]>last[1]&&q[0]>last[0]&&(!nm||q[1]<nm[1])&&(!d||q[1]<d)) out.push(q); }
   out.push([tot,Math.max(d,out[out.length-1][1]+1)]); return {cum,pts:out}; }
-function msAudTimeOf(i){ const {cum,pts}=msAudMap(), c=cum[i]; for(let k=1;k<pts.length;k++) if(c<=pts[k][0]){ const [c0,t0]=pts[k-1],[c1,t1]=pts[k]; return t0+(c1>c0?(c-c0)/(c1-c0):0)*(t1-t0); } return 0; }
+function msAudTimeOf(i,off=0){ const {cum,pts}=msAudMap(), c=cum[i]+Math.max(0,off|0); for(let k=1;k<pts.length;k++) if(c<=pts[k][0]){ const [c0,t0]=pts[k-1],[c1,t1]=pts[k]; return t0+(c1>c0?(c-c0)/(c1-c0):0)*(t1-t0); } return 0; }
 function msAudParaAt(t){ const {cum,pts}=msAudMap(); let c=0; for(let k=1;k<pts.length;k++) if(t<=pts[k][1]){ const [c0,t0]=pts[k-1],[c1,t1]=pts[k]; c=c0+(t1>t0?(t-t0)/(t1-t0):0)*(c1-c0); break; }
   let lo=0, hi=cum.length-2; while(lo<hi){ const mid=(lo+hi+1)>>1; if(cum[mid]<=c) lo=mid; else hi=mid-1; } return lo; }
-async function msAudPlayFrom(i){ const a=msAudEl(); const go=()=>{ a.currentTime=Math.max(0,msAudTimeOf(i)-0.5); a.play().catch(()=>toast('Toca ▶ para empezar el audio.')); };
+async function msAudPlayFrom(i,off=0){ const a=msAudEl(); const go=()=>{ a.currentTime=Math.max(0,msAudTimeOf(i,off)-(off?1.5:0.5)); a.play().catch(()=>toast('Toca ▶ para empezar el audio.')); };
   if(a.readyState>=1) go(); else { a.addEventListener('loadedmetadata',go,{once:true}); a.load(); } }
 function msAudPaint(){ const b=document.querySelector('#ms-audio .ms-aud-play'), a=msAudEl(); if(b){ b.textContent=a.paused?'▶':'⏸'; b.dataset.op=a.paused?'play':'pause'; }
   const sk=document.getElementById('ms-aud-seek'); if(sk&&a.duration) sk.max=Math.round(a.duration); msAudTick(); }
@@ -109,9 +111,9 @@ window.viewMensaje=function(){
   msLoadList();
   const can=S.canWrite; const r=MS.remote||(typeof PJ!=='undefined'&&PJ.remote)||null; const onP=r&&r.mode==='text'&&r.sermon?r.sermon:null;
   let h=`<div class="bb">${MS_CAN_EN&&!(MS.edit&&MS.curId)?`<div class="ms-langbar">${msLangBtn()}${MS.en?'<small>Mensajes en inglés tal como los publicó VGR (sin traducción automática) · Biblia King James · audio original</small>':''}</div>`:''}
-    ${MS.curId&&MS.cur?`<div class="bb-find ms-infind"><div class="search">${ICON.search}<input id="ms-qin" name="vdn-ms-in" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Buscar en este mensaje…" value="${esc(MS.qIn||'')}" aria-label="Buscar en este mensaje"></div><span class="ms-innav"><span id="ms-incount" class="bb-note" aria-live="polite">${msInCount()}</span><button class="btn sm" data-act="ms-innav" data-d="-1" aria-label="Coincidencia anterior">▲</button><button class="btn sm" data-act="ms-innav" data-d="1" aria-label="Coincidencia siguiente">▼</button></span><button class="btn ghost" data-act="ms-in-all" title="Buscar esta frase en todos los mensajes">Buscar en todos</button></div>
-    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:`<div class="bb-find ms-tfind"><div class="search">${ICON.search}<input id="ms-t" name="vdn-ms-title" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Buscar mensaje por título o código…" value="${esc(MS.tq||'')}" aria-label="Buscar mensaje por título o código"></div></div>
-    ${MS.deep?msDeepPanel():`<section class="ms-gen" aria-label="Buscar dentro de los mensajes"><b class="ms-gen-h">Buscar dentro de los mensajes</b><div class="search">${ICON.search}<input id="ms-q" name="vdn-ms-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Una frase en todos los mensajes…" value="${esc(MS.q||'')}" aria-label="Buscar una frase en todos los mensajes"></div>
+    ${MS.curId&&MS.cur?`<div class="bb-find ms-infind"><div class="search">${ICON.search}<input id="ms-qin" name="vdn-ms-in" type="search" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Buscar en este mensaje…" value="${esc(MS.qIn||'')}" aria-label="Buscar en este mensaje"></div><span class="ms-innav"><span id="ms-incount" class="bb-note" aria-live="polite">${msInCount()}</span><button class="btn sm" data-act="ms-innav" data-d="-1" aria-label="Coincidencia anterior">▲</button><button class="btn sm" data-act="ms-innav" data-d="1" aria-label="Coincidencia siguiente">▼</button></span><button class="btn ghost" data-act="ms-in-all" title="Buscar esta frase en todos los mensajes">Buscar en todos</button></div>
+    <div id="ms-resin" class="bb-sug" style="max-height:26vh">${msInHtml()}</div>`:`<div class="bb-find ms-tfind"><div class="search">${ICON.search}<input id="ms-t" name="vdn-ms-title" type="search" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Buscar mensaje por título o código…" value="${esc(MS.tq||'')}" aria-label="Buscar mensaje por título o código"></div></div>
+    ${MS.deep?msDeepPanel():`<section class="ms-gen" aria-label="Buscar dentro de los mensajes"><b class="ms-gen-h">Buscar dentro de los mensajes</b><div class="search">${ICON.search}<input id="ms-q" name="vdn-ms-q" type="search" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-form-type="other" data-lpignore="true" enterkeyhint="search" placeholder="Una frase en todos los mensajes…" value="${esc(MS.q||'')}" aria-label="Buscar una frase en todos los mensajes"></div>
     <div class="ms-deep-btns"><button class="btn sm pri" data-act="ms-search-go">🔍 Buscar</button>${MS.en?'':`<button class="btn sm" data-act="ms-deep" title="Encuentra un pasaje aunque solo recuerdes a medias cómo dice">🔎 Búsqueda profunda</button>`}</div>
     <div id="ms-res" class="bb-sug">${msResHtml()}</div></section>`}`}`;
   if(MS.curId){
@@ -126,7 +128,7 @@ window.viewMensaje=function(){
         <div class="actions"><button class="btn pri" data-act="ms-edit-save">Guardar cambios</button><button class="btn" data-act="ms-edit-cancel">Cancelar</button>${S.isAdmin?`<span style="flex:1"></span>${V.confirm==='ms-del'?`<span class="confirm">¿Borrar este mensaje? <button class="btn danger" data-act="ms-del-yes">Sí, borrar</button><button class="btn" data-act="confirm-no">No</button></span>`:`<button class="btn ghost danger" data-act="ms-del">Borrar mensaje</button>`}`:''}</div></div>`;
     }
     h+=`<div class="ms-head"><button class="btn ghost" data-act="ms-back">${ICON.back}Mensajes</button><h2>${esc(s.title)}${s.place?`<small style="display:block;font-family:var(--f-ui);font-size:13.5px;color:var(--muted);font-weight:500;margin-top:2px">${esc(s.place)}</small>`:''}</h2><code style="color:var(--accent)">${esc(s.code||'')}</code>${can&&!msIsEn(s.id)?`<button class="btn" data-act="ms-edit">${ICON.edit}Editar</button>`:''}</div>${msAudBar()}
-      <div class="bb-vlist" id="ms-plist" style="max-height:66vh">${s.paras.map((p,i)=>`<button class="ms-p${onP&&onP.id===s.id&&onP.p===i?' onscr':''}" data-act="ms-p" data-i="${i}" aria-current="${MS.p===i}" title="Doble clic: proyectar · Ctrl+clic en una palabra: proyectar desde ahí"><b>${esc(p.n)}</b>${msAudOk()?`<span class="ms-pplay" data-act="ms-aplay" data-i="${i}" role="button" title="Escuchar desde este párrafo">▶</span>`:''}<span class="t">${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}</span></button>`).join('')}</div>`;
+      <div class="bb-vlist" id="ms-plist" style="max-height:66vh">${s.paras.map((p,i)=>`<button class="ms-p${onP&&onP.id===s.id&&onP.p===i?' onscr':''}" data-act="ms-p" data-i="${i}" aria-current="${MS.p===i}" title="Doble clic: proyectar · Ctrl+clic en una palabra: proyectar desde ahí"><b>${esc(p.n)}</b>${msAudOk()?`<span class="ms-pplay" data-act="ms-aplay" data-i="${i}" role="button" title="Escuchar desde este párrafo (o mantén presionada una palabra para empezar desde ahí)">▶</span>`:''}<span class="t">${MS.qIn&&MS.qIn.trim().length>1?msMark(p.t,MS.qIn):esc(p.t)}</span></button>`).join('')}</div>`;
     if(can&&!LECT.ctl) h+=lectCtlBtn();
     if(can&&LECT.ctl){ const P=MS.p!=null?s.paras[MS.p]:null; const steps=P?msSteps(P.t):0; const onThis=onP&&onP.id===s.id&&onP.p===MS.p;
       h+=`<div class="bb-bar">
@@ -202,6 +204,20 @@ async function msSearch(){
 function msScroll(){ const cur=document.querySelector('#ms-plist [aria-current="true"]'); const L=$('#ms-plist'); if(cur&&L){ const a=cur.getBoundingClientRect(), b=L.getBoundingClientRect(); if(a.top<b.top||a.bottom>b.bottom) L.scrollTop+=a.top-b.top-L.clientHeight/4; } }
 function msSteps(t){ const x=(typeof BB!=='undefined'&&BB.style)||MS.style||{}; const z=+x.sizeMsg||1; const per=Math.max(12,Math.round(40/(z*z)*(x.upperRead?0.82:1))); return Math.max(0,Math.ceil(t.split(/\s+/).length/per)-1); }
 /* Posición (en letras) donde se hizo clic dentro de un texto; se ajusta al inicio de la palabra */
+/* Mantener presionada una palabra (celular) o Alt+clic (PC): el audio empieza desde esa palabra */
+let MSW=null;
+function msWordHide(){ const b=document.getElementById('ms-wplay'); if(b) b.remove(); }
+function msWordShow(i,off,x,y){ msWordHide(); const P0=MS.cur&&MS.cur.paras[i]; if(!P0) return; const w=(P0.t.slice(off).match(/^\S+/)||[''])[0].replace(/[.,;:!?¡¿"“”()]+$/,'').slice(0,24);
+  const b=document.createElement('button'); b.id='ms-wplay'; b.className='ms-wplay'; b.dataset.act='ms-wplay'; b.dataset.i=i; b.dataset.o=off; b.textContent=`▶ Escuchar desde «${w}»`;
+  b.style.left=Math.max(8,Math.min(innerWidth-250,x-110))+'px'; b.style.top=Math.max(8,y-64)+'px'; document.body.appendChild(b); clearTimeout(msWordShow.t); msWordShow.t=setTimeout(msWordHide,6000); }
+document.addEventListener('pointerdown',e=>{ if(!e.target.closest||e.target.closest('#ms-wplay')) return; msWordHide(); const t=e.target.closest('#ms-plist .ms-p .t'); if(!t||V.view!=='mensaje'||!msAudOk()) return;
+  const btn=t.closest('.ms-p'), i=+btn.dataset.i, x=e.clientX, y=e.clientY;
+  MSW={x,y,tm:setTimeout(()=>{ const P0=MS.cur&&MS.cur.paras[i]; if(!P0) return; const off=msCaretOffset({clientX:x,clientY:y},t,P0.t); MSW.fired=true; msWordShow(i,off,x,y); if(navigator.vibrate) navigator.vibrate(15); },480)}; },true);
+document.addEventListener('pointermove',e=>{ if(MSW&&!MSW.fired&&Math.hypot(e.clientX-MSW.x,e.clientY-MSW.y)>10){ clearTimeout(MSW.tm); MSW=null; } },true);
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{ if(MSW&&!MSW.fired){ clearTimeout(MSW.tm); MSW=null; } },true));
+/* Tras mantener presionado no se marca el párrafo ni sale el menú del sistema */
+document.addEventListener('click',e=>{ if(MSW&&MSW.fired&&e.target.closest&&e.target.closest('#ms-plist .ms-p')){ e.preventDefault(); e.stopPropagation(); MSW=null; } },true);
+document.addEventListener('contextmenu',e=>{ if(MSW&&MSW.fired&&e.target.closest&&e.target.closest('#ms-plist')) e.preventDefault(); },true);
 function msCaretOffset(e,box,text){ let node=null,off=0;
   try{ if(document.caretPositionFromPoint){ const c=document.caretPositionFromPoint(e.clientX,e.clientY); if(c){ node=c.offsetNode; off=c.offset; } }
     else if(document.caretRangeFromPoint){ const r=document.caretRangeFromPoint(e.clientX,e.clientY); if(r){ node=r.startContainer; off=r.startOffset; } } }catch{}
@@ -317,6 +333,7 @@ document.addEventListener('click',ev=>{
   else if(a==='ms-deep-off'){ MS.deep=false; MS.dres=null; render(); if(MS.q.trim().length>1) msSearch(); }
   else if(a==='ms-go'){ (async()=>{ const gq=MS.deep?'':MS.q; await msOpen(d.id,null); const s=MS.cur; if(!s) return; MS.qIn=gq; const i=s.paras.findIndex(p=>p.n===d.n); MS.p=i>=0?i:null; MS.part=0; render(); setTimeout(msScroll,30); })(); }
   else if(a==='ms-aplay'){ msAudPlayFrom(+d.i); }
+  else if(a==='ms-wplay'){ msWordHide(); msAudPlayFrom(+d.i,+d.o); }
   else if(a==='ms-aud'){ const el=msAudEl(); if(d.op==='play') el.play().catch(()=>{}); else el.pause(); }
   else if(a==='ms-aud-mark'){ const el=msAudEl(); if(MS.p==null) return; (async()=>{ try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(MSA.code.replace(/^en:/,''))+'/marca'+msAudQ(),{method:'POST',body:JSON.stringify({i:MS.p,t:el.currentTime})}); MSA.info.anchors=r.anchors||[]; MSA.now=-1; toast('📍 Listo: el párrafo '+MS.cur.paras[MS.p].n+' empieza en '+msHms(el.currentTime)+'. Los demás se ajustan solos.'); render(); }catch{ toast('No se pudo guardar la marca.'); } })(); }
   else if(a==='ms-back'){ MS.curId=null; MS.p=null; MS.edit=false; render(); }
@@ -325,6 +342,7 @@ document.addEventListener('click',ev=>{
   else if(a==='ms-edit-save') msSaveEdit();
   else if(a==='ms-del'){ V.confirm='ms-del'; render(); }
   else if(a==='ms-del-yes'){ (async()=>{ try{ await api('/api/sermons/'+encodeURIComponent(MS.curId),{method:'DELETE'}); toast('Mensaje borrado.'); MS.curId=null; MS.cur=null; MS.edit=false; V.confirm=null; await msLoadList(true); render(); }catch{ toast('No se pudo borrar.'); } })(); }
+  else if(a==='ms-p'&&ev.altKey&&msAudOk()&&MS.cur){ const i=+d.i, P0=MS.cur.paras[i]; if(P0){ ev.preventDefault(); msAudPlayFrom(i,msCaretOffset(ev,el.querySelector('.t')||el,P0.t)); } }
   else if(a==='ms-p'&&(ev.ctrlKey||ev.metaKey)&&S.canWrite){ const s0=MS.cur, i=+d.i; if(!s0||!s0.paras[i]) return; const o=msCaretOffset(ev,el.querySelector('.t')||el,s0.paras[i].t);
     MS.p=i; MS.part=0; MS.auto=0; MS.from=o; MS.fromP=o>0?i:null; msProject(); }
   else if(a==='ms-p'){ MS.fromP=null; const i=+d.i; const now=Date.now(); const dbl=MS.lastTap&&MS.lastTap.i===i&&now-MS.lastTap.t<450; MS.lastTap={i,t:now}; if(MS.p!==i){ MS.p=i; MS.part=0; } render(); if(dbl&&S.canWrite){ MS.lastTap=null; MS.part=0; msProject(); } }

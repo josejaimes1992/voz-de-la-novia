@@ -1,4 +1,8 @@
 [
+  { "v": "1.14.1", "fecha": "2026-12-26", "items": [
+    "Audio del Mensaje: mantén presionada una palabra y toca «▶ Escuchar desde…» para que el audio empiece justo ahí, sin ir al inicio del párrafo. En la PC: Alt+clic en la palabra.",
+    "Buscadores del Mensaje: el teclado del celular empieza con mayúscula."
+  ]},
   { "v": "1.14.0", "fecha": "2026-12-25", "items": [
     "App de Android: corregido el error al elegir la cuenta de Google en la ventanita del teléfono."
   ]},
