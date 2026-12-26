@@ -143,7 +143,7 @@ jobs:
       - name: Proyecto Android
         run: |
           set -e
-          npm i --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 @capacitor/app-launcher@7 jsqr@1.4.0
+          npm i --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 @capacitor/app-launcher@7 @capgo/capacitor-social-login@7.20.0 jsqr@1.4.0
           cp node_modules/jsqr/dist/jsQR.js www/jsQR.js
           npx cap add android
           # Cámara (para escanear el código QR de la PC)

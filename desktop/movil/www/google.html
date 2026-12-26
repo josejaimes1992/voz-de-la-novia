@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entrar con Google · Voz de la Novia</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(900px 500px at 50% -10%,#1d1a12,#000 60%);color:#efece4;font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;padding:20px;box-sizing:border-box}
+main{max-width:420px;width:100%;text-align:center}
+img{width:76px;height:76px;border-radius:20px}
+h1{font-family:Georgia,serif;color:#e9c45a;font-size:24px;margin:10px 0 4px}
+p{color:#a7a395;margin:10px 0}
+button{font:inherit;font-weight:700;width:100%;min-height:50px;border-radius:13px;border:1px solid #2a2a2e;background:#1d1d20;color:#efece4;margin-top:10px}
+button.pri{background:#e9c45a;color:#14110a;border-color:#e9c45a}
+.err{color:#ff8a7a}
+</style></head><body><main>
+<img src="icon.png" alt=""><h1>Voz de la Novia</h1>
+<p id="st">Elige tu cuenta de Google…</p>
+<div id="btns" hidden><button class="pri" id="again">Intentar otra vez</button><button id="chrome">Entrar desde Chrome</button><button id="back">Volver</button></div>
+</main>
+<script>
+/* La app abre esta página (que es parte de la app) para mostrar la ventanita de cuentas de Google del teléfono.
+   Con la cuenta elegida se entra en la iglesia y se vuelve a la página de donde se vino. */
+const Q=new URLSearchParams(location.search), S=Q.get('s')||'', O=Q.get('o')||'', CID=Q.get('c')||'', OUT=Q.get('out')||'';
+const ok=/^https:\/\/([a-z0-9-]+\.)*vozdelanovia\.com$/i.test(O);
+const $=s=>document.querySelector(s);
+const P=()=>window.Capacitor&&Capacitor.Plugins||{};
+function back(){ location.replace(ok?O+'/?app&gsel=1':'index.html'); }
+function fail(t){ $('#st').textContent=t; $('#st').className='err'; $('#btns').hidden=false; }
+async function post(url,data){
+  const H=P().CapacitorHttp;
+  if(H){ const r=await H.post({url,headers:{'Content-Type':'application/json'},data}); return {ok:r.status>=200&&r.status<300,data:typeof r.data==='string'?JSON.parse(r.data||'{}'):r.data}; }
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); return {ok:r.ok,data:await r.json().catch(()=>({}))};
+}
+async function go(){
+  $('#btns').hidden=true; $('#st').className=''; $('#st').textContent='Elige tu cuenta de Google…';
+  if(!ok||!S||!CID) return fail('Falta información para entrar. Vuelve e inténtalo otra vez.');
+  const L=P().SocialLogin; if(!L) return fail('Esta versión de la app no tiene la ventanita de cuentas. Actualiza la app.');
+  let tok='';
+  try{ await L.initialize({google:{webClientId:CID}}); const r=await L.login({provider:'google',options:{scopes:['email','profile']}}); tok=r&&r.result&&r.result.idToken||''; }
+  catch(e){ const m=String(e&&e.message||e||''); if(/cancel/i.test(m)) return fail('No elegiste ninguna cuenta.'); return fail('Google no dejó entrar desde la app ('+m.slice(0,120)+'). Puedes entrar desde Chrome.'); }
+  if(!tok) return fail('Google no devolvió tu cuenta. Inténtalo otra vez.');
+  $('#st').textContent='Entrando…';
+  try{ const x=await post(O+'/api/login/google',{credential:tok,puente:S}); if(!x.ok) return fail((x.data&&x.data.error)||'No se pudo entrar.'); back(); }
+  catch(e){ fail('Sin conexión. Revisa el internet e inténtalo otra vez.'); }
+}
+$('#again').onclick=go; $('#back').onclick=back;
+$('#chrome').onclick=()=>{ if(OUT) location.href=OUT; else back(); };
+setTimeout(go,150);
+</script></body></html>

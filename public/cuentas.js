@@ -196,7 +196,11 @@ async function googleButton(sel,text){
      Se abre el navegador del teléfono, donde ya está tu cuenta; eliges la cuenta y la app entra sola. */
   if(embedded()){ box.innerHTML=`<button type="button" class="v-gfb" style="width:100%">${GL}${text==='signup_with'?'Registrarse con Google':'Continuar con Google'}</button>`;
     box.querySelector('button').onclick=async()=>{ msg(''); const b=box.querySelector('button'); b.disabled=true; b.lastChild.textContent=' Abriendo tu navegador…';
-      try{ const d=await post('/api/login/google/puente',{}); const url=location.origin+d.path; const out=AC.cfg&&AC.cfg.outside?AC.cfg.outside+d.path+'&o='+encodeURIComponent(location.origin):url; const opened=openOutside(url,out);
+      try{ const d=await post('/api/login/google/puente',{}); const url=location.origin+d.path;
+        /* App de Android nueva: la ventanita de cuentas del teléfono (página propia de la app) */
+        if(/VozDeLaNoviaApp\/[2-9]/.test(navigator.userAgent)&&/^https:/.test(location.origin)){ const out=AC.cfg&&AC.cfg.outside?AC.cfg.outside+d.path+'&o='+encodeURIComponent(location.origin):url;
+          try{ localStorage.setItem('vdn-gpuente',JSON.stringify({s:d.state,at:Date.now()})); }catch{}
+          location.href='https://localhost/google.html?s='+encodeURIComponent(d.state)+'&o='+encodeURIComponent(location.origin)+'&c='+encodeURIComponent(AC.cfg.google)+'&out='+encodeURIComponent(out); return; } const out=AC.cfg&&AC.cfg.outside?AC.cfg.outside+d.path+'&o='+encodeURIComponent(location.origin):url; const opened=openOutside(url,out);
         b.lastChild.textContent=opened?' Elige tu cuenta en el navegador y vuelve aquí…':' Esperando que entres desde Chrome…'; const t0=Date.now(); let busy=false;
         const tick=async()=>{ if(busy) return; busy=true; try{ if(Date.now()-t0>10*60000){ stop(); b.disabled=false; b.lastChild.textContent=' Continuar con Google'; return msg('Se acabó el tiempo. Inténtalo otra vez.'); }
           const x=await (await fetch('/api/login/google/puente?s='+encodeURIComponent(d.state))).json().catch(()=>({}));
@@ -215,6 +219,13 @@ async function googleButton(sel,text){
 async function onGoogle(r){ msg(''); try{ (d=>signedIn(d,d.created))(await post('/api/login/google',{credential:r.credential})); }
   catch(x){ msg(x.message==='google_off'?'Entrar con Google aún no está activado aquí.':netErr(x)); } }
 
+/* Al volver de la ventanita de cuentas de la app (o de Chrome): se recoge la sesión con la clave guardada */
+(function resumeGoogle(){ let g=null; try{ g=JSON.parse(localStorage.getItem('vdn-gpuente')||'null'); }catch{} if(!g||!g.s||Date.now()-g.at>10*60000){ try{ localStorage.removeItem('vdn-gpuente'); }catch{} return; }
+  let n=0; const tick=async()=>{ n++; try{ const x=await (await fetch('/api/login/google/puente?s='+encodeURIComponent(g.s))).json();
+      if(x.status==='done'&&x.result){ localStorage.removeItem('vdn-gpuente'); signedIn(x.result,x.result.created); return; }
+      if(x.status==='expired'){ localStorage.removeItem('vdn-gpuente'); return; } }catch{}
+    if(n<120&&Date.now()-g.at<10*60000) setTimeout(tick,n<10?800:2500); else localStorage.removeItem('vdn-gpuente'); };
+  setTimeout(tick,300); })();
 /* Reemplaza la ventana de "Ingresar" de siempre: en el celular empieza por la bienvenida */
 window.openLogin=()=>matchMedia('(max-width:640px)').matches?welcomeView():loginView();
 window.accPending=pendingView; window.accWelcome=welcomeView; window.accLogin=loginView;

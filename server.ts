@@ -713,6 +713,11 @@ const SERVER = Bun.serve({
       if (!Bun.env.DESKTOP) { const rr = await registroRoute(req, p, { db, ip: CUENTAS.ip, webId: CUENTAS.webId, church: () => CFG.name, version: "web" }); if (rr) return rr; }
       { const ar = await ayudaRoute(req, p, { desktop: !!Bun.env.DESKTOP, source: CUENTAS.source, ip: CUENTAS.ip, appPath }, () => CFG.name); if (ar) return ar; }
       { const orr = await ortoRoute(req, p, { desktop: !!Bun.env.DESKTOP, source: CUENTAS.source, ip: CUENTAS.ip, appPath }); if (orr) return orr; }
+      /* La ventanita de cuentas de la app de Android (página propia de la app, https://localhost) entra por aquí */
+      if (p.startsWith("/api/login/google") && req.headers.get("origin") === "https://localhost") {
+        const H = { "access-control-allow-origin": "https://localhost", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type", "vary": "origin" };
+        if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
+        const cr = await cuentasRoute(req, p, CUENTAS); if (cr) { const r2 = new Response(cr.body, cr); for (const [k, v] of Object.entries(H)) r2.headers.set(k, v); return r2; } }
       { const cr = await cuentasRoute(req, p, CUENTAS); if (cr) return cr; }
       const user = p.startsWith("/api/") ? await currentUser(req) : null;
       /* Cuenta nueva que espera aprobación: puede ver, pero no cambiar nada */

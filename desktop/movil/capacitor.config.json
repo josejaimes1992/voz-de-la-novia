@@ -19,5 +19,18 @@
     "allowMixedContent": true,
     "backgroundColor": "#000000"
   },
-  "appendUserAgent": "VozDeLaNoviaApp"
+  "appendUserAgent": "VozDeLaNoviaApp/2",
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
+    },
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
 }
