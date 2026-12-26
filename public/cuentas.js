@@ -197,7 +197,7 @@ async function googleButton(sel,text){
   if(embedded()){ box.innerHTML=`<button type="button" class="v-gfb" style="width:100%">${GL}${text==='signup_with'?'Registrarse con Google':'Continuar con Google'}</button>`;
     box.querySelector('button').onclick=async()=>{ msg(''); const b=box.querySelector('button'); b.disabled=true; b.lastChild.textContent=' Abriendo tu navegador…';
       try{ const d=await post('/api/login/google/puente',{}); const url=location.origin+d.path; const out=AC.cfg&&AC.cfg.outside?AC.cfg.outside+d.path+'&o='+encodeURIComponent(location.origin):url; const opened=openOutside(url,out);
-        b.lastChild.textContent=' Elige tu cuenta en el navegador y vuelve aquí…'; const t0=Date.now(); let busy=false;
+        b.lastChild.textContent=opened?' Elige tu cuenta en el navegador y vuelve aquí…':' Esperando que entres desde Chrome…'; const t0=Date.now(); let busy=false;
         const tick=async()=>{ if(busy) return; busy=true; try{ if(Date.now()-t0>10*60000){ stop(); b.disabled=false; b.lastChild.textContent=' Continuar con Google'; return msg('Se acabó el tiempo. Inténtalo otra vez.'); }
           const x=await (await fetch('/api/login/google/puente?s='+encodeURIComponent(d.state))).json().catch(()=>({}));
           if(x.status==='done'&&x.result){ stop(); return signedIn(x.result,x.result.created); }

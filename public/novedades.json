@@ -1,4 +1,8 @@
 [
+  { "v": "1.13.8", "fecha": "2026-12-25", "items": [
+    "App de Android: el botón «Continuar con Google» ocupa todo el ancho y ahora abre Chrome (donde ya tienes tu cuenta) en vez de quedarse en negro. Eliges la cuenta y vuelves a la app, que entra sola.",
+    "Si tienes la versión anterior de la app, en vez de la pantalla negra aparece «Copiar el enlace» y la invitación a actualizarla."
+  ]},
   { "v": "1.13.7", "fecha": "2026-12-25", "items": [
     "Entrar con Google desde la app del celular (o desde el navegador de WhatsApp, Instagram, Facebook): ahora se abre tu navegador, donde ya tienes tu cuenta de Google; eliges la cuenta con un toque y la app entra sola, sin copiar nada."
   ]},
