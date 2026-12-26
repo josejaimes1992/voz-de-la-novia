@@ -5,7 +5,9 @@ import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const API = () => (Bun.env.MUSICAI_BASE ?? "https://api.music.ai/v1").replace(/\/$/, "");
-export const musicaiOn = () => !!(Bun.env.MUSICAI_KEY && Bun.env.MUSICAI_WORKFLOW);
+export const musicaiOn = () => !!Bun.env.MUSICAI_KEY;
+/* Flujo de plantilla de Music.AI para acordes (no hay que crear nada en el panel) */
+const WORKFLOW = () => Bun.env.MUSICAI_WORKFLOW || "music-ai/generate-chords";
 const H = () => ({ Authorization: Bun.env.MUSICAI_KEY ?? "" });
 
 export type ChordSeg = { t: number; e: number; c: string };
@@ -66,7 +68,7 @@ export async function musicaiChords(o: { path?: string; bytes?: Uint8Array; name
     const put = await fetch(ud.uploadUrl, { method: "PUT", headers: { "content-type": up0.endsWith(".mp3") ? "audio/mpeg" : "application/octet-stream" }, body: readFileSync(up0) });
     if (!put.ok) { log(`Music.AI PUT: ${put.status}`); return { error: "service" }; }
     const input = Bun.env.MUSICAI_INPUT || "inputUrl";
-    const c = await fetch(API() + "/job", { method: "POST", headers: { ...H(), "content-type": "application/json" }, body: JSON.stringify({ name: ("Voz de la Novia · " + o.name).slice(0, 120), workflow: Bun.env.MUSICAI_WORKFLOW, params: { [input]: ud.downloadUrl } }) });
+    const c = await fetch(API() + "/job", { method: "POST", headers: { ...H(), "content-type": "application/json" }, body: JSON.stringify({ name: ("Voz de la Novia · " + o.name).slice(0, 120), workflow: WORKFLOW(), params: { [input]: ud.downloadUrl } }) });
     const cd: any = await j(c); if (!c.ok || !cd.id) { log(`Music.AI trabajo: ${c.status} ${JSON.stringify(cd).slice(0, 300)}`); return { error: c.status === 402 ? "quota" : c.status === 401 || c.status === 403 ? "bad_key" : "service" }; }
     const t0 = Date.now(); let jd: any = null;
     while (Date.now() - t0 < 15 * 60_000) { await Bun.sleep(5000); const g = await fetch(API() + "/job/" + cd.id, { headers: H() }); jd = await j(g);
