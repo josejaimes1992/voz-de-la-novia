@@ -89,7 +89,7 @@ function go(){ google.accounts.id.initialize({client_id:${JSON.stringify(clientI
 /* ---------- Rutas ---------- */
 export async function cuentasRoute(req: Request, p: string, C: Ctx): Promise<Response | null> {
   const J = C.json;
-  if (p === "/api/auth/config") return J({ google: await C.webId().catch(() => ""), mail: await C.mailOn().catch(() => false), register: true, desktop: !!C.desktop });
+  if (p === "/api/auth/config") return J({ google: await C.webId().catch(() => ""), mail: await C.mailOn().catch(() => false), register: true, desktop: !!C.desktop, outside: !C.desktop && Bun.env.RAILWAY_PUBLIC_DOMAIN ? "https://" + Bun.env.RAILWAY_PUBLIC_DOMAIN : "" });
 
   /* Crear cuenta: queda "esperando aprobación" (solo puede ver) hasta que el administrador le dé permiso */
   if (p === "/api/register" && req.method === "POST") {
@@ -112,7 +112,10 @@ export async function cuentasRoute(req: Request, p: string, C: Ctx): Promise<Res
     if (v.done) { PUENTE.delete(st); return J({ status: "done", result: v.done }); } return J({ status: "wait" });
   }
   if (p === "/entrar-google" && req.method === "GET") {
-    const st = new URL(req.url).searchParams.get("s") || ""; const id = await C.webId().catch(() => "");
+    const u0 = new URL(req.url); const st = u0.searchParams.get("s") || "";
+    /* La app abre esta página por la dirección de Railway (así se abre fuera de la app, en Chrome) y aquí se pasa a la dirección de la iglesia */
+    const o = u0.searchParams.get("o") || ""; const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").toLowerCase();
+    if (/\.up\.railway\.app$/.test(host) && /^https:\/\/([a-z0-9-]+\.)*vozdelanovia\.com$/i.test(o)) return new Response(null, { status: 302, headers: { location: o + "/entrar-google?s=" + encodeURIComponent(st), "cache-control": "no-store" } }); const id = await C.webId().catch(() => "");
     if (!id) return new Response("Entrar con Google no está activado.", { status: 400 });
     return new Response(puentePage(id, PUENTE.has(st) ? st : "", C.church() || ""), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "strict-origin-when-cross-origin" } });
   }
