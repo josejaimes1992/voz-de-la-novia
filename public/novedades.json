@@ -1,4 +1,9 @@
 [
+  { "v": "1.15.4", "fecha": "2026-12-26", "items": [
+    "Acordes al ritmo: nuevo «📝 Poner estos acordes en la letra». Si la canción ya tiene letra, la app escucha la voz, ubica cada palabra y coloca cada acorde encima de la sílaba donde suena (y arma la intro). Antes de guardar te muestra cómo queda y eliges si va en «Acordes básicos» o en «Versión original».",
+    "Si la canción no tiene letra, primero «Sacar la letra del audio» y luego poner los acordes.",
+    "Ya no se muestra el precio en el botón para sacar los acordes."
+  ]},
   { "v": "1.15.3", "fecha": "2026-12-26", "items": [
     "Canciones: en una línea solo de acordes (por ejemplo la intro «[Bm] [Em] [A] [D] [F#]»), el último acorde ya no se baja a otra línea."
   ]},
