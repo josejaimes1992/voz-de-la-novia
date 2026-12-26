@@ -50,6 +50,14 @@ function rpToggle(){ if(!RP.q.length) return; if(!rpEl.src) return rpLoad(Math.m
 function rpStop(){ rpEl.pause(); rpEl.removeAttribute('src'); try{ rpEl.load(); }catch{} RP.q=[]; RP.i=-1; rpPersist(); rpBar(); if('mediaSession' in navigator) try{ navigator.mediaSession.metadata=null; }catch{} }
 function rpPersist(){ rpLS('vdn-rp',{q:RP.q,i:RP.i,shuffle:RP.shuffle,repeat:RP.repeat,t:Math.floor(rpEl.currentTime||0)}); }
 rpEl.addEventListener('ended',()=>rpNext(true));
+/* Si con el reproductor abierto se da play al audio de una canción, esa canción pasa al reproductor (no suenan dos a la vez y la barra muestra la que suena) */
+document.addEventListener('play',e=>{ const a=e.target; if(!a||a===rpEl||!a.matches||!a.matches('audio[data-aud-player]')) return;
+  if(!RP.q.length){ return; } const songId=a.dataset.s, audioId=a.dataset.id; if(!songId||!audioId) return; const t=a.currentTime||0; a.pause();
+  const cur=RP.q[RP.i]; if(cur&&cur.songId===songId&&cur.audioId===audioId){ if(t>0.5) rpEl.currentTime=t; rpEl.play().catch(()=>{}); return; }
+  RP.q=[{songId,audioId},...RP.q.filter((x,i)=>i>RP.i)]; rpLoad(0,true); if(t>0.5) rpEl.addEventListener('loadedmetadata',()=>{ rpEl.currentTime=t; },{once:true});
+  toast('▶ Sonando en el reproductor de abajo'); },true);
+/* Y si suena el reproductor, se pausan los audios de las canciones */
+rpEl.addEventListener('play',()=>{ document.querySelectorAll('audio[data-aud-player]').forEach(x=>{ if(!x.paused) x.pause(); }); });
 rpEl.addEventListener('play',()=>{ rpBar(); if('mediaSession' in navigator) navigator.mediaSession.playbackState='playing'; });
 rpEl.addEventListener('pause',()=>{ rpBar(); rpPersist(); if('mediaSession' in navigator) navigator.mediaSession.playbackState='paused'; });
 rpEl.addEventListener('error',()=>{ if(!rpEl.src) return; toast('No se pudo reproducir este audio'+(navigator.onLine?'':' (sin internet)')+'. Paso al siguiente.'); setTimeout(()=>rpNext(true),1200); });
@@ -74,7 +82,7 @@ body.rp-on .toast{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .rp-b{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;color:#f3efe4;flex:none}.rp-b:hover{background:#26241f}.rp-b.on{color:#e9c45a}
 .rp-b.pl{background:#e9c45a;color:#14110a;width:44px;height:44px;font-size:19px}.rp-b.pl:hover{background:#f1d27a}
 .rp-pg{display:flex;align-items:center;gap:8px;font:600 11px system-ui,sans-serif;color:#a7a395}.rp-pg input{flex:1;accent-color:#e9c45a;height:4px}
-@media(max-width:520px){.rp-b.sm{display:none}}
+@media(max-width:520px){.rp-b.sm{display:none}.rp-b{width:34px;height:34px}.rp-x{font-size:15px;color:#a7a395}}
 .rp-list{display:grid;gap:8px}.rp-card{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
 .rp-card .t{flex:1;min-width:0}.rp-card .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rp-card .t small{color:var(--muted)}
 .rp-card.all{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,var(--surface)),var(--surface))}
@@ -89,7 +97,7 @@ function rpBar(){
   const tr=RP.i>=0&&RP.q[RP.i]?rpTrack(RP.q[RP.i]):null; const on=!!tr; rpBarEl.hidden=!on; document.body.classList.toggle('rp-on',on); if(!on) return;
   rpBarEl.innerHTML=`<div class="rp-row"><span class="rp-art"></span><span class="rp-ti" data-rp="song" title="Ver la letra"><b>${esc(tr.s.title)}</b><small>${esc(tr.s.author||'')}${tr.s.author?' · ':''}${RP.i+1} de ${RP.q.length}${tr.s.audio.length>1?` · ${esc(tr.a.name||'')}`:''}</small></span>
     <button class="rp-b sm${RP.shuffle?' on':''}" data-rp="shuffle" title="Aleatorio">🔀</button><button class="rp-b" data-rp="prev" title="Anterior">⏮</button><button class="rp-b pl" data-rp="toggle" title="Reproducir / Pausa">${rpEl.paused?'▶':'⏸'}</button><button class="rp-b" data-rp="next" title="Siguiente">⏭</button>
-    <button class="rp-b sm${RP.repeat!=='none'?' on':''}" data-rp="repeat" title="Repetir: ${RP.repeat==='one'?'esta alabanza':RP.repeat==='all'?'toda la lista':'no'}">${RP.repeat==='one'?'🔂':'🔁'}</button><button class="rp-b" data-rp="panel" title="Playlists y cola">☰</button><button class="rp-b sm" data-rp="close" title="Cerrar el reproductor">✕</button></div>
+    <button class="rp-b sm${RP.repeat!=='none'?' on':''}" data-rp="repeat" title="Repetir: ${RP.repeat==='one'?'esta alabanza':RP.repeat==='all'?'toda la lista':'no'}">${RP.repeat==='one'?'🔂':'🔁'}</button><button class="rp-b" data-rp="panel" title="Playlists y cola">☰</button><button class="rp-b rp-x" data-rp="close" title="Cerrar el reproductor" aria-label="Cerrar el reproductor">✕</button></div>
     <div class="rp-pg"><span id="rp-cur">${rpT(rpEl.currentTime)}</span><input type="range" id="rp-seek" min="0" max="${isFinite(rpEl.duration)?Math.floor(rpEl.duration):0}" step="1" value="${Math.floor(rpEl.currentTime||0)}" aria-label="Posición"><span id="rp-dur">${rpT(rpEl.duration)}</span></div>`;
 }
 function rpProg(){ const a=document.getElementById('rp-cur'), d=document.getElementById('rp-dur'), r=document.getElementById('rp-seek'); if(!r) return;

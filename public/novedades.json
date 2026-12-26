@@ -1,4 +1,8 @@
 [
+  { "v": "1.15.2", "fecha": "2026-12-26", "items": [
+    "Reproductor de alabanzas: si está abierto y das play al audio de otra canción, esa canción pasa al reproductor de abajo; ya no suenan dos a la vez y la barra muestra la que está sonando.",
+    "El reproductor ahora tiene ✕ para cerrarlo también en el celular."
+  ]},
   { "v": "1.15.1", "fecha": "2026-12-26", "items": [
     "Acordes al ritmo: ahora los saca Fadr (inteligencia artificial de música). Lee la progresión de acordes del audio, con el bajo (ej. G/B), y la muestra al ritmo mientras suena."
   ]},
