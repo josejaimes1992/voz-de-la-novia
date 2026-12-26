@@ -27,7 +27,7 @@ function apply(s) {
 }
 function undo() { record(true); if (EH.pos > 0) { EH.pos--; apply(EH.stack[EH.pos]); if (typeof toast === 'function') toast('↶ Deshecho'); } else if (typeof toast === 'function') toast('No hay nada más que deshacer.'); }
 function redo() { if (EH.pos < EH.stack.length - 1) { EH.pos++; apply(EH.stack[EH.pos]); if (typeof toast === 'function') toast('↷ Rehecho'); } }
-function paint() { const u = q('[data-eh="undo"]'), r = q('[data-eh="redo"]'); if (u) u.disabled = EH.pos <= 0; if (r) r.disabled = EH.pos >= EH.stack.length - 1; }
+function paint() { document.querySelectorAll('[data-eh="undo"]').forEach(u => u.disabled = EH.pos <= 0); document.querySelectorAll('[data-eh="redo"]').forEach(r => r.disabled = EH.pos >= EH.stack.length - 1); }
 
 /* ---- Borrador (en este aparato, 24 horas) ---- */
 function fields() { const v = s => { const e = q(s); return e ? e.value : ''; };
@@ -89,5 +89,15 @@ if (typeof writeDoc === 'function') { const _w = writeDoc; writeDoc = async func
 const st = document.createElement('style'); st.textContent = '.eh-draft{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.eh-draft>span:first-child{flex:1;min-width:220px}.eh-dbtns{display:flex;gap:6px}[data-eh][disabled]{opacity:.45}';
 document.head.appendChild(st);
 if (V.view === 'edit' && q('#e-body')) bind();
+/* En el celular, mientras escribes, Deshacer/Rehacer flotan justo encima del teclado */
+function fab() { let f = q('#eh-fab'); const t = document.activeElement; const on = V.view === 'edit' && innerWidth <= 820 && t && t.matches && t.matches('#e-body,#e-pro,#e-plain');
+  if (!on) { if (f) f.remove(); return; }
+  if (!f) { f = document.createElement('div'); f.id = 'eh-fab'; f.innerHTML = '<button type="button" data-eh="undo" aria-label="Deshacer">↶</button><button type="button" data-eh="redo" aria-label="Rehacer">↷</button>'; document.body.appendChild(f);
+    f.addEventListener('pointerdown', e => e.preventDefault()); }   // no cierra el teclado
+  const vv = window.visualViewport; const bottom = vv ? Math.max(8, innerHeight - (vv.offsetTop + vv.height) + 8) : 8; f.style.bottom = bottom + 'px'; paint(); }
+document.addEventListener('focusin', fab); document.addEventListener('focusout', () => setTimeout(fab, 50));
+if (window.visualViewport) { visualViewport.addEventListener('resize', fab); visualViewport.addEventListener('scroll', fab); }
+const st2 = document.createElement('style'); st2.textContent = '#eh-fab{position:fixed;right:10px;z-index:60;display:flex;gap:6px}#eh-fab button{width:46px;height:42px;border-radius:12px;border:1px solid #3a3222;background:#121214;color:#f3efe4;font:700 20px system-ui;box-shadow:0 4px 16px #0006}#eh-fab button[disabled]{opacity:.4}';
+document.head.appendChild(st2);
 window.EH = EH;
 })();
