@@ -1,4 +1,8 @@
 [
+  { "v": "1.16.5", "fecha": "2026-12-26", "items": [
+    "Analizador: el audio ya no se corta. Con la mezcla normal suena el audio original completo; al silenciar o mover una pista se pasa a las pistas separadas, que ahora se mantienen juntas sin saltos.",
+    "Letra y acordes: las líneas que la voz no dejaba reconocer ahora usan el tiempo de cada línea; todas las estrofas reciben sus acordes."
+  ]},
   { "v": "1.16.4", "fecha": "2026-12-26", "items": [
     "Analizador: ahora sí aparecen las pistas separadas (voz, batería, bajo, otros instrumentos). En los audios ya analizados se recuperan solas al abrir el Analizador, sin volver a cobrar."
   ]},

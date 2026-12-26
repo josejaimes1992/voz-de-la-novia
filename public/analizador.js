@@ -14,33 +14,40 @@ let A = null, RAF = 0, POLL = 0, CTX = null;
 
 /* ---------- motor de reproducción: varias pistas juntas, siempre en el mismo punto ---------- */
 function trackUrl(type) { return type === 'original' ? (typeof audUrl === 'function' ? audUrl(A.entry) : '/audio/' + A.id) : `/api/acordes/${encodeURIComponent(A.sid)}/${encodeURIComponent(A.id)}/pista/${type}`; }
+/* Con la mezcla normal suena el audio original (un solo archivo, sin cortes); al mover una pista se pasa a las pistas separadas */
 function buildTracks() {
-  const t0 = A.tracks.length ? master().currentTime : 0; const wasPlaying = A.tracks.length && !master().paused;
-  for (const t of A.tracks) { try { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch {} }
+  const old = A.tracks.length || A.orig ? master() : null; const t0 = old ? old.currentTime : 0; const wasPlaying = old && !old.paused;
+  for (const el of allEls()) { try { el.pause(); el.removeAttribute('src'); el.load(); } catch {} }
+  const mk = type => { const el = new Audio(); el.preload = type === 'original' ? 'auto' : 'metadata'; el.src = trackUrl(type); el.preservesPitch = true; el.playbackRate = A.rate;
+    el.addEventListener('waiting', () => { if (active().includes(el)) { A.buf = true; paintTransport(); } }); el.addEventListener('playing', () => { A.buf = false; paintTransport(); }); return el; };
   const st = (A.d && A.d.stems) || []; let list = st.filter(x => x !== 'instrumental'); if (!list.length) list = st.slice();
-  if (!list.length) list = ['original'];
-  A.tracks = list.map(type => { const old = (A.mix || {})[type] || {}; const el = new Audio(); el.preload = 'auto'; el.src = trackUrl(type); el.preservesPitch = true; el.playbackRate = A.rate;
-    return { type, el, vol: old.vol ?? 1, mute: !!old.mute, solo: !!old.solo, gain: null }; });
-  const m = master(); m.addEventListener('loadedmetadata', () => { A.dur = m.duration || A.dur; paintTransport(); });
-  m.addEventListener('ended', () => { pauseAll(); seek(0); });
-  for (const t of A.tracks) { t.el.addEventListener('waiting', () => { A.buf = true; paintTransport(); }); t.el.addEventListener('playing', () => { A.buf = false; paintTransport(); }); }
+  A.orig = mk('original'); A.orig.addEventListener('loadedmetadata', () => { A.dur = A.orig.duration || A.dur; paintTransport(); }); A.orig.addEventListener('ended', () => { if (useOrig()) { pauseAll(); seek(0); } });
+  A.tracks = (list.length ? list : ['original']).map(type => { const o = (A.mix || {})[type] || {}; return { type, el: type === 'original' ? A.orig : mk(type), vol: o.vol ?? 1, mute: !!o.mute, solo: !!o.solo, gain: null }; });
+  if (list.length) A.tracks[0].el.addEventListener('ended', () => { if (!useOrig()) { pauseAll(); seek(0); } });
   if (CTX) wire(); applyMix(); if (t0) seek(t0); if (wasPlaying) playAll();
 }
+function allEls() { const s = new Set(); if (A.orig) s.add(A.orig); for (const t of A.tracks) s.add(t.el); return [...s]; }
+function useOrig() { return !A.tracks.length || A.tracks[0].type === 'original' || A.tracks.every(t => !t.mute && !t.solo && Math.abs(t.vol - 1) < 0.01); }
+function active() { return useOrig() ? [A.orig] : A.tracks.map(t => t.el); }
 /* En iPhone el volumen de un audio no se puede cambiar: ahí se mezcla con Web Audio (solo si el audio es de este mismo sitio) */
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
-function wire() { if (!IOS) return; for (const t of A.tracks) if (!t.gain && new URL(t.el.src, location.href).origin === location.origin) { try { const src = CTX.createMediaElementSource(t.el); t.gain = CTX.createGain(); src.connect(t.gain).connect(CTX.destination); } catch { t.gain = null; } } }
-function master() { return A.tracks[0].el; }
-function applyMix() { const solo = A.tracks.some(t => t.solo); A.mix = A.mix || {};
-  for (const t of A.tracks) { const v = !t.mute && (!solo || t.solo) ? t.vol : 0; if (t.gain) t.gain.gain.value = v; else t.el.volume = Math.min(1, v); A.mix[t.type] = { vol: t.vol, mute: t.mute, solo: t.solo }; } }
+function wire() { if (!IOS) return; for (const t of A.tracks) if (!t.gain && t.type !== 'original' && new URL(t.el.src, location.href).origin === location.origin) { try { const src = CTX.createMediaElementSource(t.el); t.gain = CTX.createGain(); src.connect(t.gain).connect(CTX.destination); } catch { t.gain = null; } } }
+function master() { return active()[0]; }
+function applyMix() { const solo = A.tracks.some(t => t.solo); A.mix = A.mix || {}; const was = A.mode; A.mode = useOrig() ? 'o' : 's';
+  for (const t of A.tracks) { const v = !t.mute && (!solo || t.solo) ? t.vol : 0; if (t.type === 'original') { t.el.volume = Math.min(1, v); } else if (t.gain) t.gain.gain.value = v; else t.el.volume = Math.min(1, v); A.mix[t.type] = { vol: t.vol, mute: t.mute, solo: t.solo }; }
+  /* cambio entre original y pistas mientras suena: se continúa en el mismo punto */
+  if (was && was !== A.mode) { const prev = was === 'o' ? [A.orig] : A.tracks.map(t => t.el); const p0 = prev[0]; const playing = p0 && !p0.paused; const t = p0 ? p0.currentTime : 0;
+    for (const el of prev) el.pause(); for (const el of active()) { try { el.currentTime = t; } catch {} } if (playing) playAll(); } }
 async function playAll() {
-  try { if (!CTX) { CTX = new (window.AudioContext || window.webkitAudioContext)(); } if (CTX.state === 'suspended') await CTX.resume(); wire(); applyMix(); } catch {}
+  try { if (IOS && !CTX) { CTX = new (window.AudioContext || window.webkitAudioContext)(); } if (CTX && CTX.state === 'suspended') await CTX.resume(); if (CTX) wire(); applyMix(); } catch {}
   try { if (typeof rpEl !== 'undefined' && rpEl && !rpEl.paused) rpEl.pause(); } catch {}
   document.querySelectorAll('audio[data-aud-player]').forEach(x => { if (!x.paused) x.pause(); });
-  const t = master().currentTime; for (const x of A.tracks) { if (Math.abs(x.el.currentTime - t) > 0.05) x.el.currentTime = t; x.el.playbackRate = A.rate; }
-  await Promise.all(A.tracks.map(x => x.el.play().catch(() => {}))); paintTransport(); }
-function pauseAll() { for (const x of A.tracks) x.el.pause(); paintTransport(); }
-function seek(t) { t = Math.max(0, Math.min(t, (A.dur || 1e9) - 0.05)); for (const x of A.tracks) { try { x.el.currentTime = t; } catch {} } }
-const now = () => (A && A.tracks.length ? master().currentTime : 0);
+  const act = active(); for (const el of allEls()) if (!act.includes(el) && !el.paused) el.pause();
+  const t = act[0].currentTime; for (const el of act) { if (Math.abs(el.currentTime - t) > 0.05) el.currentTime = t; el.playbackRate = A.rate; }
+  await Promise.all(act.map(el => el.play().catch(() => {}))); paintTransport(); }
+function pauseAll() { for (const el of allEls()) el.pause(); paintTransport(); }
+function seek(t) { t = Math.max(0, Math.min(t, (A.dur || 1e9) - 0.05)); for (const el of allEls()) { try { el.currentTime = t; } catch {} } }
+const now = () => (A && (A.tracks.length || A.orig) ? master().currentTime : 0);
 
 /* ---------- letra con acordes: el texto con [acordes] se convierte en líneas con palabras y tiempos ---------- */
 function chordLabel(c) { if (!c) return ''; try { const k = keyObj(); return fmtChord(c, A.shift, useFlatFor(k, A.shift), !!V.latin); } catch { return c; } }
@@ -58,7 +65,9 @@ function sourceText() {
   if (A.src === 'cancion' && has && /\[/.test(body)) return { text: body, auto: false };
   return { text: body, auto: true }; }
 function chorded() { const { text, auto } = sourceText(); if (!auto || !A.d || !A.d.chords || !A.tr || !A.tr.words) return text;
-  const r = API().placeChords(text, A.d.chords, A.tr.words); return r && !r.error ? r.body : text; }
+  const r = API().placeChords(text, A.d.chords, A.tr.words, lineStarts()); return r && !r.error ? r.body : text; }
+function lineStarts() { const st = A.tr && A.tr.structured; if (!st || !Array.isArray(st.sections)) return null;
+  const out = []; for (const sec of st.sections) for (const l of sec.lines || []) { const n = API().nrm(l.text || ''); if (n) out.push({ n, s: typeof l.start === 'number' ? l.start : null }); } return out.length ? out : null; }
 function buildModel() {
   const T = chorded(); A.cur = T; const lines = []; let plain = '';
   for (const raw of String(T || '').split('\n')) { const ch = []; let txt = ''; const re = /\[([^\]]*)\]/g; let last = 0, m;
@@ -67,7 +76,7 @@ function buildModel() {
     lines.push({ type: head ? 'h' : only ? 'ch' : 'ln', text: head ? txt.replace(/^\s*#\s*/, '').replace(/:\s*$/, '') : only ? '' : txt, chords: ch, start: plain.length, words: [] });
     plain += (head ? '#' : '') + (only ? '' : head ? txt.replace(/^\s*#/, '') : txt) + '\n'; }
   const L = API().lyricWords(plain); const W = ((A.tr && A.tr.words) || []).map(w => ({ n: API().nrm(w.w), s: w.s, e: w.e })).filter(w => w.n);
-  if (W.length && L.length) API().alignWords(L, W);
+  if (W.length && L.length) API().alignWords(L, W); API().fillLineTimes(L, plain, lineStarts());
   const words = []; for (const w of L) { const ln = lines.find(l => l.start === w.line); if (!ln) continue; const o = w.i - ln.start; const k = words.length; words.push({ s: w.s, e: w.e, k, ln }); ln.words.push({ o, len: w.len, k }); }
   for (const ln of lines) { const ws = ln.words.map(w => words[w.k]).filter(w => w.s != null); ln.s = ws.length ? ws[0].s : null; }
   A.M = { lines, words: words.filter(w => w.s != null).sort((a, b) => a.s - b.s), all: words };
@@ -148,8 +157,8 @@ function mixerHtml() { const d = A.d; const st = d.stems || [];
   else if (d.stemsRun) h += `<div class="anz-card in"><div class="anz-spin"></div><p>Separando las pistas (voz, batería, bajo, instrumentos)… 1 a 3 minutos.</p></div>`;
   else if (S.canWrite && d.on !== false) h += `<div class="anz-card in">${d.stemsErr ? `<p class="anz-err">⚠ ${e(API().ERR[d.stemsErr] || 'No se pudieron separar las pistas.')}</p>` : ''}<p>Este audio se analizó antes de que existieran las pistas separadas.</p><button class="anz-b pri" data-anz="stems">🎚 Separar las pistas y mejorar los acordes</button><small>${d.edited ? 'Tus correcciones de acordes se mantienen.' : 'También se vuelven a sacar los acordes con más detalle (séptimas, sus, bajos).'}</small></div>`;
   else h += `<p class="anz-hint">Las pistas separadas aún no están listas para este audio.</p>`;
-  return h + `<p class="anz-hint">La velocidad se cambia abajo sin cambiar el tono de la voz.</p>`; }
-function paintTransport() { const f = document.getElementById('anz-tr'); if (!f || !A || !A.tracks.length) return; const m = master(); const playing = !m.paused;
+  return h + `<p class="anz-hint">Con todas las pistas al 100% suena el audio original completo. Al silenciar o mover una pista, se usan las pistas separadas. La velocidad se cambia abajo sin cambiar el tono de la voz.</p>`; }
+function paintTransport() { const f = document.getElementById('anz-tr'); if (!f || !A || !A.orig) return; const m = master(); const playing = !m.paused;
   if (!f.firstChild) f.innerHTML = `<div class="tr-seek"><span id="tr-t">0:00</span><input type="range" id="tr-s" min="0" max="100" step="0.1" value="0" data-anz="scrub" aria-label="Posición"><span id="tr-d">0:00</span></div>
     <div class="tr-ctl"><button data-anz="back" aria-label="Atrás 5 segundos">⟲ 5</button><button class="tr-pp" data-anz="pp" id="tr-pp" aria-label="Reproducir">▶</button><button data-anz="fwd" aria-label="Adelante 5 segundos">5 ⟳</button>
     <button data-anz="loop" id="tr-loop" title="Repetir una parte: toca al inicio y al final">🔁 <span>A</span></button>
@@ -160,9 +169,11 @@ function paintTransport() { const f = document.getElementById('anz-tr'); if (!f 
 
 /* ---------- lo que cambia mientras suena ---------- */
 let lastSync = 0;
-function tick(force) { cancelAnimationFrame(RAF); if (!A || !A.tracks.length) return; const m = master(); const t = m.currentTime;
+function tick(force) { cancelAnimationFrame(RAF); if (!A || !A.orig) return; const m = master(); const t = m.currentTime;
   if (A.loop.b != null && t >= A.loop.b) seek(A.loop.a);
-  if (!m.paused && performance.now() - lastSync > 300) { lastSync = performance.now(); for (const x of A.tracks.slice(1)) if (!x.el.paused && Math.abs(x.el.currentTime - t) > 0.07) x.el.currentTime = t; }
+  /* las pistas se mantienen juntas: se corrige suave (velocidad) y solo se salta si se separan mucho */
+  if (!m.paused && performance.now() - lastSync > 250) { lastSync = performance.now(); const act = active();
+    for (const el of act.slice(1)) { if (el.paused) continue; const dft = el.currentTime - t; if (Math.abs(dft) > 0.35) { el.currentTime = t; el.playbackRate = A.rate; } else if (Math.abs(dft) > 0.03) el.playbackRate = A.rate * (dft > 0 ? 0.97 : 1.03); else if (el.playbackRate !== A.rate) el.playbackRate = A.rate; } }
   const ts = document.getElementById('tr-t'); if (ts) { ts.textContent = fmt(t); const sk = document.getElementById('tr-s'); if (sk && !A.scrub && A.dur) sk.value = (t / A.dur * 100).toFixed(2); }
   const d = A.d; if (d && d.status === 'done') {
     const C = d.chords || []; const i = chordAt(t); if (i !== A.lastChord || force) { A.lastChord = i; const cur = i >= 0 && t < C[i].e + 0.3 ? C[i] : null; let nx = null; for (let k = i + 1; k < C.length; k++) if (C[k].c) { nx = C[k]; break; }
@@ -213,7 +224,7 @@ async function open(sid, id, opts) { opts = opts || {}; const song = S.songs.get
   if (A.d.rescan && S.token) { try { const r = await fetch(`/api/acordes/${encodeURIComponent(sid)}/${encodeURIComponent(id)}?stems=1&only=1`, { method: 'POST', headers: H() }); const x = await r.json().catch(() => ({}));
     if (A && A.id === id && (x.stems || []).length) { A.d = await API().load(sid, id); buildTracks(); paint(); if (typeof toast === 'function') toast('🎚 Pistas separadas listas.'); } } catch {} } }
 window.anzOpen = open;
-function close(fromPop) { if (!A) return; clearTimeout(POLL); cancelAnimationFrame(RAF); for (const t of A.tracks) { try { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch {} }
+function close(fromPop) { if (!A) return; clearTimeout(POLL); cancelAnimationFrame(RAF); for (const el of allEls()) { try { el.pause(); el.removeAttribute('src'); el.load(); } catch {} }
   A = null; const r = document.getElementById('anz'); if (r) r.remove(); document.documentElement.classList.remove('anz-open'); if (!fromPop && history.state && history.state.anz) history.back(); }
 window.addEventListener('popstate', () => { if (A) close(true); });
 
@@ -276,7 +287,7 @@ document.addEventListener('input', ev => { const b = ev.target; if (!A || !b.dat
   if (b.dataset.anz === 'scrub') { A.scrub = true; const t = +b.value / 100 * (A.dur || 0); document.getElementById('tr-t').textContent = fmt(t); } });
 document.addEventListener('change', ev => { const b = ev.target; if (!A || !b.dataset || !b.dataset.anz) return;
   if (b.dataset.anz === 'scrub') { A.scrub = false; seek(+b.value / 100 * (A.dur || 0)); }
-  if (b.dataset.anz === 'rate') { A.rate = +b.value; for (const x of A.tracks) x.el.playbackRate = A.rate; }
+  if (b.dataset.anz === 'rate') { A.rate = +b.value; for (const el of allEls()) el.playbackRate = A.rate; }
   if (b.dataset.anz === 'follow') A.follow = b.checked; });
 document.addEventListener('keydown', ev => { if (!A || /INPUT|TEXTAREA|SELECT/.test((ev.target.tagName || ''))) return;
   if (ev.key === ' ') { ev.preventDefault(); master().paused ? playAll() : pauseAll(); } else if (ev.key === 'ArrowLeft') seek(now() - 5); else if (ev.key === 'ArrowRight') seek(now() + 5); else if (ev.key === 'Escape') close(); });

@@ -57,18 +57,28 @@ function alignWords(L, W) { const n = L.length, m = W.length; const GL = -0.6, G
     for (let k = 0; k < nl; k++) { const w = W[ja + 1 + Math.min(nw - 1, Math.floor(k * nw / nl))]; const x = L[ia + 1 + k]; if (x.s == null) { x.s = w.s; x.e = w.e; x.guess = 1; } } }
   /* las palabras sin pareja toman el tiempo entre sus vecinas */
   const known = L.map((w, k) => w.s != null ? k : -1).filter(k => k >= 0);
-  for (let k = 0; k < L.length; k++) if (L[k].s == null) { const a = known.filter(x => x < k).pop(), b = known.find(x => x > k); if (a != null && b != null && L[b].s - L[a].e < 12) { const f = (k - a) / (b - a); L[k].s = L[a].e + f * (L[b].s - L[a].e); L[k].e = L[k].s + 0.3; L[k].guess = 1; } }
+  for (let k = 0; k < L.length; k++) if (L[k].s == null) { const a = known.filter(x => x < k).pop(), b = known.find(x => x > k); if (a != null && b != null && L[b].s - L[a].e < 45) { const f = (k - a) / (b - a); L[k].s = L[a].e + f * (L[b].s - L[a].e); L[k].e = L[k].s + 0.3; L[k].guess = 1; } }
   return matched; }
+/* tiempos por línea (los da la revisión de la letra): las líneas mal reconocidas se reparten dentro de su tiempo */
+function fillLineTimes(L, plain, LS) { if (!LS || !LS.length) return 0; const lines = []; let off = 0; for (const t of plain.split('\n')) { lines.push({ off, n: nrm(t) }); off += t.length + 1; }
+  const st = new Map(); let k = 0; for (const ln of lines) { if (!ln.n) continue;
+    for (let q = k; q < Math.min(LS.length, k + 5); q++) if (LS[q].n === ln.n || sim(LS[q].n.slice(0, 40), ln.n.slice(0, 40)) > 0.75) { if (LS[q].s != null) st.set(ln.off, LS[q].s); k = q + 1; break; } }
+  const offs = [...st.keys()]; let fixed = 0;
+  for (let i = 0; i < offs.length; i++) { const o = offs[i], s0 = st.get(o), s1 = i + 1 < offs.length ? st.get(offs[i + 1]) : null; const ws = L.filter(w => w.line === o); if (!ws.length) continue;
+    const real = ws.filter(w => w.s != null && !w.guess); const bad = real.length < ws.length * 0.5 || real.some(w => w.s < s0 - 2.5 || (s1 != null && w.s > s1 + 2.5)); if (!bad) continue;
+    const span = Math.max(1.5, Math.min(s1 != null && s1 > s0 ? s1 - s0 - 0.3 : ws.length * 0.5, ws.length * 0.9));
+    ws.forEach((w, j) => { w.s = s0 + span * j / ws.length; w.e = w.s + span / ws.length * 0.85; w.guess = 1; }); fixed++; }
+  return fixed; }
 /* el acorde cae al inicio de una sílaba, no en medio */
 function sylStart(word, raw) { if (raw <= 0) return 0; const V = /[aeiouáéíóúüAEIOUÁÉÍÓÚÜ]/; const st = [0];
   for (let j = 1; j < word.length; j++) if (V.test(word[j]) && !V.test(word[j - 1])) { const c0 = j - 1; if (c0 > 0 && !st.includes(c0)) st.push(c0); }
   let best = 0; for (const x of st) if (Math.abs(x - raw) < Math.abs(best - raw)) best = x; return best; }
-function placeChords(body, chords, W) {
+function placeChords(body, chords, W, LS) {
   /* se quitan los acordes viejos (y las líneas que eran solo acordes) */
   const plain = String(body || '').split('\n').filter(l => !(/\[/.test(l) && !l.replace(/\[[^\]]*\]/g, '').trim())).join('\n').replace(/\[[^\]]*\]/g, ''); const L = lyricWords(plain); if (!L.length) return null;
-  const matched = alignWords(L, W.map(w => ({ n: nrm(w.w), s: w.s, e: w.e })).filter(w => w.n));
-  if (matched < Math.max(4, L.length * 0.25)) return { error: 'No pude reconocer bien la letra en el audio. Revisa que el audio sea de esta canción.' };
-  const T = L.filter(w => w.s != null); const first = T[0].s; const ins = new Map(); const intro = []; let used = 0, skipped = 0;
+  const matched = alignWords(L, W.map(w => ({ n: nrm(w.w), s: w.s, e: w.e })).filter(w => w.n)); const byLine = fillLineTimes(L, plain, LS);
+  if (matched < Math.max(4, L.length * 0.25) && !byLine) return { error: 'No pude reconocer bien la letra en el audio. Revisa que el audio sea de esta canción.' };
+  const T = L.filter(w => w.s != null).sort((a, b) => a.s - b.s); const first = T[0].s; const ins = new Map(); const intro = []; let used = 0, skipped = 0;
   for (const c of chords) { if (!c.c) continue;
     if (c.t < first - 0.6) { if (intro[intro.length - 1] !== c.c) intro.push(c.c); continue; }
     let k = T.findIndex(w => w.e >= c.t - 0.05); if (k < 0) { skipped++; continue; } let w = T[k];
@@ -131,7 +141,7 @@ document.addEventListener('click', async ev => { const b = ev.target.closest && 
     const r = await fetch(`/api/acordes/${encodeURIComponent(sid)}/${encodeURIComponent(id)}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + S.token, 'content-type': 'application/json' }, body: JSON.stringify({ i, c }) });
     if (r.ok) { d.chords[i].c = c; paint(sid, id); } else if (typeof toast === 'function') toast('Ese acorde no se entiende. Escríbelo como G, Em, D/F#…'); }
 });
-window.CHS_API = { CHS, load, placeChords, lyricWords, alignWords, sylStart, nrm, songOf, hasLyrics, lbl, ERR };
+window.CHS_API = { CHS, load, placeChords, lyricWords, alignWords, fillLineTimes, sylStart, nrm, songOf, hasLyrics, lbl, ERR };
 document.addEventListener('play', ev => { if (OPEN && ev.target.tagName === 'AUDIO') tick(); }, true);
 
 /* Se agrega el botón y el recuadro a cada audio de la canción */
