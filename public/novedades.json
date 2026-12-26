@@ -1,4 +1,8 @@
 [
+  { "v": "1.16.1", "fecha": "2026-12-26", "items": [
+    "«Crear canción desde un audio» ahora abre directo el 🎛 Analizador: en una sola pasada saca la letra, pone los acordes encima de cada sílaba y separa las pistas. Ahí lo revisas y lo guardas.",
+    "Si dejas el título vacío, se pone solo con el que sale de la letra cantada."
+  ]},
   { "v": "1.16.0", "fecha": "2026-12-26", "items": [
     "🎛 Nuevo Analizador de audio (como Moises): en cada audio de la canción toca «🎛 Analizador».",
     "🎚 Pistas separadas: voz, batería, bajo e instrumentos, cada una con su volumen, silenciar (M) y solo (S). Botón «Quitar la voz» para ensayar.",

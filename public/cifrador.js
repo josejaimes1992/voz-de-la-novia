@@ -426,12 +426,12 @@ window.cifNewFromAudio=function(){
   $('#modal-root').innerHTML=`<div class="scrim" data-act="close-modal"><form class="modal" id="cifnew" role="dialog" aria-label="Crear desde un audio" data-stop style="width:min(480px,100%)">
     <header><h3>Crear canción desde un audio</h3><button type="button" class="btn ghost" data-act="close-modal" aria-label="Cerrar">${ICON.x}</button></header>
     <div class="body" style="display:grid;gap:12px">
-      <p class="muted" style="margin:0;font-size:13.5px">Sube la grabación: la app escribe la letra que se canta. Después la revisas, la guardas y, si quieres, le pones los acordes con “Poner acordes tocando”.</p>
+      <p class="muted" style="margin:0;font-size:13.5px">Sube la grabación y se abre el <b>🎛 Analizador</b>: la IA saca la letra, pone los acordes encima de cada sílaba y separa las pistas (voz, batería, bajo, instrumentos). Ahí lo revisas, lo corriges y lo guardas.</p>
       <label class="f">Título (opcional)<input id="cn-title" placeholder="Si lo dejas vacío, se toma de la primera línea cantada"></label>
       <label class="drop" style="cursor:pointer"><input id="cn-file" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.webm,.flac,.3gp,.amr" hidden required><b id="cn-fname">Elegir el audio</b><span>MP3, M4A (notas de voz), WAV… hasta 100 MB</span></label>
-      <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="cn-tr" checked> Escribir la letra automáticamente (servicio externo, unos centavos por canción)</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="cn-tr" checked> Analizar con IA: letra, acordes y pistas (unos centavos por canción)</label>
       <div id="cn-prog" class="muted" style="font-size:13.5px" hidden></div>
-      <button class="btn pri" type="submit" id="cn-go" style="justify-content:center">Crear y sacar la letra</button>
+      <button class="btn pri" type="submit" id="cn-go" style="justify-content:center">Crear y analizar</button>
     </div></form></div>`;
   const fi=$('#cn-file'); fi.addEventListener('change',()=>{ $('#cn-fname').textContent=fi.files[0]?fi.files[0].name:'Elegir el audio'; });
   $('#cifnew').addEventListener('submit',async ev=>{ ev.preventDefault(); const file=fi.files[0]; if(!file){ toast('Elige un audio primero.'); return; }
@@ -446,10 +446,14 @@ window.cifNewFromAudio=function(){
     const ok=await new Promise(res=>{ const xhr=new XMLHttpRequest(); xhr.open('POST',`/api/audio/${encodeURIComponent(song.id)}?name=${encodeURIComponent(file.name.replace(/\.[^.]+$/,'').slice(0,80))}`);
       xhr.setRequestHeader('Authorization','Bearer '+S.token); xhr.setRequestHeader('Content-Type',type);
       xhr.upload.onprogress=e=>{ if(e.lengthComputable){ const pc=Math.round(e.loaded/e.total*100); prog.textContent=pc<100?`Subiendo el audio… ${pc}%`:'Comprimiendo el audio…'; } };
-      xhr.onload=()=>res(xhr.status===200); xhr.onerror=()=>res(false); xhr.send(file); });
+      xhr.onload=()=>{ let j=null; try{ j=JSON.parse(xhr.responseText); }catch{} res(xhr.status===200?(j||{ok:true}):false); }; xhr.onerror=()=>res(false); xhr.send(file); });
     if(!ok){ prog.textContent='No se pudo subir el audio. La canción quedó creada sin audio; puedes subirlo desde la canción.'; go.disabled=false; return; }
-    lastSig=''; await loadData(); closeModal(); CS.autoTr=wantTr; CS.skipAuto=!wantTr; CS.title=title; cifOpen(song.id);
-    toast(wantTr?'Escribiendo la letra del audio…':'Canción creada con su audio.');
+    const aid=ok.audio&&ok.audio.id; lastSig=''; await loadData(); closeModal();
+    if(!wantTr){ V.songId=song.id; window.go('song'); toast('Canción creada con su audio.'); return; }
+    /* Con el motor de acordes activo se abre directo el Analizador (una sola pasada de IA: letra + acordes + pistas) */
+    let on=false; if(aid&&window.anzOpen){ try{ const d=await (await fetch(`/api/acordes/${encodeURIComponent(song.id)}/${encodeURIComponent(aid)}`,{headers:{Authorization:'Bearer '+S.token}})).json(); on=d.on!==false&&!d.desktop; }catch{} }
+    if(on){ V.songId=song.id; window.go('song'); window.anzOpen(song.id,aid,{auto:true}); toast('🎛 Analizando: letra, acordes y pistas…'); return; }
+    CS.autoTr=true; CS.skipAuto=false; CS.title=title; cifOpen(song.id); toast('Escribiendo la letra del audio…');
   });
 };
 document.addEventListener('click',ev=>{ const el=ev.target.closest('[data-act]'); if(el&&el.dataset.act==='cif-new') cifNewFromAudio(); });

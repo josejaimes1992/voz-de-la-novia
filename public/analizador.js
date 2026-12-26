@@ -192,15 +192,24 @@ async function getWords() { if (!S.token || A.trSt === 'loading' || A.trSt === '
   const full = !API().hasLyrics(A.sid);
   try { const r = await fetch(`/api/transcribe/${encodeURIComponent(A.sid)}/${encodeURIComponent(A.id)}?mode=${full ? 'full' : 'sync'}`, { method: 'POST', headers: H() }); const tr = await r.json().catch(() => ({}));
     if (!A) return; if (!r.ok) { A.trSt = 'error'; A.trErr = tr.error === 'no_key' ? 'Falta la clave del servicio que escucha la voz.' : tr.error === 'no_audio' ? 'Este audio está en Drive y no se puede escuchar la voz desde aquí.' : tr.error === 'quota' ? 'El servicio que escucha la voz no tiene saldo.' : 'No se pudo escuchar la voz.'; }
-    else { A.tr = tr; A.trSt = 'ok'; } }
+    else { A.tr = tr; A.trSt = 'ok'; autoTitle(tr); } }
   catch { if (A) { A.trSt = 'error'; A.trErr = 'Sin conexión.'; } }
   rebuild(); }
+/* canción creada sin título: se le pone el que sale de la letra cantada */
+async function autoTitle(tr) { const song = S.songs.get(A.sid); const t = tr && tr.structured && String(tr.structured.title || '').trim(); if (!song || !song.titleAuto || !t || !S.canWrite) return;
+  const nd = { ...song, title: t.slice(0, 120) }; delete nd.titleAuto; if (typeof writeDoc === 'function' && await writeDoc('songs', nd) && A) { A.song = S.songs.get(A.sid) || nd; const b = document.querySelector('.anz-tt b'); if (b) b.textContent = A.song.title; } }
 function rebuild() { if (!A) return; try { buildModel(); } catch (x) { console.error(x); A.M = null; } if (A.d && A.d.status === 'done' && A.tab === 'letra') { const p = document.getElementById('anz-pane'); if (p) { p.innerHTML = pane(); A.lastWord = A.lastLine = null; tick(true); } } }
 function repane() { const p = document.getElementById('anz-pane'); if (p) { p.innerHTML = pane(); A.lastWord = A.lastLine = A.lastBeat = null; tick(true); } }
 
-async function open(sid, id) { const song = S.songs.get(sid); const entry = song && (song.audio || []).find(a => a.id === id); if (!song || !entry) return;
+async function open(sid, id, opts) { opts = opts || {}; const song = S.songs.get(sid); const entry = song && (song.audio || []).find(a => a.id === id); if (!song || !entry) return;
   close(); A = { sid, id, song, entry, d: { status: 'loading' }, tracks: [], mix: {}, rate: 1, shift: 0, inst: ['guitar', 'piano', 'ukulele'].includes(V.inst) ? V.inst : 'guitar', tab: 'letra', src: 'audio', text: null, loop: {}, follow: true, dur: entry.duration || 0 };
-  buildTracks(); paint(); history.pushState({ anz: 1 }, ''); await loadChords(); if (!A) return; buildTracks(); paint(); if (A.d.status === 'done') getWords(); }
+  buildTracks(); paint(); history.pushState({ anz: 1 }, ''); await loadChords(); if (!A) return;
+  /* recién subido: se analiza solo y, mientras tanto, ya se va escuchando la letra */
+  if (opts.auto && S.canWrite && A.d.status !== 'done' && A.d.status !== 'running' && A.d.on !== false && !A.d.desktop) {
+    const r = await fetch(`/api/acordes/${encodeURIComponent(sid)}/${encodeURIComponent(id)}`, { method: 'POST', headers: H() }); const d = await r.json().catch(() => ({})); if (!A) return;
+    A.d = r.ok ? { status: 'running' } : { status: 'error', err: d.error || 'service', on: d.error !== 'no_key' }; if (r.ok) { poll(); getWords(); } }
+  buildTracks(); paint(); if (A.d.status === 'done') getWords(); }
+window.anzOpen = open;
 function close(fromPop) { if (!A) return; clearTimeout(POLL); cancelAnimationFrame(RAF); for (const t of A.tracks) { try { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch {} }
   A = null; const r = document.getElementById('anz'); if (r) r.remove(); document.documentElement.classList.remove('anz-open'); if (!fromPop && history.state && history.state.anz) history.back(); }
 window.addEventListener('popstate', () => { if (A) close(true); });
