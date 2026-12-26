@@ -2,7 +2,7 @@
 import { EN, i18nInit, i18nOut } from "./i18n.ts";
 import { seedEnglishSermons, englishList, fetchEnglish } from "./sermons-en.ts";
 import { musicaiChords, musicaiOn } from "./musicai.ts";
-import { fadrChords, fadrOn } from "./fadr.ts";
+import { fadrChords, fadrOn, fadrStemUrl } from "./fadr.ts";
 const chordsOn = () => fadrOn() || musicaiOn();
 import { autoSync } from "./audiosync.ts";
 import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
@@ -252,7 +252,7 @@ async function syncNext() { if (SYNC_BUSY || !SYNC_Q.length) return; const job =
   } catch (e) { console.error("Sincronía", job.code, e); } finally { SYNC_BUSY = ""; setTimeout(syncNext, 3000); } }
 async function esDocByCode(code: string) { const L = await sermonsAll(db); return L.find((s: any) => String(s.code || "").toUpperCase() === code) || null; }
 async function sermonById(id: string) { if (/^en:/i.test(id)) return enDoc(id.slice(3)); const r = await db`SELECT data FROM docs WHERE col = 'sermons' AND id = ${id}`; return r[0] ? parseJ(r[0].data) : null; }
-const STATIC: Record<string, string> = { "/drive-mode.js": "text/javascript; charset=utf-8", "/tour.js": "text/javascript; charset=utf-8", "/ortografia.js": "text/javascript; charset=utf-8", "/edhist.js": "text/javascript; charset=utf-8", "/acordes-ritmo.js": "text/javascript; charset=utf-8", "/profesor.js": "text/javascript; charset=utf-8", "/dl-ayuda.js": "text/javascript; charset=utf-8", "/ayuda-luz.jpg": "image/jpeg", "/mi-iglesia.js": "text/javascript; charset=utf-8", "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/vdn-logo.png": "image/png", "/shalom-logo.png": "image/png", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/og-portada.jpg": "image/jpeg", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
+const STATIC: Record<string, string> = { "/drive-mode.js": "text/javascript; charset=utf-8", "/tour.js": "text/javascript; charset=utf-8", "/ortografia.js": "text/javascript; charset=utf-8", "/edhist.js": "text/javascript; charset=utf-8", "/acordes-ritmo.js": "text/javascript; charset=utf-8", "/analizador.js": "text/javascript; charset=utf-8", "/profesor.js": "text/javascript; charset=utf-8", "/dl-ayuda.js": "text/javascript; charset=utf-8", "/ayuda-luz.jpg": "image/jpeg", "/mi-iglesia.js": "text/javascript; charset=utf-8", "/cuentas.js": "text/javascript; charset=utf-8", "/fondos-mov.js": "text/javascript; charset=utf-8", "/acordes.js": "text/javascript; charset=utf-8", "/chords.json": "application/json", "/chords-LICENSE.txt": "text/plain; charset=utf-8", "/vdn-logo.jpg": "image/jpeg", "/vdn-logo.png": "image/png", "/shalom-logo.png": "image/png", "/shalom-logo.jpg": "image/jpeg", "/vdn-icon.png": "image/png", "/proyeccion.js": "text/javascript; charset=utf-8", "/excel.js": "text/javascript; charset=utf-8", "/io.js": "text/javascript; charset=utf-8", "/novedades.js": "text/javascript; charset=utf-8", "/novedades.json": "application/json; charset=utf-8", "/holyrics.js": "text/javascript; charset=utf-8", "/jszip.min.js": "text/javascript; charset=utf-8", "/equipo.js": "text/javascript; charset=utf-8", "/placer.js": "text/javascript; charset=utf-8", "/himnario.js": "text/javascript; charset=utf-8", "/afinador.js": "text/javascript; charset=utf-8", "/audios.js": "text/javascript; charset=utf-8", "/reproductor.js": "text/javascript; charset=utf-8", "/seleccion.js": "text/javascript; charset=utf-8", "/cifrador.js": "text/javascript; charset=utf-8", "/qrcode.js": "text/javascript; charset=utf-8", "/icon-192.png": "image/png", "/icon-512.png": "image/png", "/icon-maskable-512.png": "image/png", "/apple-touch-icon.png": "image/png", "/biblia.js": "text/javascript; charset=utf-8", "/mensaje.js": "text/javascript; charset=utf-8", "/libros.js": "text/javascript; charset=utf-8", "/voz.js": "text/javascript; charset=utf-8", "/nube.png": "image/png", "/vdn-emblem.jpg": "image/jpeg", "/bienvenida-fondo.jpg": "image/jpeg", "/bienvenida-emblema.png": "image/png", "/og-portada.jpg": "image/jpeg", "/m-alabanzas.jpg": "image/jpeg", "/m-biblia.jpg": "image/jpeg", "/m-mensaje.jpg": "image/jpeg", "/m-material.jpg": "image/jpeg", "/profeta.jpg": "image/jpeg", "/chat.js": "text/javascript; charset=utf-8", "/auditoria.js": "text/javascript; charset=utf-8" };
 
 /* ---- Proyección en vivo: un solo estado compartido, en memoria ---- */
 type Proj = { mode: "text" | "black" | "logo"; media?: any; sub?: number; subs?: number; title: string; text: string; label: string; ref?: string; bible?: any; sermon?: any; read?: boolean; sc?: number; auto?: number; num?: string; songId: string | null; programId: string | null; idx: number; total: number; by: string; at: number };
@@ -1078,18 +1078,35 @@ const SERVER = Bun.serve({
       }
 
       /* ---- Acordes al ritmo (motor de Moises · Music.AI): una sola vez por audio, queda guardado ---- */
+      /* Pistas separadas (voz, batería, bajo…): se sirven desde aquí para que se puedan mezclar y exportar */
+      const pim = p.match(/^\/api\/acordes\/([A-Za-z0-9_.:-]{1,80})\/([a-f0-9]{24}\.[a-z0-9]+)\/pista\/([a-z_-]{2,20})$/);
+      if (pim && (req.method === "GET" || req.method === "HEAD")) {
+        const [, songId, audioId, ty] = pim;
+        if (Bun.env.DESKTOP) return Response.redirect(CUENTAS.source + p + url.search, 302);
+        const row = (await db`SELECT data FROM docs WHERE col = 'chordsync' AND id = ${audioId}`)[0]; const d: any = row ? parseJ(row.data) : null;
+        const st = (d?.stems || []).find((x: any) => x.type === ty); if (!st || d.songId !== songId) return new Response("No encontrado", { status: 404 });
+        const u = await fadrStemUrl(st.id); if (!u) return new Response("No disponible", { status: 502 });
+        const h: any = {}; const rg = req.headers.get("range"); if (rg) h.range = rg;
+        const r = await fetch(u, { headers: h }); const oh = new Headers();
+        for (const k of ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"]) { const v = r.headers.get(k); if (v) oh.set(k, v); }
+        if (!oh.get("content-type") || /octet|binary/.test(oh.get("content-type")!)) oh.set("content-type", "audio/mpeg"); oh.set("accept-ranges", "bytes"); oh.set("cache-control", "private, max-age=1800");
+        if (url.searchParams.get("dl")) { const nm = String(url.searchParams.get("dl")).replace(/[^\w .()-]+/g, " ").trim().slice(0, 90) || ty; oh.set("content-disposition", `attachment; filename="${nm}.mp3"; filename*=UTF-8''${encodeURIComponent(nm)}.mp3`); }
+        return new Response(req.method === "HEAD" ? null : r.body, { status: r.status === 206 ? 206 : r.ok ? 200 : 502, headers: oh });
+      }
       const acm = p.match(/^\/api\/acordes\/([A-Za-z0-9_.:-]{1,80})\/([a-f0-9]{24}\.[a-z0-9]+)$/);
       if (acm) {
         const [, songId, audioId] = acm; const row = (await db`SELECT data FROM docs WHERE col = 'chordsync' AND id = ${audioId}`)[0]; const d: any = row ? parseJ(row.data) : null;
         if (req.method === "GET") {
-          if (d && d.chords) return json({ status: "done", chords: d.chords, key: d.key || "", by: d.by || "", at: d.at });
+          if (d && d.chords) return json({ status: "done", chords: d.chords, key: d.key || "", bpm: d.bpm || 0, stems: (d.stems || []).map((x: any) => x.type), stemsRun: CHS_RUN.has(audioId), stemsErr: d.stemsErr || "", by: d.by || "", at: d.at, on: chordsOn() });
           if (Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/acordes/" + songId + "/" + audioId, { signal: AbortSignal.timeout(8000) }); if (x.ok) return json(await x.json()); } catch {} return json({ status: "none", on: false, desktop: true }); }
           if (CHS_RUN.has(audioId)) return json({ status: "running", since: CHS_RUN.get(audioId) });
           return json({ status: d && d.err ? "error" : "none", err: d?.err || "", on: chordsOn() });
         }
         if (req.method === "POST") {
           if (!user || user.role === "pending") return json({ error: "unauthorized" }, 401);
-          if (d && d.chords && url.searchParams.get("force") !== "1") return json({ status: "done", chords: d.chords, key: d.key || "" });
+          const onlyStems = url.searchParams.get("stems") === "1" && d && d.chords;
+          if (d && d.chords && !onlyStems && url.searchParams.get("force") !== "1") return json({ status: "done", chords: d.chords, key: d.key || "" });
+          if (onlyStems && (d.stems || []).length) return json({ status: "done" });
           if (!chordsOn()) return json({ error: "no_key" }, 503);
           if (CHS_RUN.has(audioId)) return json({ status: "running" });
           const rows = await db`SELECT data FROM docs WHERE col = 'songs' AND id = ${songId}`; if (!rows[0]) return json({ error: "not_found" }, 404);
@@ -1099,10 +1116,11 @@ const SERVER = Bun.serve({
           (async () => { let bytes: Uint8Array | undefined;
             if (!existsSync(path) && entry.gid) { try { const r = await fetch("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(entry.gid) + "&export=download&confirm=t", { signal: AbortSignal.timeout(120000) }); if (r.ok) bytes = new Uint8Array(await r.arrayBuffer()); } catch {} }
             const res: any = await (fadrOn() ? fadrChords : musicaiChords)({ path: existsSync(path) ? path : undefined, bytes, name: `${song.title || songId} · ${entry.name || ""}` });
-            const nd = res.error ? { ...(d || {}), err: res.error, errAt: Date.now() } : { v: 1, chords: res.chords, key: res.key, at: Date.now(), by: who, songId };
+            const nd = onlyStems ? (res.error || !(res.stems || []).length ? { ...d, stemsErr: res.error || "empty" } : { ...d, stems: res.stems, bpm: res.bpm || d.bpm || 0, src: res.src, stemsErr: "" })
+              : res.error ? { ...(d || {}), err: res.error, errAt: Date.now() } : { v: 2, chords: res.chords, key: res.key, bpm: res.bpm || 0, stems: res.stems || [], src: res.src, at: Date.now(), by: who, songId };
             await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('chordsync', ${audioId}, ${JSON.stringify(nd)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
           })().catch(e => console.error("Acordes al ritmo", e)).finally(() => CHS_RUN.delete(audioId));
-          return json({ status: "running" });
+          return json({ status: onlyStems ? "done" : "running", stemsRun: true });
         }
         if (req.method === "PUT") {
           /* Corrección del equipo: cambia un acorde de la línea de tiempo */

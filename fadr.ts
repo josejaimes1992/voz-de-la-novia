@@ -60,7 +60,7 @@ export function textToChords(t: string): ChordSeg[] {
   const m: ChordSeg[] = []; for (const s of rows) { const l = m[m.length - 1]; if (l && l.c === s.c) l.e = s.e; else m.push({ ...s }); } return m;
 }
 
-export async function fadrChords(o: { path?: string; bytes?: Uint8Array; name: string; log?: (s: string) => void }): Promise<{ chords: ChordSeg[]; key: string } | { error: string }> {
+export async function fadrChords(o: { path?: string; bytes?: Uint8Array; name: string; log?: (s: string) => void }): Promise<{ chords: ChordSeg[]; key: string; bpm?: number; stems?: { type: string; id: string }[]; src?: string } | { error: string }> {
   const log = o.log ?? ((s: string) => console.log(s)); if (!fadrOn()) return { error: "no_key" };
   const tmp = `${tmpdir()}/vdn-fadr-${randomBytes(5).toString("hex")}`; let src = o.path || "";
   try {
@@ -83,18 +83,32 @@ export async function fadrChords(o: { path?: string; bytes?: Uint8Array; name: s
     await Bun.sleep(4000); const src2: any = (await j(await fetch(API() + "/assets/" + aid, { headers: H() })))?.asset || {};
     const ids = [...new Set([...(src2.midi || []), ...(task.output?.assets || []), ...(src2.stems || [])].map((x: any) => typeof x === "string" ? x : x?._id).filter(Boolean))];
     let key = String(src2.metaData?.key || "").replace(":maj", " mayor").replace(":min", " menor"); let chords: ChordSeg[] = []; const seen: string[] = [];
-    for (const id of ids) { const as: any = (await j(await fetch(API() + "/assets/" + id, { headers: H() })))?.asset; if (!as) continue;
-      const desc = `${as.name || ""} ${as.metaData?.sourceType || ""} ${as.metaData?.midiType || ""} ${as.metaData?.stemType || ""} ${as.extension || ""}`; seen.push(desc.trim());
-      if (!/chord/i.test(desc)) continue;
-      if (as.metaData?.chords && Array.isArray(as.metaData.chords)) { chords = textToChords(as.metaData.chords.map((c: any) => [c.start ?? c.time ?? c.t, c.end ?? "", c.chord ?? c.name ?? c.c].join(",")).join("\n")); if (chords.length) break; }
+    const bpm = Math.round(Number(src2.metaData?.tempo || src2.metaData?.bpm || 0)) || 0;
+    const stems: { type: string; id: string }[] = [];
+    const look = async (list: string[]) => { for (const id of list) { if (stems.some(x => x.id === id)) continue; const as: any = (await j(await fetch(API() + "/assets/" + id, { headers: H() })))?.asset; if (!as) continue;
+      const desc = `${as.name || ""} ${as.metaData?.sourceType || ""} ${as.metaData?.midiType || ""} ${as.metaData?.stemType || ""} ${as.extension || ""}`; if (!seen.includes(desc.trim())) seen.push(desc.trim());
+      const ext = String(as.extension || "").toLowerCase();
+      if (/^(mp3|wav|m4a|flac|ogg)$/.test(ext) && as.metaData?.stemType) { stems.push({ type: String(as.metaData.stemType).toLowerCase(), id }); continue; }
+      if (chords.length || !/chord/i.test(desc)) continue;
+      if (as.metaData?.chords && Array.isArray(as.metaData.chords)) { chords = textToChords(as.metaData.chords.map((c: any) => [c.start ?? c.time ?? c.t, c.end ?? "", c.chord ?? c.name ?? c.c].join(",")).join("\n")); if (chords.length) continue; }
       for (const ty of ["download", "preview"]) { const dl: any = await j(await fetch(API() + "/assets/download/" + id + "/" + ty, { headers: H() })); if (!dl?.url) continue;
-        const bin = new Uint8Array(await (await fetch(dl.url)).arrayBuffer()); const ext = String(dl.ext || as.extension || "").toLowerCase();
-        if (ext.includes("mid") || String.fromCharCode(...bin.subarray(0, 4)) === "MThd") chords = notesToChords(midiNotes(bin)); else chords = textToChords(new TextDecoder().decode(bin));
-        if (chords.length) break; }
-      if (chords.length) break; }
-    log(`Fadr: ${chords.length} acordes, tono ${key || "?"} · archivos: ${seen.join(" | ").slice(0, 400)}`);
+        const bin = new Uint8Array(await (await fetch(dl.url)).arrayBuffer()); const ex2 = String(dl.ext || as.extension || "").toLowerCase();
+        if (ex2.includes("mid") || String.fromCharCode(...bin.subarray(0, 4)) === "MThd") chords = notesToChords(midiNotes(bin)); else chords = textToChords(new TextDecoder().decode(bin));
+        if (chords.length) break; } } };
+    const idsOf = (a: any) => [...new Set([...(a.midi || []), ...(task.output?.assets || []), ...(a.stems || [])].map((x: any) => typeof x === "string" ? x : x?._id).filter(Boolean))] as string[];
+    await look(idsOf(src2));
+    /* las pistas separadas a veces terminan un poco después que los acordes */
+    for (let k = 0; k < 10 && stems.length < 2; k++) { await Bun.sleep(6000); const s3: any = (await j(await fetch(API() + "/assets/" + aid, { headers: H() })))?.asset || {}; await look(idsOf(s3)); }
+    log(`Fadr: ${chords.length} acordes, tono ${key || "?"}, ${bpm || "?"} bpm, pistas: ${stems.map(x => x.type).join(",") || "ninguna"} · archivos: ${seen.join(" | ").slice(0, 500)}`);
     if (!chords.length) return { error: "empty" };
-    return { chords, key };
+    return { chords, key, bpm, stems, src: aid };
   } catch (e: any) { log("Fadr error: " + (e?.message || e)); return { error: "service" }; }
   finally { for (const f of [tmp + ".mp3", tmp + ".in"]) try { unlinkSync(f); } catch {} }
 }
+
+/* Enlace temporal (firmado) para escuchar o bajar una pista separada */
+const URLC = new Map<string, { url: string; at: number }>();
+export async function fadrStemUrl(id: string, kind = "hqPreview"): Promise<string | null> {
+  const k = id + ":" + kind; const c = URLC.get(k); if (c && Date.now() - c.at < 40 * 60_000) return c.url;
+  for (const ty of [kind, "preview", "download"]) { try { const dl: any = await j(await fetch(API() + "/assets/download/" + id + "/" + ty, { headers: H() })); if (dl?.url) { URLC.set(k, { url: dl.url, at: Date.now() }); return dl.url; } } catch {} }
+  return null; }

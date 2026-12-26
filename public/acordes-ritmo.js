@@ -74,7 +74,7 @@ function placeChords(body, chords, W) {
   let out = '', last = 0; for (const pos of [...ins.keys()].sort((a, b) => a - b)) { out += plain.slice(last, pos) + '[' + ins.get(pos) + ']'; last = pos; } out += plain.slice(last);
   if (intro.length && !/^\s*#\s*intro/im.test(out)) out = '#Intro:\n' + intro.slice(0, 12).map(c => '[' + c + ']').join(' ') + '\n' + out;
   else if (intro.length) out = out.replace(/^(\s*#\s*intro[^\n]*\n)(?:\s*(?:\[[^\]]*\]\s*)+\n)?/im, (m0, h) => h + intro.slice(0, 12).map(c => '[' + c + ']').join(' ') + '\n');
-  return { body: out, used, matched, total: L.length, skipped };
+  return { body: out, used, matched, total: L.length, skipped, plain, L, ins, intro };
 }
 async function putChords(sid, id) { const d = CHS.get(id); const song = songOf(sid); if (!d || !d.chords || !song) return;
   const root = document.getElementById('modal-root'); const show = h => { root.innerHTML = `<div class="scrim" data-chs="put-close"><div class="modal" role="dialog" aria-label="Poner acordes en la letra" style="width:min(720px,100%)">${h}</div></div>`; };
@@ -123,22 +123,23 @@ document.addEventListener('click', async ev => { const b = ev.target.closest && 
     const r = await fetch(`/api/acordes/${encodeURIComponent(sid)}/${encodeURIComponent(id)}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + S.token, 'content-type': 'application/json' }, body: JSON.stringify({ i, c }) });
     if (r.ok) { d.chords[i].c = c; paint(sid, id); } else if (typeof toast === 'function') toast('Ese acorde no se entiende. Escríbelo como G, Em, D/F#…'); }
 });
+window.CHS_API = { CHS, load, placeChords, lyricWords, alignWords, sylStart, nrm, songOf, hasLyrics, lbl, ERR };
 document.addEventListener('play', ev => { if (OPEN && ev.target.tagName === 'AUDIO') tick(); }, true);
 
 /* Se agrega el botón y el recuadro a cada audio de la canción */
 if (typeof audioSection === 'function') { const _a = audioSection; audioSection = function (s, compact) { let h = _a.apply(this, arguments); if (!s || !(s.audio || []).length) return h;
   let n = 0; h = h.replace(/(<audio\b[^>]*data-aud-player[^>]*><\/audio>)/g, m => { const a = s.audio[n++]; if (!a) return m;
-    return m + `<div class="chs-bar"><button class="btn sm chs-btn" data-chs="open" data-s="${e(s.id)}" data-id="${e(a.id)}">🎸 Acordes al ritmo</button></div><div class="chs" data-id="${e(a.id)}" hidden></div>`; });
+    return m + `<div class="chs-bar"><button class="btn sm chs-btn" data-chs="open" data-s="${e(s.id)}" data-id="${e(a.id)}">🎸 Acordes al ritmo</button><button class="btn sm pri" data-anz="open" data-s="${e(s.id)}" data-id="${e(a.id)}">🎛 Analizador</button></div><div class="chs" data-id="${e(a.id)}" hidden></div>`; });
   if (OPEN) setTimeout(() => { const d = CHS.get(OPEN.id); if (d) paint(OPEN.sid, OPEN.id); }, 0);
   return h; }; }
 
 const st = document.createElement('style'); st.textContent = `
 .aud{min-width:0}.aud-h{flex-wrap:wrap}.aud-row{min-width:0}.aud-row audio{max-width:100%;width:100%}.chs-bar,.chs{grid-column:1/-1;min-width:0;max-width:100%}.chs-bar{display:flex;gap:6px;margin:6px 0 0}.chs{overflow:hidden;margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:12px;background:color-mix(in srgb,var(--surface) 80%,transparent)}
 .chs-live{display:flex;gap:12px;align-items:stretch}.chs-now,.chs-next{display:flex;flex-direction:column;justify-content:center;border-radius:12px;padding:8px 14px}
-.chs-now{flex:1.4;background:var(--accent);color:#111}.chs-now small,.chs-next small{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}.chs-now b{font:800 clamp(38px,9vw,64px)/1.05 var(--f-display,Georgia,serif)}
+.chs-now{flex:1.4;background:var(--accent);color:var(--accent-ink)}.chs-now small,.chs-next small{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}.chs-now b{font:800 clamp(38px,9vw,64px)/1.05 var(--f-display,Georgia,serif)}
 .chs-next{flex:1;border:1px dashed var(--line)}.chs-next b{font:700 clamp(24px,6vw,36px)/1.1 var(--f-display,Georgia,serif)}
 .chs-strip{max-width:100%;display:flex;gap:4px;overflow-x:auto;padding:10px 0 4px;scroll-snap-type:x proximity}.chs-c{flex:1 0 auto;min-width:54px;border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:10px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;font:inherit}
-.chs-c b{font-size:16px}.chs-c small{font-size:10.5px;opacity:.6}.chs-c.nc{opacity:.45}.chs-c.on{background:var(--accent);color:#111;border-color:var(--accent)}
+.chs-c b{font-size:16px}.chs-c small{font-size:10.5px;opacity:.6}.chs-c.nc{opacity:.45}.chs-c.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .chs-foot{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:4px}.chs-msg{margin:0}.chs-put{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.chs-put .btn{justify-self:start}.chs-prev{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.chs-err{color:#e5534b;margin:0 0 8px}`;
 document.head.appendChild(st);
 })();

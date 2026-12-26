@@ -1,4 +1,12 @@
 [
+  { "v": "1.16.0", "fecha": "2026-12-26", "items": [
+    "🎛 Nuevo Analizador de audio (como Moises): en cada audio de la canción toca «🎛 Analizador».",
+    "🎚 Pistas separadas: voz, batería, bajo e instrumentos, cada una con su volumen, silenciar (M) y solo (S). Botón «Quitar la voz» para ensayar.",
+    "📝 Letra con los acordes encima de la sílaba donde suenan; la letra se va iluminando palabra por palabra mientras suena. Toca una palabra para ir a ese momento. Si la canción no tiene letra, la saca del audio.",
+    "🎼 Cuadrícula de compases con los acordes al ritmo y los diagramas de guitarra, piano o ukelele del acorde que suena.",
+    "Cambiar el tono de los acordes, bajar la velocidad sin cambiar la voz y repetir una parte (A–B).",
+    "✏ Corregir letra y acordes, ⤓ exportar cada pista en MP3, la letra con acordes y los acordes con su tiempo, y 💾 guardar todo en la canción."
+  ]},
   { "v": "1.15.4", "fecha": "2026-12-26", "items": [
     "Acordes al ritmo: nuevo «📝 Poner estos acordes en la letra». Si la canción ya tiene letra, la app escucha la voz, ubica cada palabra y coloca cada acorde encima de la sílaba donde suena (y arma la intro). Antes de guardar te muestra cómo queda y eliges si va en «Acordes básicos» o en «Versión original».",
     "Si la canción no tiene letra, primero «Sacar la letra del audio» y luego poner los acordes.",
