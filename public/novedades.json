@@ -1,4 +1,7 @@
 [
+  { "v": "1.14.0", "fecha": "2026-12-25", "items": [
+    "App de Android: corregido el error al elegir la cuenta de Google en la ventanita del teléfono."
+  ]},
   { "v": "1.13.9", "fecha": "2026-12-25", "items": [
     "App de Android: «Continuar con Google» muestra la ventanita de cuentas del teléfono: tocas tu cuenta y entras, sin abrir Chrome ni escribir correo ni contraseña.",
     "Si esa ventanita no está disponible en el teléfono, queda el botón «Entrar desde Chrome»."

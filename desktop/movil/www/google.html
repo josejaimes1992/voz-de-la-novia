@@ -35,7 +35,7 @@ async function go(){
   if(!ok||!S||!CID) return fail('Falta información para entrar. Vuelve e inténtalo otra vez.');
   const L=P().SocialLogin; if(!L) return fail('Esta versión de la app no tiene la ventanita de cuentas. Actualiza la app.');
   let tok='';
-  try{ await L.initialize({google:{webClientId:CID}}); const r=await L.login({provider:'google',options:{scopes:['email','profile']}}); tok=r&&r.result&&r.result.idToken||''; }
+  try{ await L.initialize({google:{webClientId:CID}}); const r=await L.login({provider:'google',options:{}}); tok=r&&r.result&&r.result.idToken||''; }
   catch(e){ const m=String(e&&e.message||e||''); if(/cancel/i.test(m)) return fail('No elegiste ninguna cuenta.'); return fail('Google no dejó entrar desde la app ('+m.slice(0,120)+'). Puedes entrar desde Chrome.'); }
   if(!tok) return fail('Google no devolvió tu cuenta. Inténtalo otra vez.');
   $('#st').textContent='Entrando…';
