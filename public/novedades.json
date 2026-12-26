@@ -1,4 +1,7 @@
 [
+  { "v": "1.15.1", "fecha": "2026-12-26", "items": [
+    "Acordes al ritmo: ahora los saca Fadr (inteligencia artificial de música). Lee la progresión de acordes del audio, con el bajo (ej. G/B), y la muestra al ritmo mientras suena."
+  ]},
   { "v": "1.15.0", "fecha": "2026-12-26", "items": [
     "Alabanzas: nuevo «🎸 Acordes al ritmo» en cada audio. Con el motor de Moises se sacan los acordes del audio (una sola vez, queda guardado para todo el equipo) y, mientras suena, ves en grande el acorde que suena ahora y el que sigue, con una línea de acordes que avanza sola.",
     "Toca cualquier acorde de la línea para saltar a ese momento del audio. Con «✏ Corregir acordes» el equipo puede arreglar el que haya salido mal."

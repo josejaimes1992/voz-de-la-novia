@@ -2,6 +2,8 @@
 import { EN, i18nInit, i18nOut } from "./i18n.ts";
 import { seedEnglishSermons, englishList, fetchEnglish } from "./sermons-en.ts";
 import { musicaiChords, musicaiOn } from "./musicai.ts";
+import { fadrChords, fadrOn } from "./fadr.ts";
+const chordsOn = () => fadrOn() || musicaiOn();
 import { autoSync } from "./audiosync.ts";
 import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
 import { registroRoute } from "./registro.ts";
@@ -1083,12 +1085,12 @@ const SERVER = Bun.serve({
           if (d && d.chords) return json({ status: "done", chords: d.chords, key: d.key || "", by: d.by || "", at: d.at });
           if (Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/acordes/" + songId + "/" + audioId, { signal: AbortSignal.timeout(8000) }); if (x.ok) return json(await x.json()); } catch {} return json({ status: "none", on: false, desktop: true }); }
           if (CHS_RUN.has(audioId)) return json({ status: "running", since: CHS_RUN.get(audioId) });
-          return json({ status: d && d.err ? "error" : "none", err: d?.err || "", on: musicaiOn() });
+          return json({ status: d && d.err ? "error" : "none", err: d?.err || "", on: chordsOn() });
         }
         if (req.method === "POST") {
           if (!user || user.role === "pending") return json({ error: "unauthorized" }, 401);
           if (d && d.chords && url.searchParams.get("force") !== "1") return json({ status: "done", chords: d.chords, key: d.key || "" });
-          if (!musicaiOn()) return json({ error: "no_key" }, 503);
+          if (!chordsOn()) return json({ error: "no_key" }, 503);
           if (CHS_RUN.has(audioId)) return json({ status: "running" });
           const rows = await db`SELECT data FROM docs WHERE col = 'songs' AND id = ${songId}`; if (!rows[0]) return json({ error: "not_found" }, 404);
           const song = parseJ(rows[0].data); const entry = (song.audio ?? []).find((a: any) => a.id === audioId); if (!entry || !AUDIO_RE.test(audioId)) return json({ error: "no_audio" }, 404);
@@ -1096,7 +1098,7 @@ const SERVER = Bun.serve({
           CHS_RUN.set(audioId, Date.now());
           (async () => { let bytes: Uint8Array | undefined;
             if (!existsSync(path) && entry.gid) { try { const r = await fetch("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(entry.gid) + "&export=download&confirm=t", { signal: AbortSignal.timeout(120000) }); if (r.ok) bytes = new Uint8Array(await r.arrayBuffer()); } catch {} }
-            const res: any = await musicaiChords({ path: existsSync(path) ? path : undefined, bytes, name: `${song.title || songId} · ${entry.name || ""}` });
+            const res: any = await (fadrOn() ? fadrChords : musicaiChords)({ path: existsSync(path) ? path : undefined, bytes, name: `${song.title || songId} · ${entry.name || ""}` });
             const nd = res.error ? { ...(d || {}), err: res.error, errAt: Date.now() } : { v: 1, chords: res.chords, key: res.key, at: Date.now(), by: who, songId };
             await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('chordsync', ${audioId}, ${JSON.stringify(nd)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
           })().catch(e => console.error("Acordes al ritmo", e)).finally(() => CHS_RUN.delete(audioId));
