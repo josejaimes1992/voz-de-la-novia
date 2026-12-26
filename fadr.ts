@@ -90,7 +90,7 @@ export async function fadrChords(o: { path?: string; bytes?: Uint8Array; name: s
     const scan = async (list: string[]) => { for (const id of list) { if (info.has(id)) continue; const as: any = (await j(await fetch(API() + "/assets/" + id, { headers: H() })))?.asset; info.set(id, as || null); if (!as) continue;
       const md = as.metaData || {}; const ext = String(as.extension || "").toLowerCase();
       const desc = `${as.name || ""} ${md.sourceType || ""} ${md.midiType || ""} ${md.stemType || ""} ${ext}`.trim(); if (!seen.includes(desc)) seen.push(desc);
-      if (/^(mp3|wav|m4a|flac|ogg|aac)$/.test(ext) && id !== aid) { const ty = String(md.stemType || (as.name || "").split("-").pop() || "other").toLowerCase().replace(/[^a-z_]/g, "") || "other"; if (!stems.some(x => x.type === ty)) stems.push({ type: ty, id }); } } };
+      if ((/^(mp3|wav|m4a|flac|ogg|aac)$/.test(ext) || (/stem/i.test(md.sourceType || "") && md.stemType)) && id !== aid) { const ty = String(md.stemType || (as.name || "").split("-").pop() || "other").toLowerCase().replace(/[^a-z_]/g, "") || "other"; if (!stems.some(x => x.type === ty)) stems.push({ type: ty, id }); } } };
     await scan(hexIds({ a: src2, t: task }));
     for (let k = 0; k < 10 && stems.length < 2; k++) { await Bun.sleep(6000); const s3: any = (await j(await fetch(API() + "/assets/" + aid, { headers: H() })))?.asset || {}; const t3: any = (await j(await fetch(API() + "/tasks/" + tid, { headers: H() })))?.task || {}; await scan(hexIds({ a: s3, t: t3 })); }
     /* acordes: primero la lista en texto (trae séptimas, sus, bajos), si no el MIDI de acordes */
@@ -114,3 +114,14 @@ export async function fadrStemUrl(id: string, kind = "hqPreview"): Promise<strin
   const k = id + ":" + kind; const c = URLC.get(k); if (c && Date.now() - c.at < 40 * 60_000) return c.url;
   for (const ty of [kind, "preview", "download"]) { try { const dl: any = await j(await fetch(API() + "/assets/download/" + id + "/" + ty, { headers: H() })); if (dl?.url) { URLC.set(k, { url: dl.url, at: Date.now() }); return dl.url; } } catch {} }
   return null; }
+
+/* Vuelve a buscar las pistas de un análisis ya hecho (no se cobra de nuevo) */
+export async function fadrRescan(aid: string): Promise<{ type: string; id: string }[]> {
+  const stems: { type: string; id: string }[] = []; if (!fadrOn() || !aid) return stems;
+  try { const src: any = (await j(await fetch(API() + "/assets/" + aid, { headers: H() })))?.asset || {};
+    const ids = [...new Set((JSON.stringify(src).match(/"[a-f0-9]{24}"/g) || []).map(x => x.slice(1, -1)))].filter(x => x !== aid);
+    for (const id of ids) { const as: any = (await j(await fetch(API() + "/assets/" + id, { headers: H() })))?.asset; if (!as) continue; const md = as.metaData || {}; const ext = String(as.extension || "").toLowerCase();
+      if (/^(mp3|wav|m4a|flac|ogg|aac)$/.test(ext) || (/stem/i.test(md.sourceType || "") && md.stemType)) { const ty = String(md.stemType || (as.name || "").split("-").pop() || "other").toLowerCase().replace(/[^a-z_]/g, "") || "other"; if (!stems.some(x => x.type === ty)) stems.push({ type: ty, id }); } }
+    console.log(`Fadr: pistas recuperadas ${stems.map(x => x.type).join(",") || "ninguna"}`);
+  } catch (e: any) { console.log("Fadr rescan error: " + (e?.message || e)); }
+  return stems; }

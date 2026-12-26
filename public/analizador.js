@@ -208,7 +208,10 @@ async function open(sid, id, opts) { opts = opts || {}; const song = S.songs.get
   if (opts.auto && S.canWrite && A.d.status !== 'done' && A.d.status !== 'running' && A.d.on !== false && !A.d.desktop) {
     const r = await fetch(`/api/acordes/${encodeURIComponent(sid)}/${encodeURIComponent(id)}`, { method: 'POST', headers: H() }); const d = await r.json().catch(() => ({})); if (!A) return;
     A.d = r.ok ? { status: 'running' } : { status: 'error', err: d.error || 'service', on: d.error !== 'no_key' }; if (r.ok) { poll(); getWords(); } }
-  buildTracks(); paint(); if (A.d.status === 'done') getWords(); }
+  buildTracks(); paint(); if (A.d.status === 'done') getWords();
+  /* análisis hecho antes de que se guardaran las pistas: se recuperan sin volver a cobrar */
+  if (A.d.rescan && S.token) { try { const r = await fetch(`/api/acordes/${encodeURIComponent(sid)}/${encodeURIComponent(id)}?stems=1&only=1`, { method: 'POST', headers: H() }); const x = await r.json().catch(() => ({}));
+    if (A && A.id === id && (x.stems || []).length) { A.d = await API().load(sid, id); buildTracks(); paint(); if (typeof toast === 'function') toast('🎚 Pistas separadas listas.'); } } catch {} } }
 window.anzOpen = open;
 function close(fromPop) { if (!A) return; clearTimeout(POLL); cancelAnimationFrame(RAF); for (const t of A.tracks) { try { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch {} }
   A = null; const r = document.getElementById('anz'); if (r) r.remove(); document.documentElement.classList.remove('anz-open'); if (!fromPop && history.state && history.state.anz) history.back(); }

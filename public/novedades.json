@@ -1,4 +1,7 @@
 [
+  { "v": "1.16.4", "fecha": "2026-12-26", "items": [
+    "Analizador: ahora sí aparecen las pistas separadas (voz, batería, bajo, otros instrumentos). En los audios ya analizados se recuperan solas al abrir el Analizador, sin volver a cobrar."
+  ]},
   { "v": "1.16.3", "fecha": "2026-12-26", "items": [
     "Analizador: las estrofas donde la voz no se entendía bien (o en otro idioma, como portugués) ahora también reciben sus acordes; ya no se van todos a la intro."
   ]},

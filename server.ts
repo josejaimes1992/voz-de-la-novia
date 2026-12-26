@@ -2,7 +2,7 @@
 import { EN, i18nInit, i18nOut } from "./i18n.ts";
 import { seedEnglishSermons, englishList, fetchEnglish } from "./sermons-en.ts";
 import { musicaiChords, musicaiOn } from "./musicai.ts";
-import { fadrChords, fadrOn, fadrStemUrl } from "./fadr.ts";
+import { fadrChords, fadrOn, fadrStemUrl, fadrRescan } from "./fadr.ts";
 const chordsOn = () => fadrOn() || musicaiOn();
 import { autoSync } from "./audiosync.ts";
 import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
@@ -1097,7 +1097,7 @@ const SERVER = Bun.serve({
       if (acm) {
         const [, songId, audioId] = acm; const row = (await db`SELECT data FROM docs WHERE col = 'chordsync' AND id = ${audioId}`)[0]; const d: any = row ? parseJ(row.data) : null;
         if (req.method === "GET") {
-          if (d && d.chords) return json({ status: "done", chords: d.chords, key: d.key || "", bpm: d.bpm || 0, stems: (d.stems || []).map((x: any) => x.type), stemsRun: CHS_RUN.has(audioId), stemsErr: d.stemsErr || "", by: d.by || "", at: d.at, on: chordsOn() });
+          if (d && d.chords) return json({ status: "done", chords: d.chords, key: d.key || "", bpm: d.bpm || 0, stems: (d.stems || []).map((x: any) => x.type), stemsRun: CHS_RUN.has(audioId), stemsErr: d.stemsErr || "", rescan: !!d.src && !(d.stems || []).length && fadrOn(), by: d.by || "", at: d.at, on: chordsOn() });
           if (Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/acordes/" + songId + "/" + audioId, { signal: AbortSignal.timeout(8000) }); if (x.ok) return json(await x.json()); } catch {} return json({ status: "none", on: false, desktop: true }); }
           if (CHS_RUN.has(audioId)) return json({ status: "running", since: CHS_RUN.get(audioId) });
           return json({ status: d && d.err ? "error" : "none", err: d?.err || "", on: chordsOn() });
@@ -1107,6 +1107,7 @@ const SERVER = Bun.serve({
           const onlyStems = url.searchParams.get("stems") === "1" && d && d.chords;
           if (d && d.chords && !onlyStems && url.searchParams.get("force") !== "1") return json({ status: "done", chords: d.chords, key: d.key || "" });
           if (onlyStems && (d.stems || []).length) return json({ status: "done" });
+          if (onlyStems && d.src) { const st = await fadrRescan(d.src); if (st.length) { d.stems = st; d.stemsErr = ""; await db`UPDATE docs SET data = ${JSON.stringify(d)}::jsonb, updated_at = ${Date.now()} WHERE col = 'chordsync' AND id = ${audioId}`; return json({ status: "done", stems: st.map(x => x.type) }); } if (url.searchParams.get("only") === "1") return json({ status: "done", stems: [] }); }
           if (!chordsOn()) return json({ error: "no_key" }, 503);
           if (CHS_RUN.has(audioId)) return json({ status: "running" });
           const rows = await db`SELECT data FROM docs WHERE col = 'songs' AND id = ${songId}`; if (!rows[0]) return json({ error: "not_found" }, 404);
