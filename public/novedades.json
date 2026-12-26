@@ -1,4 +1,9 @@
 [
+  { "v": "1.14.2", "fecha": "2026-12-26", "items": [
+    "Audio del Mensaje: si sales del mensaje mientras suena, aparece abajo un mini reproductor con ▶/⏸, retroceder y adelantar 10 s, el tiempo y ✕ para cerrarlo. Al tocar el título vuelves al mensaje en el párrafo que se está escuchando.",
+    "También se controla desde la pantalla de bloqueo del teléfono (y la Dynamic Island del iPhone), con el título del mensaje.",
+    "Si pones una alabanza con audio, el Mensaje se pausa solo."
+  ]},
   { "v": "1.14.1", "fecha": "2026-12-26", "items": [
     "Audio del Mensaje: mantén presionada una palabra y toca «▶ Escuchar desde…» para que el audio empiece justo ahí, sin ir al inicio del párrafo. En la PC: Alt+clic en la palabra.",
     "Buscadores del Mensaje: el teclado del celular empieza con mayúscula."

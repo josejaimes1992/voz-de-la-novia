@@ -38,6 +38,14 @@ async function msSetLang(en){ if(!MS_CAN_EN||MS.en===en) return; MS.en=en; try{ 
 .ms-head{flex-wrap:wrap;min-width:0}.ms-head h2{min-width:0;flex:1 1 220px;overflow-wrap:break-word}
 .ms-wplay{position:fixed;z-index:9999;background:#ffd60a;color:#111;border:0;border-radius:999px;padding:11px 16px;font:700 15px system-ui,sans-serif;box-shadow:0 6px 24px #0008;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ms-plist .ms-p{-webkit-touch-callout:none}
+.msa-mini{position:fixed;left:8px;right:8px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:46;max-width:760px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 10px 12px;background:#121214;color:#f3efe4;border:1px solid #3a3222;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.msa-mini button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.msa-pp{flex:none;width:44px;height:44px;border-radius:50%;background:#e8c35a!important;color:#111!important;font-size:18px}
+.msa-info{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;padding:0 4px}.msa-info b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msa-info small{font-size:12px;color:#a7a395;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msa-b{flex:none;min-width:38px;height:38px;border-radius:10px;font-size:13px;font-weight:700;color:#cfc8b8!important}.msa-x{font-size:16px}
+.msa-prog{position:absolute;left:14px;right:14px;bottom:5px;height:3px;border-radius:3px;background:#2a2a2e;overflow:hidden}.msa-prog i{display:block;height:100%;width:0;background:#e8c35a}
+@media (max-width:640px){.msa-mini{bottom:calc(88px + env(safe-area-inset-bottom,0px))} body:has(input:focus) .msa-mini{display:none} .msa-b[data-msa="back"],.msa-b[data-msa="fwd"]{min-width:34px}}
+body.msa-on{padding-bottom:150px} body.rp-on .msa-mini{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .ms-afilter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.ms-has-a{font-size:13px}
 .ms-imp{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);font-size:14px}
 `; document.head.appendChild(st); })();
@@ -57,13 +65,42 @@ async function msOpen(id,p){
 /* ---------- Audio original del Mensaje: se escucha desde la fuente oficial y se puede empezar en cualquier párrafo ---------- */
 const MSA={info:null,code:'',follow:true,now:-1};
 const msAudOk=()=>!!(MSA.info&&MSA.info.url&&MS.cur&&MSA.code===msAudKey(MS.cur));
+/* ---- Mini reproductor: el audio del Mensaje sigue sonando aunque salgas del mensaje; desde aquí se pausa, se adelanta o se vuelve al mensaje ---- */
+const msFmtT=t=>{ t=Math.max(0,t|0); const h=t/3600|0, m=(t%3600)/60|0, x=t%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
+function msMiniWanted(){ const a=document.getElementById('ms-aud-el'); if(!a||!a.getAttribute('src')||a.dataset.stop==='1') return false; if(a.paused&&a.currentTime<1) return false;
+  const here=V.view==='mensaje'&&MS.cur&&msAudKey(MS.cur)===a.dataset.code&&document.getElementById('ms-audio'); return !here; }
+function msMini(){ const want=msMiniWanted(); let m=document.getElementById('msa-mini'); document.body.classList.toggle('msa-on',want);
+  if(!want){ if(m) m.remove(); return; } const a=msAudEl();
+  if(!m){ m=document.createElement('div'); m.id='msa-mini'; m.className='msa-mini'; m.setAttribute('role','region'); m.setAttribute('aria-label','Audio del Mensaje');
+    m.innerHTML=`<button class="msa-pp" data-msa="pp" aria-label="Reproducir o pausar"></button><button class="msa-info" data-msa="open" title="Volver al mensaje"><b></b><small></small></button><button class="msa-b" data-msa="back" aria-label="Retroceder 10 segundos">↺10</button><button class="msa-b" data-msa="fwd" aria-label="Adelantar 10 segundos">10↻</button><button class="msa-b msa-x" data-msa="x" aria-label="Cerrar el audio">✕</button><i class="msa-prog"><i></i></i>`;
+    document.body.appendChild(m); }
+  m.querySelector('.msa-pp').textContent=a.paused?'▶':'⏸';
+  m.querySelector('.msa-info b').textContent=(a.dataset.scode?a.dataset.scode+' · ':'')+(a.dataset.title||'Mensaje');
+  const d=isFinite(a.duration)?a.duration:0; m.querySelector('.msa-info small').textContent=`${msFmtT(a.currentTime)}${d?' / '+msFmtT(d):''} · Toca para volver al mensaje`;
+  m.querySelector('.msa-prog i').style.width=(d?Math.min(100,a.currentTime/d*100):0)+'%'; }
+document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-msa]'); if(!b) return; const a=msAudEl(), k=b.dataset.msa;
+  if(k==='pp'){ if(a.paused) a.play().catch(()=>{}); else a.pause(); }
+  else if(k==='back') a.currentTime=Math.max(0,a.currentTime-10);
+  else if(k==='fwd') a.currentTime=Math.min((a.duration||1e9)-1,a.currentTime+10);
+  else if(k==='x'){ a.pause(); a.dataset.stop='1'; }
+  else if(k==='open'){ const id=a.dataset.id; if(!id) return; const t=a.currentTime; V.view='mensaje'; if(typeof MS!=='undefined'&&MS.en!==msIsEn(id)&&typeof msSetLang==='function'){ MS.en=msIsEn(id); try{ localStorage.setItem('vdn-ms-en',MS.en?'1':'0'); }catch{} MS.list=null; }
+    await msOpen(id,null); MSA.follow=true; const i=MS.cur?msAudParaAt(t):-1; if(i>=0){ MS.p=i; render(); setTimeout(()=>msGoPara?msGoPara(i,false):msScroll(),60); } }
+  msMini(); });
+setInterval(msMini,1000);
+/* Si suena otra cosa (una alabanza), el Mensaje se pausa */
+document.addEventListener('play',e=>{ const a=document.getElementById('ms-aud-el'); if(!a) return; if(e.target===a){ a.dataset.stop='0'; msMediaSession(); } else if(e.target.tagName==='AUDIO'&&!a.paused) a.pause(); },true);
+/* Controles en la pantalla de bloqueo / Dynamic Island */
+function msMediaSession(){ if(!('mediaSession' in navigator)) return; const a=msAudEl(); try{
+  navigator.mediaSession.metadata=new MediaMetadata({title:a.dataset.title||'Mensaje',artist:'William Marrion Branham',album:(a.dataset.scode||'')+(a.dataset.src?' · '+a.dataset.src:''),artwork:[{src:'/icon-512.png',sizes:'512x512',type:'image/png'}]});
+  const H={play:()=>a.play(),pause:()=>a.pause(),seekbackward:x=>{ a.currentTime=Math.max(0,a.currentTime-(x&&x.seekOffset||10)); },seekforward:x=>{ a.currentTime=a.currentTime+(x&&x.seekOffset||10); },seekto:x=>{ if(x&&x.seekTime!=null) a.currentTime=x.seekTime; },previoustrack:null,nexttrack:null};
+  for(const [k,f] of Object.entries(H)) try{ navigator.mediaSession.setActionHandler(k,f); }catch{} }catch{} }
 function msAudEl(){ let a=document.getElementById('ms-aud-el'); if(!a){ a=document.createElement('audio'); a.id='ms-aud-el'; a.preload='metadata'; document.body.appendChild(a);
   a.addEventListener('timeupdate',msAudTick); a.addEventListener('play',msAudPaint); a.addEventListener('pause',msAudPaint); a.addEventListener('loadedmetadata',msAudPaint); a.addEventListener('ratechange',msAudPaint); } return a; }
 const msAudKey=s=>(msIsEn(s.id)?'en:':'')+(s.code||s.id);
 const msAudQ=()=>msIsEn(MSA.code)?'?en=1':'';
 async function msAudLoad(){ const s=MS.cur; if(!s) return; const code=msAudKey(s); if(MSA.code===code&&MSA.info) return; MSA.code=code; MSA.info=null; MSA.now=-1;
   try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(code.replace(/^en:/,''))+msAudQ()); if(MSA.code!==code) return; MSA.info=r; }catch{ MSA.info={url:null,anchors:[]}; }
-  if(MSA.info&&MSA.info.url){ const a=msAudEl(); if(a.dataset.code!==code){ a.pause(); a.dataset.code=code; a.src=MSA.info.url; } render(); }
+  if(MSA.info&&MSA.info.url){ const a=msAudEl(); if(a.dataset.code!==code){ a.pause(); a.dataset.code=code; a.src=MSA.info.url; } a.dataset.id=s.id; a.dataset.title=s.title||''; a.dataset.scode=s.code||''; a.dataset.src=MSA.info.src||''; render(); }
   if(MSA.info&&MSA.info.syncing) msAudPoll(code); }
 /* Mientras la nube sincroniza, se pregunta cada 10 s; al terminar se aplica sin cortar el audio */
 function msAudPoll(code){ clearTimeout(MSA.pt); MSA.pt=setTimeout(async()=>{ if(MSA.code!==code) return; try{ const r=await api('/api/sermons/audio/'+encodeURIComponent(code.replace(/^en:/,''))+msAudQ()); if(MSA.code!==code) return;
