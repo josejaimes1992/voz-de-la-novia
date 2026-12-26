@@ -160,6 +160,19 @@ function pendingView(u,fresh){
     <div class="v-sp"></div><button type="button" class="v-pri" id="ac-ok">Entendido</button>`,{small:true});
   $('#ac-ok').onclick=close;
 }
+/* ¿Estamos dentro de una app (la de Android, o el navegador interno de WhatsApp, Instagram, Facebook…)? */
+document.addEventListener('click',ev=>{ const c=ev.target.closest&&ev.target.closest('[data-copy]'); if(!c) return; const u=c.dataset.copy; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{ c.textContent='¡Copiado!'; }).catch(()=>{ prompt('Copia este enlace:',u); }); });
+function embedded(){ try{ const ua=navigator.userAgent||''; const C=window.Capacitor; const cap=!!(C&&(C.isNativePlatform?C.isNativePlatform():(C.platform&&C.platform!=='web')));
+  return cap||/VozDeLaNoviaApp|; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|TikTok|musical_ly|Twitter|GSA\//i.test(ua)||(/iPhone|iPad|iPod/.test(ua)&&!/Safari\//.test(ua)&&!navigator.standalone); }catch{ return false; } }
+/* Abre una dirección en el navegador del teléfono (no dentro de la app) */
+function openOutside(url){ const ua=navigator.userAgent||''; const P=window.Capacitor&&Capacitor.Plugins;
+  try{ if(P&&P.AppLauncher){ P.AppLauncher.openUrl({url}); return; } if(P&&P.Browser){ P.Browser.open({url}); return; } }catch{}
+  /* La app de Android sin acceso a sus funciones: no se navega fuera (rompería la pantalla); queda el enlace para copiar */
+  if(/VozDeLaNoviaApp/.test(ua)) return;
+  const u=new URL(url);
+  if(/Android/i.test(ua)){ location.href=`intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(url)};end`; return; }
+  if(/iPhone|iPad|iPod/.test(ua)){ location.href='x-safari-'+url; setTimeout(()=>{ if(!document.hidden) window.open(url,'_blank'); },1200); return; }
+  window.open(url,'_blank'); }
 /* ---------- Botón clásico de Google (blanco, con la G de colores) ---------- */
 function loadGsi(){ if(window.google&&google.accounts&&google.accounts.id) return Promise.resolve(); if(AC.gsi) return AC.gsi;
   AC.gsi=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; s.onload=res; s.onerror=()=>{ AC.gsi=null; rej(); }; document.head.appendChild(s); }); return AC.gsi; }
@@ -175,6 +188,22 @@ async function googleButton(sel,text){
           if(x.status==='done'&&x.result) return signedIn(x.result,x.result.created);
           if(x.status==='error'){ b.disabled=false; b.lastChild.textContent=' Continuar con Google'; return msg(x.error||'No se pudo entrar con Google.'); }
           setTimeout(tick,1500); }; setTimeout(tick,1500);
+      }catch(x){ b.disabled=false; b.lastChild.textContent=' Continuar con Google'; msg(x.message||'No se pudo abrir Google.'); } };
+    return; }
+  /* Dentro de la app del celular o del navegador de otra app (WhatsApp, Instagram…): Google no deja entrar ahí.
+     Se abre el navegador del teléfono, donde ya está tu cuenta; eliges la cuenta y la app entra sola. */
+  if(embedded()){ box.innerHTML=`<button type="button" class="v-gfb">${GL}${text==='signup_with'?'Registrarse con Google':'Continuar con Google'}</button><p class="v-note" style="margin:8px 0 0;font-size:13px">Se abrirá tu navegador, donde ya tienes tu cuenta de Google. Elígela y vuelve aquí: entrarás solo.</p>`;
+    box.querySelector('button').onclick=async()=>{ msg(''); const b=box.querySelector('button'); b.disabled=true; b.lastChild.textContent=' Abriendo tu navegador…';
+      try{ const d=await post('/api/login/google/puente',{}); const url=location.origin+d.path; openOutside(url);
+        b.lastChild.textContent=' Elige tu cuenta en el navegador y vuelve aquí…'; const t0=Date.now(); let busy=false;
+        const tick=async()=>{ if(busy) return; busy=true; try{ if(Date.now()-t0>10*60000){ stop(); b.disabled=false; b.lastChild.textContent=' Continuar con Google'; return msg('Se acabó el tiempo. Inténtalo otra vez.'); }
+          const x=await (await fetch('/api/login/google/puente?s='+encodeURIComponent(d.state))).json().catch(()=>({}));
+          if(x.status==='done'&&x.result){ stop(); return signedIn(x.result,x.result.created); }
+          if(x.status==='expired'){ stop(); b.disabled=false; b.lastChild.textContent=' Continuar con Google'; return msg('Se acabó el tiempo. Inténtalo otra vez.'); } } finally{ busy=false; } };
+        const iv=setInterval(tick,1500); const vis=()=>{ if(!document.hidden) tick(); }; document.addEventListener('visibilitychange',vis); window.addEventListener('focus',vis);
+        function stop(){ clearInterval(iv); document.removeEventListener('visibilitychange',vis); window.removeEventListener('focus',vis); }
+        /* Si el teléfono no abrió el navegador solo, queda el enlace a mano */
+        setTimeout(()=>{ if(b.disabled&&!document.hidden&&!box.querySelector('.v-open')) box.insertAdjacentHTML('beforeend',`<p class="v-note v-open" style="font-size:13px">¿No se abrió el navegador? <button type="button" class="v-lnk" data-copy="${url}">Copiar el enlace</button> y pégalo en Chrome o Safari.</p>`); },4000);
       }catch(x){ b.disabled=false; b.lastChild.textContent=' Continuar con Google'; msg(x.message||'No se pudo abrir Google.'); } };
     return; }
   try{ await loadGsi(); google.accounts.id.initialize({client_id:AC.cfg.google,callback:onGoogle,ux_mode:'popup',auto_select:false,itp_support:true});

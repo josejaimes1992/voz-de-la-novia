@@ -62,6 +62,30 @@ async function sendCode(C: Ctx, to: string, code: string) {
   if (!r.ok) { const j: any = await r.json().catch(() => ({})); throw new Error(j.error || "mail " + r.status); }
 }
 
+/* ---------- Google desde la app del celular (o un navegador dentro de otra app) ----------
+   Google no deja entrar dentro de una app. La app abre el navegador del teléfono (donde ya está la cuenta de Google)
+   en /entrar-google?s=CLAVE; allí se elige la cuenta y la app, que pregunta cada segundo y medio con esa clave, entra sola. */
+const PUENTE = new Map<string, { at: number; done?: any; err?: string }>();
+function puenteClean() { const now = Date.now(); for (const [k, v] of PUENTE) if (now - v.at > 15 * 60_000) PUENTE.delete(k); }
+const esc = (x: string) => String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+function puentePage(clientId: string, state: string, church: string) {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrar con Google · Voz de la Novia</title>
+<style>body{margin:0;font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0b0d;color:#f3efe6;display:flex;min-height:100vh;align-items:center;justify-content:center}
+main{max-width:420px;padding:28px 22px;text-align:center}h1{font:700 26px Georgia,serif;color:#e8c35a;margin:0 0 6px}p{color:#cfc8b8;margin:10px 0}#g{display:flex;justify-content:center;margin:22px 0 10px}
+.ok{font-size:54px;margin:8px 0}.btn{display:inline-block;margin-top:14px;padding:14px 22px;border-radius:999px;background:#e8c35a;color:#111;font-weight:700;text-decoration:none}.err{color:#ff8a80}</style></head>
+<body><main id="m"><h1>Voz de la Novia</h1><p>${church ? esc(church) + " · " : ""}Elige tu cuenta de Google para entrar en la app.</p><div id="g"></div><p id="st" style="font-size:14px;color:#9a937f">Si no ves tu cuenta, toca el botón.</p></main>
+<script src="https://accounts.google.com/gsi/client" async onload="go()"></script>
+<script>const S=${JSON.stringify(state)};
+function done(){ const back=/Android/i.test(navigator.userAgent)?'<a class="btn" href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=org.vozdelanovia.app;end">Volver a la app</a>':'';
+  document.getElementById('m').innerHTML='<h1>Voz de la Novia</h1><div class="ok">✓</div><p><b>¡Listo!</b> Ya puedes volver a la app: entrará sola en unos segundos.</p>'+back+'<p style="font-size:14px;color:#9a937f">Puedes cerrar esta pestaña.</p>'; if(back) setTimeout(()=>{ location.href=document.querySelector('.btn').href; },700); }
+async function cb(r){ const st=document.getElementById('st'); st.textContent='Entrando…'; st.className='';
+  try{ const x=await fetch('/api/login/google',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credential:r.credential,puente:S})}); const j=await x.json(); if(!x.ok) throw new Error(j.error||'No se pudo entrar.'); done(); }
+  catch(e){ st.textContent=e.message||'No se pudo entrar.'; st.className='err'; } }
+function go(){ google.accounts.id.initialize({client_id:${JSON.stringify(clientId)},callback:cb,auto_select:true,itp_support:true,use_fedcm_for_prompt:true});
+  google.accounts.id.renderButton(document.getElementById('g'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:'es',width:300}); google.accounts.id.prompt(); }
+</script></body></html>`;
+}
+
 /* ---------- Rutas ---------- */
 export async function cuentasRoute(req: Request, p: string, C: Ctx): Promise<Response | null> {
   const J = C.json;
@@ -79,6 +103,20 @@ export async function cuentasRoute(req: Request, p: string, C: Ctx): Promise<Res
     return J({ token: await newSession(C.db, u.id), user: C.publicUser(u), created: true });
   }
 
+  if (p === "/api/login/google/puente" && req.method === "POST") {
+    if (limited("gp:" + C.ip(req), 30, 600_000)) return J({ error: "too_many" }, 429); puenteClean();
+    const state = randomBytes(18).toString("base64url"); PUENTE.set(state, { at: Date.now() }); return J({ state, path: "/entrar-google?s=" + state });
+  }
+  if (p === "/api/login/google/puente" && req.method === "GET") {
+    const st = new URL(req.url).searchParams.get("s") || ""; const v = PUENTE.get(st); if (!v) return J({ status: "expired" });
+    if (v.done) { PUENTE.delete(st); return J({ status: "done", result: v.done }); } return J({ status: "wait" });
+  }
+  if (p === "/entrar-google" && req.method === "GET") {
+    const st = new URL(req.url).searchParams.get("s") || ""; const id = await C.webId().catch(() => "");
+    if (!id) return new Response("Entrar con Google no está activado.", { status: 400 });
+    return new Response(puentePage(id, PUENTE.has(st) ? st : "", C.church() || ""), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "strict-origin-when-cross-origin" } });
+  }
+
   /* Entrar con Google: si el correo ya tiene cuenta, entra; si no, se crea una que espera aprobación */
   if (p === "/api/login/google" && req.method === "POST") {
     if (limited("g:" + C.ip(req), 20, 600_000)) return J({ error: "too_many" }, 429);
@@ -91,7 +129,10 @@ export async function cuentasRoute(req: Request, p: string, C: Ctx): Promise<Res
     if (u && !u.active) return J({ error: "Tu cuenta está desactivada. Habla con el administrador." }, 403);
     if (!u) { u = await createPending(C.db, String(t.name || "").trim() || email.split("@")[0], email, randomBytes(24).toString("hex")); created = true;
       if (t.picture && /^https:\/\//.test(t.picture)) try { const im = await fetch(t.picture, { signal: AbortSignal.timeout(8000) }); const buf = Buffer.from(await im.arrayBuffer()); if (im.ok && buf.length < 250_000) { const ph = `data:${(im.headers.get("content-type") || "image/jpeg").split(";")[0]};base64,${buf.toString("base64")}`; if (/^data:image\/(jpeg|png|webp);/.test(ph)) { await C.db`UPDATE users SET photo = ${ph} WHERE id = ${u.id}`; u.photo = ph; } } } catch {} }
-    return J({ token: await newSession(C.db, u.id), user: C.publicUser(u), created });
+    const res = { token: await newSession(C.db, u.id), user: C.publicUser(u), created };
+    /* Desde el navegador del teléfono para la app: el resultado lo recoge la app con su clave */
+    if (typeof b.puente === "string" && b.puente) { const v = PUENTE.get(b.puente); if (!v) return J({ error: "Se acabó el tiempo. Vuelve a la app e inténtalo otra vez." }, 410); v.done = res; return J({ ok: true }); }
+    return J(res);
   }
 
   /* ¿Olvidaste tu contraseña? → código de 6 números al correo */

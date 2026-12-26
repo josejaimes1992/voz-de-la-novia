@@ -1,4 +1,7 @@
 [
+  { "v": "1.13.7", "fecha": "2026-12-25", "items": [
+    "Entrar con Google desde la app del celular (o desde el navegador de WhatsApp, Instagram, Facebook): ahora se abre tu navegador, donde ya tienes tu cuenta de Google; eliges la cuenta con un toque y la app entra sola, sin copiar nada."
+  ]},
   { "v": "1.13.6", "fecha": "2026-12-25", "items": [
     "Sincronía del audio mucho más rápida: en alrededor de un minuto el audio ya sigue el texto (primero en forma general) y luego se va afinando sola mientras escuchas.",
     "Si la IA gratuita llega a su límite, ahora espera y continúa en vez de abandonar la sincronía."
