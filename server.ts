@@ -1116,7 +1116,7 @@ const SERVER = Bun.serve({
           (async () => { let bytes: Uint8Array | undefined;
             if (!existsSync(path) && entry.gid) { try { const r = await fetch("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(entry.gid) + "&export=download&confirm=t", { signal: AbortSignal.timeout(120000) }); if (r.ok) bytes = new Uint8Array(await r.arrayBuffer()); } catch {} }
             const res: any = await (fadrOn() ? fadrChords : musicaiChords)({ path: existsSync(path) ? path : undefined, bytes, name: `${song.title || songId} · ${entry.name || ""}` });
-            const nd = onlyStems ? (res.error || !(res.stems || []).length ? { ...d, stemsErr: res.error || "empty" } : { ...d, stems: res.stems, bpm: res.bpm || d.bpm || 0, src: res.src, stemsErr: "" })
+            const nd = onlyStems ? (res.error || !(res.stems || []).length ? { ...d, stemsErr: res.error || "empty" } : { ...d, stems: res.stems, bpm: res.bpm || d.bpm || 0, src: res.src, stemsErr: "", ...(!d.edited && (res.chords || []).length ? { chords: res.chords, key: res.key || d.key } : {}) })
               : res.error ? { ...(d || {}), err: res.error, errAt: Date.now() } : { v: 2, chords: res.chords, key: res.key, bpm: res.bpm || 0, stems: res.stems || [], src: res.src, at: Date.now(), by: who, songId };
             await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('chordsync', ${audioId}, ${JSON.stringify(nd)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
           })().catch(e => console.error("Acordes al ritmo", e)).finally(() => CHS_RUN.delete(audioId));

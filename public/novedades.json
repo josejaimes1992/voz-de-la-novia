@@ -1,4 +1,8 @@
 [
+  { "v": "1.16.2", "fecha": "2026-12-26", "items": [
+    "Analizador: los acordes ahora salen con más detalle (séptimas, sus, acordes con bajo) y las pistas separadas se encuentran bien.",
+    "En los audios ya analizados, «🎚 Separar las pistas y mejorar los acordes» vuelve a sacarlos (si no los corregiste a mano)."
+  ]},
   { "v": "1.16.1", "fecha": "2026-12-26", "items": [
     "«Crear canción desde un audio» ahora abre directo el 🎛 Analizador: en una sola pasada saca la letra, pone los acordes encima de cada sílaba y separa las pistas. Ahí lo revisas y lo guardas.",
     "Si dejas el título vacío, se pone solo con el que sale de la letra cantada."
