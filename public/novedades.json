@@ -1,4 +1,8 @@
 [
+  { "v": "1.14.3", "fecha": "2026-12-26", "items": [
+    "Editor de canciones: botones ↶ Deshacer y ↷ Rehacer (y Ctrl+Z / Ctrl+Y en la PC). Si seleccionas todo por error y escribes encima, con Deshacer vuelve todo lo que tenías.",
+    "Borrador automático: mientras escribes, la canción se guarda sola en tu aparato. Si cierras la app, se va la luz o sales sin guardar, al volver a abrirla te ofrece «Recuperar» el borrador (dura 24 horas)."
+  ]},
   { "v": "1.14.2", "fecha": "2026-12-26", "items": [
     "Audio del Mensaje: si sales del mensaje mientras suena, aparece abajo un mini reproductor con ▶/⏸, retroceder y adelantar 10 s, el tiempo y ✕ para cerrarlo. Al tocar el título vuelves al mensaje en el párrafo que se está escuchando.",
     "También se controla desde la pantalla de bloqueo del teléfono (y la Dynamic Island del iPhone), con el título del mensaje.",
