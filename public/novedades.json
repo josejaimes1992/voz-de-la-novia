@@ -1,4 +1,7 @@
 [
+  { "v": "1.16.3", "fecha": "2026-12-26", "items": [
+    "Analizador: las estrofas donde la voz no se entendía bien (o en otro idioma, como portugués) ahora también reciben sus acordes; ya no se van todos a la intro."
+  ]},
   { "v": "1.16.2", "fecha": "2026-12-26", "items": [
     "Analizador: los acordes ahora salen con más detalle (séptimas, sus, acordes con bajo) y las pistas separadas se encuentran bien.",
     "En los audios ya analizados, «🎚 Separar las pistas y mejorar los acordes» vuelve a sacarlos (si no los corregiste a mano)."

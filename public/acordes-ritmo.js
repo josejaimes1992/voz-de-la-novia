@@ -46,9 +46,17 @@ function alignWords(L, W) { const n = L.length, m = W.length; const GL = -0.6, G
   for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) { const s0 = sim(L[i - 1].n, W[j - 1].n); const d = S2[ix(i - 1, j - 1)] + (s0 >= 0.72 ? 1 + s0 : -0.8), u = S2[ix(i - 1, j)] + GL, l = S2[ix(i, j - 1)] + GW;
     if (d >= u && d >= l) { S2[ix(i, j)] = d; B[ix(i, j)] = 0; } else if (u >= l) { S2[ix(i, j)] = u; B[ix(i, j)] = 1; } else { S2[ix(i, j)] = l; B[ix(i, j)] = 2; } }
   let j = 0, best = -1e9; for (let k = 0; k <= m; k++) if (S2[ix(n, k)] > best) { best = S2[ix(n, k)]; j = k; }
-  let i = n; while (i > 0 && j > 0) { const b = B[ix(i, j)]; if (b === 0) { if (sim(L[i - 1].n, W[j - 1].n) >= 0.72) { L[i - 1].s = W[j - 1].s; L[i - 1].e = W[j - 1].e; } i--; j--; } else if (b === 1) i--; else j--; }
+  const pairs = []; let i = n; while (i > 0 && j > 0) { const b = B[ix(i, j)]; if (b === 0) { if (sim(L[i - 1].n, W[j - 1].n) >= 0.72) { L[i - 1].s = W[j - 1].s; L[i - 1].e = W[j - 1].e; pairs.push([i - 1, j - 1]); } i--; j--; } else if (b === 1) i--; else j--; }
+  pairs.reverse(); const matched = pairs.length;
+  /* tramos sin pareja (otra pronunciación, otro idioma, palabras que el oído no entendió):
+     se reparten en orden sobre las palabras que sí se escucharon en ese mismo tramo */
+  const P2 = [[-1, -1], ...pairs, [n, m]];
+  for (let q = 0; q + 1 < P2.length; q++) { let [ia, ja] = P2[q]; const [ib, jb] = P2[q + 1]; const nl = ib - ia - 1; let nw = jb - ja - 1; if (nl <= 0 || nw <= 0) continue;
+    if (q === 0 && nw > nl) { ja = jb - 1 - nl; nw = nl; }      // al inicio: las últimas palabras antes de la primera reconocida (lo anterior suele ser la intro)
+    if (q === P2.length - 2 && nw > nl) nw = nl;                // al final: las primeras después de la última reconocida
+    for (let k = 0; k < nl; k++) { const w = W[ja + 1 + Math.min(nw - 1, Math.floor(k * nw / nl))]; const x = L[ia + 1 + k]; if (x.s == null) { x.s = w.s; x.e = w.e; x.guess = 1; } } }
   /* las palabras sin pareja toman el tiempo entre sus vecinas */
-  const known = L.map((w, k) => w.s != null ? k : -1).filter(k => k >= 0); let matched = known.length;
+  const known = L.map((w, k) => w.s != null ? k : -1).filter(k => k >= 0);
   for (let k = 0; k < L.length; k++) if (L[k].s == null) { const a = known.filter(x => x < k).pop(), b = known.find(x => x > k); if (a != null && b != null && L[b].s - L[a].e < 12) { const f = (k - a) / (b - a); L[k].s = L[a].e + f * (L[b].s - L[a].e); L[k].e = L[k].s + 0.3; L[k].guess = 1; } }
   return matched; }
 /* el acorde cae al inicio de una sílaba, no en medio */
