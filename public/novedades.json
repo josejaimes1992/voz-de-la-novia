@@ -1,4 +1,9 @@
 [
+  { "v": "1.17.0", "fecha": "2026-12-26", "items": [
+    "Analizador: los acordes ahora salen completos, con séptimas, maj7, add9, sus y el bajo (E/B). Puedes cambiar entre «Completos» y «Sencillos». Los audios ya analizados se completan solos, sin volver a cobrar.",
+    "Letra más grande: la línea que suena crece y el acorde que suena se enciende.",
+    "Toca cualquier acorde para ver su figura en guitarra, piano o ukelele, sus notas, otras posiciones y escucharlo."
+  ]},
   { "v": "1.16.5", "fecha": "2026-12-26", "items": [
     "Analizador: el audio ya no se corta. Con la mezcla normal suena el audio original completo; al silenciar o mover una pista se pasa a las pistas separadas, que ahora se mantienen juntas sin saltos.",
     "Letra y acordes: las líneas que la voz no dejaba reconocer ahora usan el tiempo de cada línea; todas las estrofas reciben sus acordes."

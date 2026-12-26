@@ -4,6 +4,7 @@ import { seedEnglishSermons, englishList, fetchEnglish } from "./sermons-en.ts";
 import { musicaiChords, musicaiOn } from "./musicai.ts";
 import { fadrChords, fadrOn, fadrStemUrl, fadrRescan } from "./fadr.ts";
 const chordsOn = () => fadrOn() || musicaiOn();
+import { fineChords } from "./acordes-finos.ts";
 import { autoSync } from "./audiosync.ts";
 import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
 import { registroRoute } from "./registro.ts";
@@ -67,7 +68,7 @@ const AUDIO_DIR = Bun.env.AUDIO_DIR ?? "/data/audio";
 try { mkdirSync(AUDIO_DIR, { recursive: true }); } catch (e) { console.error("No se pudo crear la carpeta de audios", e); }
 const AUDIO_TYPES: Record<string, string> = { "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav", "audio/ogg": "ogg", "audio/webm": "webm", "audio/flac": "flac", "audio/x-flac": "flac", "audio/3gpp": "3gp", "audio/amr": "amr" };
 const AUDIO_MIME: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", webm: "audio/webm", flac: "audio/flac", "3gp": "audio/3gpp", amr: "audio/amr" };
-const CHS_RUN = new Map<string, number>();
+const CHS_RUN = new Map<string, number>(); const FINE_RUN = new Set<string>();
 const AUDIO_RE = /^[a-f0-9]{24}\.(mp3|m4a|aac|wav|ogg|webm|flac|3gp|amr)$/;
 const COLS = new Set(["songs", "programs", "playlists"]);
 const ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
@@ -1097,13 +1098,23 @@ const SERVER = Bun.serve({
       if (acm) {
         const [, songId, audioId] = acm; const row = (await db`SELECT data FROM docs WHERE col = 'chordsync' AND id = ${audioId}`)[0]; const d: any = row ? parseJ(row.data) : null;
         if (req.method === "GET") {
-          if (d && d.chords) return json({ status: "done", chords: d.chords, key: d.key || "", bpm: d.bpm || 0, stems: (d.stems || []).map((x: any) => x.type), stemsRun: CHS_RUN.has(audioId), stemsErr: d.stemsErr || "", rescan: !!d.src && !(d.stems || []).length && fadrOn(), by: d.by || "", at: d.at, on: chordsOn() });
+          if (d && d.chords) return json({ status: "done", chords: d.chords, key: d.key || "", bpm: d.bpm || 0, stems: (d.stems || []).map((x: any) => x.type), stemsRun: CHS_RUN.has(audioId), stemsErr: d.stemsErr || "", rescan: !!d.src && !(d.stems || []).length && fadrOn(), fine: d.fine || 0, fineRun: FINE_RUN.has(audioId), canFine: fadrOn() && !d.fine && !d.edited && (d.stems || []).length > 0 && !(d.fineErrAt > Date.now() - 6 * 3600_000), by: d.by || "", at: d.at, on: chordsOn() });
           if (Bun.env.DESKTOP) { try { const x = await fetch(CUENTAS.source + "/api/acordes/" + songId + "/" + audioId, { signal: AbortSignal.timeout(8000) }); if (x.ok) return json(await x.json()); } catch {} return json({ status: "none", on: false, desktop: true }); }
           if (CHS_RUN.has(audioId)) return json({ status: "running", since: CHS_RUN.get(audioId) });
           return json({ status: d && d.err ? "error" : "none", err: d?.err || "", on: chordsOn() });
         }
         if (req.method === "POST") {
           if (!user || user.role === "pending") return json({ error: "unauthorized" }, 401);
+          /* Completar los acordes (maj7, séptimas, bajo) con las pistas ya separadas: no se cobra */
+          if (url.searchParams.get("finos") === "1") {
+            if (!d || !d.chords || d.fine || d.edited || !(d.stems || []).length || !fadrOn()) return json({ status: "none" });
+            if (!FINE_RUN.has(audioId)) { FINE_RUN.add(audioId);
+              (async () => { const fc = await fineChords(d.chords, d.stems, id => fadrStemUrl(id, "download"), { bpm: d.bpm, key: d.key });
+                const r1 = (await db`SELECT data FROM docs WHERE col = 'chordsync' AND id = ${audioId}`)[0]; const d1: any = r1 ? parseJ(r1.data) : null; if (!d1 || !d1.chords || d1.edited || d1.fine) return;
+                const nd = fc ? { ...d1, basic: d1.chords, chords: fc, fine: 1 } : { ...d1, fineErrAt: Date.now() };
+                await db`UPDATE docs SET data = ${JSON.stringify(nd)}::jsonb, updated_at = ${Date.now()} WHERE col = 'chordsync' AND id = ${audioId}`;
+              })().catch(e => console.error("Acordes completos", e)).finally(() => FINE_RUN.delete(audioId)); }
+            return json({ status: "running" }); }
           const onlyStems = url.searchParams.get("stems") === "1" && d && d.chords;
           if (d && d.chords && !onlyStems && url.searchParams.get("force") !== "1") return json({ status: "done", chords: d.chords, key: d.key || "" });
           if (onlyStems && (d.stems || []).length) return json({ status: "done" });
@@ -1117,8 +1128,9 @@ const SERVER = Bun.serve({
           (async () => { let bytes: Uint8Array | undefined;
             if (!existsSync(path) && entry.gid) { try { const r = await fetch("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(entry.gid) + "&export=download&confirm=t", { signal: AbortSignal.timeout(120000) }); if (r.ok) bytes = new Uint8Array(await r.arrayBuffer()); } catch {} }
             const res: any = await (fadrOn() ? fadrChords : musicaiChords)({ path: existsSync(path) ? path : undefined, bytes, name: `${song.title || songId} · ${entry.name || ""}` });
-            const nd = onlyStems ? (res.error || !(res.stems || []).length ? { ...d, stemsErr: res.error || "empty" } : { ...d, stems: res.stems, bpm: res.bpm || d.bpm || 0, src: res.src, stemsErr: "", ...(!d.edited && (res.chords || []).length ? { chords: res.chords, key: res.key || d.key } : {}) })
-              : res.error ? { ...(d || {}), err: res.error, errAt: Date.now() } : { v: 2, chords: res.chords, key: res.key, bpm: res.bpm || 0, stems: res.stems || [], src: res.src, at: Date.now(), by: who, songId };
+            let fino: any = {}; if (!res.error && (res.stems || []).length && (res.chords || []).length && !(onlyStems && d.edited)) { const fc = await fineChords(res.chords, res.stems, id => fadrStemUrl(id, "download"), { bpm: res.bpm, key: res.key }); if (fc) { fino = { basic: res.chords, fine: 1 }; res.chords = fc; } }
+            const nd = onlyStems ? (res.error || !(res.stems || []).length ? { ...d, stemsErr: res.error || "empty" } : { ...d, stems: res.stems, bpm: res.bpm || d.bpm || 0, src: res.src, stemsErr: "", ...(!d.edited && (res.chords || []).length ? { chords: res.chords, key: res.key || d.key, ...fino } : {}) })
+              : res.error ? { ...(d || {}), err: res.error, errAt: Date.now() } : { v: 2, chords: res.chords, key: res.key, bpm: res.bpm || 0, stems: res.stems || [], src: res.src, at: Date.now(), by: who, songId, ...fino };
             await db`INSERT INTO docs (col, id, data, updated_at) VALUES ('chordsync', ${audioId}, ${JSON.stringify(nd)}::jsonb, ${Date.now()}) ON CONFLICT (col, id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at`;
           })().catch(e => console.error("Acordes al ritmo", e)).finally(() => CHS_RUN.delete(audioId));
           return json({ status: onlyStems ? "done" : "running", stemsRun: true });

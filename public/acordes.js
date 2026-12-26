@@ -167,5 +167,5 @@ function metroStart(bpm,onBeat){
 }
 function metroStop(){ if(metro.timer) clearInterval(metro.timer); metro.timer=null; metro.on=false; }
 
-window.Acordes={note,tone,load,diagram,count,play,positions,normSuffix,chordName,metroStart,metroStop,metro,ready:()=>!!DB};
+window.Acordes={intervals:raw=>(IV[normSuffix(raw)]||IV.major).slice(),note,tone,load,diagram,count,play,positions,normSuffix,chordName,metroStart,metroStop,metro,ready:()=>!!DB};
 })();
