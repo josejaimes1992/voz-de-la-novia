@@ -1,4 +1,7 @@
 [
+  { "v": "1.15.3", "fecha": "2026-12-26", "items": [
+    "Canciones: en una línea solo de acordes (por ejemplo la intro «[Bm] [Em] [A] [D] [F#]»), el último acorde ya no se baja a otra línea."
+  ]},
   { "v": "1.15.2", "fecha": "2026-12-26", "items": [
     "Reproductor de alabanzas: si está abierto y das play al audio de otra canción, esa canción pasa al reproductor de abajo; ya no suenan dos a la vez y la barra muestra la que está sonando.",
     "El reproductor ahora tiene ✕ para cerrarlo también en el celular."

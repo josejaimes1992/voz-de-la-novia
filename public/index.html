@@ -921,7 +921,7 @@ function renderSheet(body,{shift=0,chords=true,key=null,capo=0}={}){
     if(!chords){ if(L.chordOnly) continue; out+=`<div class="ln">${esc(L.lyric.trim()?L.lyric:'')}</div>`; lastGap=false; continue; }
     if(L.txt){ out+=`<div class="ln txc">${L.lyric.split(/(\s+)/).map(tk=>/^\s+$/.test(tk)||!tk?tk:(parseChord(tk.replace(/^\(|\)$/g,''))?chordBtn(tk.replace(/^\(|\)$/g,''),shift,flat):esc(tk))).join('')}</div>`; lastGap=false; continue; }
     if(!L.has){ out+=`<div class="ln">${esc(L.lyric)}</div>`; lastGap=false; continue; }
-    out+=`<div class="ln wc${L.chordOnly?' co':''}">`+L.segs.map(s=>`<span class="sg">${s.c?chordBtn(s.c,shift,flat):'<span class="c">&nbsp;</span>'}<span class="l">${s.t?esc(s.t):(L.chordOnly?'':'&nbsp;')}</span></span>`).join('')+'</div>';
+    out+=`<div class="ln wc${L.chordOnly?' co':''}">`+L.segs.map(s=>`<span class="sg">${s.c?chordBtn(s.c,shift,flat):'<span class="c">&nbsp;</span>'}<span class="l">${s.t?esc(s.t):(L.chordOnly?' ':'&nbsp;')}</span></span>`).join('')+'</div>';
     lastGap=false;
   }
   return `<div class="sheet${chords?' ch':''}">${out}</div>`;
