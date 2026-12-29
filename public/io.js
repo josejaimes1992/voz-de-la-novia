@@ -154,8 +154,8 @@ function openImport(){
   $('#modal-root').innerHTML=`<div class="scrim" data-act="close-modal"><div class="modal" role="dialog" aria-label="Importar canciones" data-stop style="width:min(760px,100%)">
     <header><h3>Importar canciones</h3><button class="btn ghost" data-act="close-modal" aria-label="Cerrar">${ICON.x}</button></header>
     <div class="body" id="imp-body" style="display:grid;gap:12px">
-      <label class="drop" id="imp-drop"><input id="imp-file" type="file" multiple accept=".docx,.pdf,.txt,.cho,.chopro,.chordpro,.pro,.crd,.json,.muf,.mufl,.hbac,.zip,.xml" hidden>
-        <b>Elige o arrastra archivos aquí</b><span><b>Holyrics</b> (.mufl, .muf, copia .hbac/.zip, .xml), Word (.docx), PDF, texto (.txt), ChordPro / OnSong (.cho, .chopro), JSON o una copia de Voz de la Novia (.json). Puedes elegir varios a la vez.</span></label>
+      <label class="drop" id="imp-drop"><input id="imp-file" type="file" multiple accept=".docx,.pdf,.txt,.cho,.chopro,.chordpro,.pro,.crd,.json,.muf,.mufl,.hbac,.zip,.xml,.db,.dat" hidden>
+        <b>Elige o arrastra archivos aquí</b><span><b>Holyrics</b> (.mufl, .muf, copia .hbac/.zip, .xml), <b>EasyWorship</b> (Songs.db + SongWords.db), Word (.docx), PDF, texto (.txt), ChordPro / OnSong (.cho, .chopro), JSON o una copia de Voz de la Novia (.json). Puedes elegir varios a la vez.</span></label>
       <div id="imp-opts"></div><div id="imp-list"></div>
     </div></div></div>`;
   const inp=$('#imp-file'), drop=$('#imp-drop');
@@ -166,6 +166,16 @@ function openImport(){
 }
 async function ioRead(files){
   if(!files.length) return; const list=$('#imp-list'); list.innerHTML='<p class="muted">Leyendo archivos…</p>';
+  /* EasyWorship 6/7: Songs.db + SongWords.db (no tiene "exportar"; se suben sus dos bases) */
+  const ew=files.filter(f=>/^(songs|songwords)\.(db|dat)$/i.test(f.name));
+  if(ew.length){ files=files.filter(f=>!ew.includes(f));
+    if(ew.length<2){ list.innerHTML=`<div class="banner" style="color:var(--danger)">Para EasyWorship elige <b>los dos archivos juntos</b>: <b>Songs.db</b> y <b>SongWords.db</b>.<br><small>Están en <code>C:\\Users\\Public\\Documents\\Softouch\\EasyWorship\\Default\\v6.1\\Databases\\Data</code></small></div>`; return; }
+    list.innerHTML=`<p class="muted">Leyendo las canciones de EasyWorship…</p>`;
+    let r; try{ const fd=new FormData(); ew.forEach(f=>fd.append('f',f,f.name)); const x=await fetch('/api/import/easyworship',{method:'POST',body:fd,headers:S.token?{Authorization:'Bearer '+S.token}:{}}); r=await x.json(); }catch{ r={songs:[],notes:['No se pudo leer. Revisa tu conexión e inténtalo otra vez.']}; }
+    const songs=ioForeignSongs({songs:r.songs||[]})||[];
+    if(!songs.length){ list.innerHTML=`<div class="banner" style="color:var(--danger)">No encontré canciones.${(r.notes||[]).length?'<br>'+r.notes.map(esc).join('<br>'):''}</div>`; return; }
+    IO.files=songs.map(x=>({name:x.title,ext:'cho',pages:[x.text]})); IO.errors=r.notes||[]; IO.hymnal=false; IO.numbered=false; IO.mode='file'; IO.fromJson='EasyWorship';
+    if(IO.lower===undefined) IO.lower=true; toast(`EasyWorship: encontré ${songs.length} ${songs.length===1?'canción':'canciones'}.`); return ioBuild(); }
   /* Holyrics: .mufl (lista de canciones), .muf (una canción), .zip / .hbac (copia), .xml */
   const hol=[]; if(window.Holyrics) for(const f of files){ const e=ioExt(f.name); if(Holyrics.EXT.includes(e)) hol.push(f); else if(e==='txt'){ try{ if(Holyrics.looksText((await f.slice(0,4000).text()))) hol.push(f); }catch{} } }
   files=files.filter(f=>!hol.includes(f));

@@ -1,4 +1,7 @@
 [
+  { "v": "1.17.1", "fecha": "2026-12-29", "items": [
+    "Importar desde EasyWorship 6 y 7: en Alabanzas → Más → Importar, elige juntos los archivos Songs.db y SongWords.db (están en C:\\Users\\Public\\Documents\\Softouch\\EasyWorship\\Default\\v6.1\\Databases\\Data) y se importan todas las canciones de una vez, con sus estrofas y coros."
+  ]},
   { "v": "1.17.0", "fecha": "2026-12-26", "items": [
     "Analizador: los acordes ahora salen completos, con séptimas, maj7, add9, sus y el bajo (E/B). Puedes cambiar entre «Completos» y «Sencillos». Los audios ya analizados se completan solos, sin volver a cobrar.",
     "Letra más grande: la línea que suena crece y el acorde que suena se enciende.",

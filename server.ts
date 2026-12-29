@@ -5,6 +5,7 @@ import { musicaiChords, musicaiOn } from "./musicai.ts";
 import { fadrChords, fadrOn, fadrStemUrl, fadrRescan } from "./fadr.ts";
 const chordsOn = () => fadrOn() || musicaiOn();
 import { fineChords } from "./acordes-finos.ts";
+import { easyWorshipSongs } from "./easyworship.ts";
 import { autoSync } from "./audiosync.ts";
 import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
 import { registroRoute } from "./registro.ts";
@@ -1093,6 +1094,13 @@ const SERVER = Bun.serve({
         if (!oh.get("content-type") || /octet|binary/.test(oh.get("content-type")!)) oh.set("content-type", "audio/mpeg"); oh.set("accept-ranges", "bytes"); oh.set("cache-control", "private, max-age=1800");
         if (url.searchParams.get("dl")) { const nm = String(url.searchParams.get("dl")).replace(/[^\w .()-]+/g, " ").trim().slice(0, 90) || ty; oh.set("content-disposition", `attachment; filename="${nm}.mp3"; filename*=UTF-8''${encodeURIComponent(nm)}.mp3`); }
         return new Response(req.method === "HEAD" ? null : r.body, { status: r.status === 206 ? 206 : r.ok ? 200 : 502, headers: oh });
+      }
+      /* Importar canciones de EasyWorship 6/7 (Songs.db + SongWords.db) */
+      if (p === "/api/import/easyworship" && req.method === "POST") {
+        let fd: FormData; try { fd = await req.formData(); } catch { return json({ error: "bad_form" }, 400); }
+        const files: { name: string; bytes: Uint8Array }[] = []; let total = 0;
+        for (const v of fd.getAll("f")) { if (typeof v === "string") continue; total += v.size; if (total > 120 * 1024 * 1024) return json({ error: "too_big" }, 413); files.push({ name: (v as any).name || "", bytes: new Uint8Array(await v.arrayBuffer()) }); }
+        const r = easyWorshipSongs(files); console.log(`EasyWorship: ${r.songs.length} canciones${user ? " por " + user.name : ""}`); return json(r);
       }
       const acm = p.match(/^\/api\/acordes\/([A-Za-z0-9_.:-]{1,80})\/([a-f0-9]{24}\.[a-z0-9]+)$/);
       if (acm) {
