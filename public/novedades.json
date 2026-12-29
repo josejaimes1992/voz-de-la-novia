@@ -1,4 +1,7 @@
 [
+  { "v": "1.18.0", "fecha": "2026-12-29", "items": [
+    "Nuevo: 🎸 Instrumentos en Alabanzas. Una guitarra donde eliges el acorde y ves las pisadas (con el dedo de cada traste), y la rasgueas pasando el dedo o el mouse por las cuerdas; también rasgueo hacia arriba, arpegio y un ritmo de alabanza con velocidad ajustable. Suena con guitarra acústica grabada (acero o nylon). Y un teclado que marca las notas del acorde, con inversiones. Puedes tocar tus propios trastes o teclas y te dice qué acorde es. También desde la ventana de cualquier acorde: «Tocar en instrumentos»."
+  ]},
   { "v": "1.17.2", "fecha": "2026-12-29", "items": [
     "OBS: el Mensaje en la transmisión ahora se ve en líneas completas (por ejemplo, 2 líneas): ya no se corta la segunda línea, y al bajar con la rueda del mouse avanza línea por línea."
   ]},

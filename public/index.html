@@ -819,6 +819,7 @@ function viewSongsInner(){
     <div class="search">${ICON.search}<input id="q" type="search" placeholder="${V.qmode==='lyrics'?'Escribe una palabra o frase de la letra':V.qmode==='title'?'Escribe el nombre del cántico':'Buscar por nombre o por una palabra de la letra'}" value="${esc(V.q)}" data-in="q" aria-label="Buscar canciones"></div>
     <div class="seg" role="group" aria-label="Buscar en">${[['all','Todo'],['title','Nombre'],['lyrics','Letra']].map(([v,t])=>`<button data-act="qmode" data-v="${v}" aria-pressed="${(V.qmode||'all')===v}">${t}</button>`).join('')}</div>
     <div class="seg"><button data-act="group" data-v="1" aria-pressed="${V.group}">Por tono</button><button data-act="group" data-v="0" aria-pressed="${!V.group}">A–Z</button></div><div class="seg" role="group" aria-label="Notación"><button data-act="nota-set" data-v="0" aria-pressed="${!V.latin}">A–G</button><button data-act="nota-set" data-v="1" aria-pressed="${V.latin}">Do–Si</button></div>
+    <button class="btn" data-ins="open" title="Guitarra y teclado para ver y tocar acordes">🎸 Instrumentos</button>
     ${S.canWrite?`<div class="tb-actions"><button class="btn pri" data-act="new-song">${ICON.plus}Nueva canción</button><button class="btn" data-act="cif-new">🎙 Desde audio</button>${V.sel?`<button class="btn" data-act="sel-start" aria-pressed="true">Cancelar selección</button>`:''}
       <details class="more"><summary class="btn">Más <span aria-hidden="true">▾</span></summary><div class="more-menu">
         <button class="btn ghost" data-act="sel-start">☑ Seleccionar varias</button>
@@ -1262,6 +1263,7 @@ function drawChordModal(replay){
       ${window.Acordes&&Acordes.ready()?Acordes.diagram(V.inst,CD.r,CD.s,CD.b,vi,V.inst==='piano'?280:180):'<div class="cd-none">Cargando…</div>'}
       <div class="row2">${n>1?`<button class="btn" data-act="chord-v" data-d="-1" aria-label="Posición anterior">‹</button><span style="font-size:13px;color:var(--muted)">Posición ${vi+1} de ${n}</span><button class="btn" data-act="chord-v" data-d="1" aria-label="Posición siguiente">›</button>`:''}</div>
       <button class="btn pri" data-act="chord-play" style="justify-content:center;min-width:160px">${ICON.play}Escuchar</button>
+      <button class="btn" data-ins="open" data-r="${CD.r}" data-s="${esc(CD.s||'')}" data-b="${CD.b==null?'':CD.b}" style="justify-content:center;min-width:160px">🎸 Tocar en instrumentos</button>
     </div></div></div></div>`;
   if(replay) playCurrent();
 }
@@ -1562,7 +1564,7 @@ render(); initStore(); loadSharedFromUrl(); if(window.Acordes) Acordes.load().th
 <script src="/cuentas.js?v=8"></script>
 <script src="/placer.js?v=6"></script><script src="/ortografia.js?v=5"></script><script src="/edhist.js?v=2"></script><script src="/profesor.js?v=6"></script><script src="/dl-ayuda.js?v=2"></script>
 <script src="/afinador.js?v=1"></script>
-<script src="/audios.js?v=5"></script><script src="/acordes-ritmo.js?v=8"></script><script src="/analizador.js?v=6"></script>
+<script src="/audios.js?v=5"></script><script src="/acordes-ritmo.js?v=8"></script><script src="/instrumentos.js?v=1"></script><script src="/analizador.js?v=6"></script>
 <script src="/reproductor.js?v=3"></script>
 <script src="/seleccion.js?v=1"></script>
 <script src="/fondos-mov.js?v=1"></script>
