@@ -1,4 +1,7 @@
 [
+  { "v": "1.17.2", "fecha": "2026-12-29", "items": [
+    "OBS: el Mensaje en la transmisión ahora se ve en líneas completas (por ejemplo, 2 líneas): ya no se corta la segunda línea, y al bajar con la rueda del mouse avanza línea por línea."
+  ]},
   { "v": "1.17.1", "fecha": "2026-12-29", "items": [
     "Importar desde EasyWorship 6 y 7: en Alabanzas → Más → Importar, elige juntos los archivos Songs.db y SongWords.db (están en C:\\Users\\Public\\Documents\\Softouch\\EasyWorship\\Default\\v6.1\\Databases\\Data) y se importan todas las canciones de una vez, con sus estrofas y coros."
   ]},

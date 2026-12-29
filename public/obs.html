@@ -20,8 +20,8 @@ body.band #box{left:0;right:0;bottom:4%;padding:.35em 4% .45em;background:linear
 body.band.top #box{top:4%;bottom:auto}
 body.up #box .ln{text-transform:uppercase}
 /* Mensaje: ventana de lectura con letra grande que baja suave (como la pantalla del templo), solo letras */
-#rd{position:absolute;left:5%;right:5%;bottom:5%;height:calc(var(--rfs) * 1.25 * var(--rl) + .3em);overflow:hidden;opacity:0;transition:opacity .35s ease;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%)}
+#rd{position:absolute;left:5%;right:5%;bottom:5%;height:calc(var(--rfs) * 1.25 * var(--rl) + 2px);overflow:hidden;opacity:0;transition:opacity .35s ease;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 3%,#000 97%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 3%,#000 97%,transparent 100%)}
 body.top #rd{bottom:auto;top:5%}
 #rd.on{opacity:1}
 #rdi{position:absolute;left:0;right:0;top:0;padding:calc(var(--rfs)*.35) 0;color:var(--col);font-weight:700;font-size:var(--rfs);line-height:1.25;text-align:center;will-change:transform;
@@ -206,14 +206,16 @@ let cur='';
 const rd=document.getElementById('rd'), rdi=document.getElementById('rdi'); let rdKey='', rdAuto=null, rdOff=0;
 function rdFs(){ return Math.round(Math.min(innerWidth*0.046,innerHeight*0.085)*OPT.mt); }
 function rdMax(){ return Math.max(0,rdi.scrollHeight-rd.clientHeight); }
-function rdSet(px,anim){ rdOff=Math.max(0,Math.min(rdMax(),px)); rdi.style.transition=anim===false?'none':''; rdi.style.transform=`translateY(${-rdOff}px)`; }
+function rdSet(px,anim){ rdOff=Math.max(0,Math.min(rdMax()+rdFs()*0.35,px)); rdi.style.transition=anim===false?'none':''; rdi.style.transform=`translateY(${-rdOff}px)`; }
+/* la ventana muestra líneas completas: el desplazamiento cae siempre al inicio de una línea */
+function rdSnap(px){ const fs=rdFs(), lh=fs*1.25, pad=fs*0.35; const last=Math.max(0,Math.ceil((rdi.scrollHeight-pad*2)/lh)-OPT.ml); const k=Math.max(0,Math.min(last,Math.round((px-pad)/lh))); return pad+k*lh; }
 function rdShow(st){
   document.body.style.setProperty('--rfs',rdFs()+'px'); document.body.style.setProperty('--rl',OPT.ml);
   const key=st.text+'|'+(st.num||'')+'|'+JSON.stringify(st.sermon&&st.sermon.hl||[]);
-  if(key!==rdKey){ rdKey=key; rdi.innerHTML=(st.num?`<sup>${esc(st.num)}</sup>`:'')+vdnRich(st.text,st.sermon&&st.sermon.hl); rdSet(0,false); rd.classList.add('on'); }
+  if(key!==rdKey){ rdKey=key; rdi.innerHTML=(st.num?`<sup>${esc(st.num)}</sup>`:'')+vdnRich(st.text,st.sermon&&st.sermon.hl); rdSet(rdSnap(0),false); rd.classList.add('on'); }
   cancelAnimationFrame(rdAuto); rdAuto=null;
   if(st.auto>0){ let last=performance.now(); const sp=st.auto*rdFs()*0.6; const step=t=>{ const dt=(t-last)/1000; last=t; rdSet(rdOff+sp*dt,false); if(rdOff<rdMax()) rdAuto=requestAnimationFrame(step); }; rdAuto=requestAnimationFrame(step); }
-  else requestAnimationFrame(()=>rdSet((st.sc||0)*rdMax()));
+  else requestAnimationFrame(()=>rdSet(rdSnap((st.sc||0)*rdMax())));
 }
 function rdHide(){ if(!rdKey) return; rdKey=''; cancelAnimationFrame(rdAuto); rd.classList.remove('on'); }
 function show(st){
