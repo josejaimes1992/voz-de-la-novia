@@ -894,10 +894,22 @@ function pjMsgSearch(){ const q=(PJ.mf||'').trim(); if(q.length<3){ PJ.mfRes=nul
   const my=PJ.mfSeq=(PJ.mfSeq||0)+1; PJ.mfRes={q,loading:true};
   api('/api/sermons/search?q='+encodeURIComponent(q)).then(d=>{ if(my!==PJ.mfSeq) return; PJ.mfRes={q,paras:d.paras||[],more:!!d.more}; pjMsgListRefresh(); })
     .catch(()=>{ if(my===PJ.mfSeq){ PJ.mfRes={q,paras:[],err:true}; pjMsgListRefresh(); } }); }
-function pjMsgHits(){ pjMsgSearch(); const R=PJ.mfRes||{};
+/* Búsqueda profunda (con IA) desde el culto en vivo: encuentra el pasaje aunque no se recuerde exacto */
+function pjDeepBtn(q){ return (typeof MS!=='undefined'&&MS.en)?'':`<button class="btn sm pjm-deepb" data-act="pjm-deep" title="Encuentra el pasaje aunque solo recuerdes la idea, otras palabras o con faltas">🔎 Búsqueda profunda${q?'':' (aunque no sea exacto)'}</button>`; }
+function pjDeepGo(){ const q=(PJ.mf||'').trim(); if(q.length<3){ toast('Escribe un poco más de lo que recuerdas.'); return; } const my=PJ.mfSeq=(PJ.mfSeq||0)+1; PJ.mfDeep={q,loading:true}; pjMsgListRefresh();
+  api('/api/sermons/profunda?q='+encodeURIComponent(q)).then(r=>{ if(my!==PJ.mfSeq) return; PJ.mfDeep={q,...r}; pjMsgListRefresh(); }).catch(()=>{ if(my===PJ.mfSeq){ PJ.mfDeep={q,err:true}; pjMsgListRefresh(); } }); }
+function pjDeepHits(){ const R=PJ.mfDeep; const head=`<div class="pjm-deeph"><b>🔎 Búsqueda profunda</b><span style="flex:1"></span><button class="btn sm ghost" data-act="pjm-deep-off">✕ Volver</button></div>`;
+  if(R.loading) return `<div class="pjw-scroll" id="pjm-list">${head}<p class="pj-sug-h">Buscando a fondo… (unos segundos)</p></div>`;
+  if(R.err) return `<div class="pjw-scroll" id="pjm-list">${head}<p class="pj-sug-h">No se pudo buscar ahora. Inténtalo de nuevo.</p></div>`;
+  const hq=(R.palabras||[]).join(' ')||R.q; const row=h=>`<button class="pjw-row pjm-hit" data-act="pjm-hit" data-id="${esc(h.id)}" data-n="${esc(h.n)}" data-q="${esc(hq)}"><span class="t" style="text-transform:none"><span class="pjm-ti">${esc(h.title)}</span><small>${esc(h.code||'')} · Párrafo ${esc(h.n)}</small><span class="snip">${typeof msMarkDeep==='function'?msMarkDeep(h.snip,R.palabras||[]):pjMark(h.snip,hq)}</span></span></button>`;
+  const P=R.picks||[], O=R.others||[]; let h='';
+  if(P.length) h+=`<p class="pj-sug-h">✨ Los que mejor coinciden · clic para abrirlo</p>`+P.map(row).join('');
+  if(O.length) h+=`<p class="pj-sug-h">${P.length?'Otros parecidos':R.ia===false?'Ordenados por parecido (sin la ayuda de la IA)':'Parecidos'}</p>`+O.map(row).join('');
+  return `<div class="pjw-scroll pjm-hits" id="pjm-list">${head}${h||'<p class="pj-sug-h">No encontré nada parecido. Prueba con otras palabras que recuerdes (un nombre, un lugar, una palabra poco común).</p>'}</div>`; }
+function pjMsgHits(){ if(PJ.mfDeep&&PJ.mfDeep.q===(PJ.mf||'').trim()) return pjDeepHits(); pjMsgSearch(); const R=PJ.mfRes||{};
   if(R.loading) return '<div class="pjw-scroll" id="pjm-list"><p class="pj-sug-h">Buscando en todos los mensajes…</p></div>';
-  const P=R.paras||[]; if(!P.length) return `<div class="pjw-scroll" id="pjm-list"><p class="pj-sug-h">${R.err?'No se pudo buscar.':'No se encontró esa frase.'}</p></div>`;
-  return `<div class="pjw-scroll pjm-hits" id="pjm-list"><p class="pj-sug-h">${P.length}${R.more?'+':''} párrafo${P.length>1?'s':''} · clic para abrirlo</p>${P.map(h=>`<button class="pjw-row pjm-hit" data-act="pjm-hit" data-id="${esc(h.id)}" data-n="${esc(h.n)}"><span class="t" style="text-transform:none"><span class="pjm-ti">${esc(h.title)}</span><small>${esc(h.code||'')} · Párrafo ${esc(h.n)}${h.exact?' · <b>frase exacta</b>':''}</small><span class="snip">${pjMark(h.snip,R.q)}</span></span></button>`).join('')}</div>`; }
+  const P=R.paras||[]; if(!P.length) return `<div class="pjw-scroll" id="pjm-list"><p class="pj-sug-h">${R.err?'No se pudo buscar.':'No aparece con esas palabras exactas.'}</p>${pjDeepBtn()}</div>`;
+  return `<div class="pjw-scroll pjm-hits" id="pjm-list"><p class="pj-sug-h pjm-hh"><span>${P.length}${R.more?'+':''} párrafo${P.length>1?'s':''} · clic para abrirlo</span>${pjDeepBtn(1)}</p>${P.map(h=>`<button class="pjw-row pjm-hit" data-act="pjm-hit" data-id="${esc(h.id)}" data-n="${esc(h.n)}"><span class="t" style="text-transform:none"><span class="pjm-ti">${esc(h.title)}</span><small>${esc(h.code||'')} · Párrafo ${esc(h.n)}${h.exact?' · <b>frase exacta</b>':''}</small><span class="snip">${pjMark(h.snip,R.q)}</span></span></button>`).join('')}</div>`; }
 function pjMsgListRefresh(){ const box=$('#pjm-list'); if(!box) return; const tmp=document.createElement('div'); tmp.innerHTML=pjMsgLib(); const nl=tmp.querySelector('#pjm-list'); if(nl){ box.className=nl.className; box.innerHTML=nl.innerHTML; } }
 /* Buscar dentro del Mensaje abierto: resalta, cuenta y salta entre los párrafos que tienen la frase */
 function pjInFind(jump){
@@ -1115,10 +1127,12 @@ document.addEventListener('click',ev=>{
     case 'pjb-ch': { const bk=bbBooks()[BB.b]; BB.c=Math.max(0,Math.min(bk[3].length-1,BB.c+(+ds.d))); BB.v=null; pjRender(true); break; }
     case 'pjb-go': BB.b=+ds.b; BB.c=+ds.c; PJ.bq=''; if(ds.v!==''){ BB.v=+ds.v; BB.live=true; bbProject().then(()=>pjRender()); } pjRender(true); break;
     case 'pjb-v': BB.v=+ds.v; BB.live=true; bbProject().then(()=>pjRender()); break;
+    case 'pjm-deep': pjDeepGo(); break;
+    case 'pjm-deep-off': PJ.mfDeep=null; pjMsgListRefresh(); break;
     case 'pjm-open': (async()=>{ await msOpen(ds.id,0); pjRender(true); })(); break;
     case 'pjm-inmv': { const n=PJ.miHits||0; if(n){ PJ.miK=((PJ.miK||0)+(+ds.d)+n)%n; pjInFind(true); } break; }
     case 'pjm-hit': (async()=>{ await msOpen(ds.id,0); const s=MS.cur; if(!s) return; const i=Math.max(0,s.paras.findIndex(p=>String(p.n)===String(ds.n)));
-      PJ.hit={id:s.id,i,q:(PJ.mfRes&&PJ.mfRes.q)||PJ.mf||''}; MS.p=i; pjRender(true);
+      PJ.hit={id:s.id,i,q:ds.q||(PJ.mfRes&&PJ.mfRes.q)||PJ.mf||''}; MS.p=i; pjRender(true);
       setTimeout(()=>{ const el=document.querySelector(`#pj-body .pjw-v[data-i="${i}"]`); if(el) el.scrollIntoView({block:'center'}); },40);
       document.querySelectorAll('.pjm-hit.sel').forEach(x=>x.classList.remove('sel')); })(); break;
     case 'pjm-p': MS.p=+ds.i; MS.part=0; MS.auto=0; MS.fromP=null; msProject().then(()=>pjRender()); break;
@@ -1370,6 +1384,7 @@ document.addEventListener('click',async ev=>{ const el=ev.target.closest('[data-
 :root:not([data-theme="light"]):not([data-theme="sepia"]) .pj-it .sg,:root:not([data-theme="light"]):not([data-theme="sepia"]) .item .sg{color:#2a2000}
 .sung-pill{background:#f7dc6f!important;color:#3a2c00!important;font-size:10.5px;vertical-align:middle}
 .pj-sug-h{margin:8px 2px 4px;font-size:12.5px;color:var(--muted);font-weight:600}
+.pjm-deepb{margin:6px 2px 10px;max-width:calc(100% - 4px);white-space:normal;text-align:left;height:auto;line-height:1.25;padding:7px 10px}.pjm-hh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pjm-hh .pjm-deepb{margin:0 0 0 auto}.pjm-deeph{display:flex;align-items:center;gap:8px;margin:4px 2px 6px;font-size:14px}
 .sung-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f3cf4a 16%,var(--surface));border:1px solid color-mix(in srgb,#e2b72c 50%,transparent);font-size:13.5px}
 `; document.head.appendChild(st); })();
 

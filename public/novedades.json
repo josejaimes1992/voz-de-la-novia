@@ -1,4 +1,7 @@
 [
+  { "v": "1.18.1", "fecha": "2026-12-29", "items": [
+    "Culto en vivo → Mensaje: ahora también tiene la 🔎 Búsqueda profunda. Escribe lo que recuerdes de un pasaje en «Buscar frase o palabras en todos los mensajes» y, si no aparece exacto, toca «Búsqueda profunda»: lo encuentra aunque uses otras palabras, otro orden o con faltas. Clic en el resultado y se abre el párrafo marcado, listo para proyectar."
+  ]},
   { "v": "1.18.0", "fecha": "2026-12-29", "items": [
     "Nuevo: 🎸 Instrumentos en Alabanzas. Una guitarra donde eliges el acorde y ves las pisadas (con el dedo de cada traste), y la rasgueas pasando el dedo o el mouse por las cuerdas; también rasgueo hacia arriba, arpegio y un ritmo de alabanza con velocidad ajustable. Suena con guitarra acústica grabada (acero o nylon). Y un teclado que marca las notas del acorde, con inversiones. Puedes tocar tus propios trastes o teclas y te dice qué acorde es. También desde la ventana de cualquier acorde: «Tocar en instrumentos»."
   ]},
