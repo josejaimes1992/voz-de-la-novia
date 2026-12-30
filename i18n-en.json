@@ -1622,6 +1622,7 @@
 "Programa": "Program",
 "Programa borrado.": "Program deleted.",
 "Programa completo: funciona sin internet, proyector en la pantalla 2, OBS y varias pantallas.": "Full program: works offline, projector on screen 2, OBS and multiple screens.",
+"Programa de PC: si creaste la iglesia «con Google», ahora el administrador queda con ese correo de Google. Antes, al «Entrar con Google» con la misma cuenta se creaba otra cuenta «esperando aprobación» y no se podía entrar como administrador. Al actualizar se corrige solo.": "PC program: if you created the church «with Google», the administrator now keeps that Google email. Before, «Sign in with Google» with the same account created another account «awaiting approval» and you couldn't enter as administrator. It fixes itself when you update.",
 "Programa de Windows/Mac:": "Windows/Mac program:",
 "Programa duplicado.": "Program duplicated.",
 "Programa guardado.": "Program saved.",

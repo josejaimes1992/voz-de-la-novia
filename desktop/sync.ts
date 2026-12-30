@@ -87,6 +87,7 @@ async function regPing(): Promise<boolean> {
     if (!ST || ST.mode === "cloud") return false;
     if (!(ST as any).regId) { (ST as any).regId = "pc_" + rnd(12); (ST as any).regSecret = rnd(24); await saveState(); }
     const cr = await C.db`SELECT data FROM docs WHERE col = 'config' AND id = 'church'`; const cfg = parseJ(cr[0]?.data) || {};
+    await adminEmailFix();
     const us: any[] = (await C.db`SELECT username, name, role, email, active FROM users`).filter((u: any) => u.active !== false && u.active !== 0 && u.active !== "0");
     const cnt = async (col: string) => Number((await C.db`SELECT count(*) AS n FROM docs WHERE col = ${col}`)[0]?.n || 0);
     const gEmail = gStatus().email || "";
@@ -193,14 +194,25 @@ async function mergeDatos(j: any) {
 }
 const gDir = (label: string) => label === "marca" ? C.brandDir : label === "fondos" ? C.fondosDir : ["medios", "audio", "libros"].includes(label) ? `${C.dataDir}/${label}` : null;
 /* Después de entrar con Google: crear la iglesia, traerla de Drive o solo conectar */
+/* Programas creados con Google antes de 1.19.1: el administrador quedó sin correo, y al «Entrar con Google» con la misma cuenta
+   se creaba otra cuenta «esperando aprobación». Si la cuenta de Google Drive de la iglesia no es de nadie, es del primer administrador. */
+async function adminEmailFix() {
+  try { const g = String(gStatus().email || "").trim().toLowerCase(); if (!g) return;
+    const [has] = await C.db`SELECT id FROM users WHERE lower(email) = ${g} AND role <> 'pending'`; if (has) return;
+    const [adm] = await C.db`SELECT id FROM users WHERE role = 'admin' AND (email IS NULL OR email = '') ORDER BY id LIMIT 1`; if (!adm) return;
+    await C.db`UPDATE users SET email = NULL WHERE lower(email) = ${g} AND role = 'pending'`;   // la cuenta repetida suelta el correo
+    await C.db`UPDATE users SET email = ${g}, updated_at = ${Date.now()} WHERE id = ${adm.id}`; console.log("Correo de Google asignado al administrador");
+  } catch (e) { console.error("adminEmailFix:", e); }
+}
 async function gFinish(P: any) {
   const x = P.extra || {}; const email = gStatus().email;
-  if (P.intent === "login") { P.result = await loginWithEmail(C.db, C.publicUser, P.email, P.name); P.status = "done"; return; }
+  if (P.intent === "login") { await adminEmailFix(); P.result = await loginWithEmail(C.db, C.publicUser, P.email, P.name); P.status = "done"; return; }
   if (P.intent === "new") {
     if (Number((await C.db`SELECT count(*) AS n FROM users`)[0].n) > 0) throw new Error("Este programa ya tiene una iglesia configurada.");
     let username = (email.split("@")[0] || "admin").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 30); if (username.length < 2) username = "admin";
     const name = (String(x.name || "").trim() || username).toUpperCase().slice(0, 40); const church = String(x.church || "").trim().slice(0, 80) || "Mi iglesia";
-    const [nu] = await C.db`INSERT INTO users (username, name, full_name, role, pass_hash, created_at, updated_at) VALUES (${username}, ${name}, ${""}, ${"admin"}, ${await Bun.password.hash(String(x.password || ""))}, ${Date.now()}, ${Date.now()}) RETURNING *`;
+    /* el administrador queda con el correo de Google: así luego puede «Entrar con Google» o recuperar su contraseña */
+    const [nu] = await C.db`INSERT INTO users (username, name, full_name, role, pass_hash, created_at, updated_at, email) VALUES (${username}, ${name}, ${""}, ${"admin"}, ${await Bun.password.hash(String(x.password || ""))}, ${Date.now()}, ${Date.now()}, ${String(email || "").toLowerCase() || null}) RETURNING *`;
     ST = { mode: "local", cloud: SOURCE, srcIds: [] }; await saveState();
     const cfg = { name: church, logo: "/vdn-emblem.jpg?v=1", place: String(x.place || "").trim().slice(0, 80) }; await putDoc("config", "church", cfg); C.setCfg(cfg); startLoop();
     P.result = { token: await newSession(nu.id), user: C.publicUser(nu), username, email }; P.status = "done";
