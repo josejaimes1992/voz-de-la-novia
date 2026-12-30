@@ -878,7 +878,7 @@ function pjMsgLib(){
   const fq=(PJ.mf||'').trim();
   return `<div class="pjw-q"><input id="pjm-q" type="search" placeholder="Buscar mensaje por título o código" value="${esc(PJ.mq||'')}" autocomplete="off" aria-label="Buscar mensaje"></div>
     <div class="pjw-q pjm-fq"><input id="pjm-f" type="search" placeholder="🔎 Buscar frase o palabras en todos los mensajes" value="${esc(PJ.mf||'')}" autocomplete="off" aria-label="Buscar frase en los mensajes"></div>
-    ${fq.length>=3?pjMsgHits():`<div class="pjw-scroll" id="pjm-list">${L.slice(0,400).map(x=>`<button class="pjw-row${MS.curId===x.id?' sel':''}" data-act="pjm-open" data-id="${esc(x.id)}"><span class="t" style="text-transform:none">${esc(x.title)}<small>${esc(x.code||'')}${x.place?' · '+esc(x.place):''}</small></span></button>`).join('')||'<p class="pj-sug-h">Sin resultados.</p>'}</div>`}`;
+    ${fq.length>=3?pjMsgHits():`<div class="pjw-scroll" id="pjm-list">${pjDeepBtn()}${L.slice(0,400).map(x=>`<button class="pjw-row${MS.curId===x.id?' sel':''}" data-act="pjm-open" data-id="${esc(x.id)}"><span class="t" style="text-transform:none">${esc(x.title)}<small>${esc(x.code||'')}${x.place?' · '+esc(x.place):''}</small></span></button>`).join('')||'<p class="pj-sug-h">Sin resultados.</p>'}</div>`}`;
 }
 /* Búsqueda por frase o palabras dentro de todos los Mensajes */
 function pjMark(text,q){
@@ -896,7 +896,7 @@ function pjMsgSearch(){ const q=(PJ.mf||'').trim(); if(q.length<3){ PJ.mfRes=nul
     .catch(()=>{ if(my===PJ.mfSeq){ PJ.mfRes={q,paras:[],err:true}; pjMsgListRefresh(); } }); }
 /* Búsqueda profunda (con IA) desde el culto en vivo: encuentra el pasaje aunque no se recuerde exacto */
 function pjDeepBtn(q){ return (typeof MS!=='undefined'&&MS.en)?'':`<button class="btn sm pjm-deepb" data-act="pjm-deep" title="Encuentra el pasaje aunque solo recuerdes la idea, otras palabras o con faltas">🔎 Búsqueda profunda${q?'':' (aunque no sea exacto)'}</button>`; }
-function pjDeepGo(){ const q=(PJ.mf||'').trim(); if(q.length<3){ toast('Escribe un poco más de lo que recuerdas.'); return; } const my=PJ.mfSeq=(PJ.mfSeq||0)+1; PJ.mfDeep={q,loading:true}; pjMsgListRefresh();
+function pjDeepGo(){ const q=(PJ.mf||'').trim(); if(q.length<3){ const f=$('#pjm-f'); if(f){ f.placeholder='🔎 Escribe lo que recuerdes del pasaje y presiona Enter'; f.focus(); } PJ.mfWantDeep=1; toast('Escribe lo que recuerdes del pasaje (aunque no sea exacto) y presiona Enter.'); return; } PJ.mfWantDeep=0; const my=PJ.mfSeq=(PJ.mfSeq||0)+1; PJ.mfDeep={q,loading:true}; pjMsgListRefresh();
   api('/api/sermons/profunda?q='+encodeURIComponent(q)).then(r=>{ if(my!==PJ.mfSeq) return; PJ.mfDeep={q,...r}; pjMsgListRefresh(); }).catch(()=>{ if(my===PJ.mfSeq){ PJ.mfDeep={q,err:true}; pjMsgListRefresh(); } }); }
 function pjDeepHits(){ const R=PJ.mfDeep; const head=`<div class="pjm-deeph"><b>🔎 Búsqueda profunda</b><span style="flex:1"></span><button class="btn sm ghost" data-act="pjm-deep-off">✕ Volver</button></div>`;
   if(R.loading) return `<div class="pjw-scroll" id="pjm-list">${head}<p class="pj-sug-h">Buscando a fondo… (unos segundos)</p></div>`;
@@ -1027,7 +1027,8 @@ function pjBindTabs(){
   const mi=$('#pjm-in'); if(mi){ mi.addEventListener('input',e=>{ PJ.mi=e.target.value; PJ.miK=0; clearTimeout(PJ.mit); PJ.mit=setTimeout(()=>pjInFind(true),200); });
     mi.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const n=PJ.miHits||0; if(!n) return; PJ.miK=((PJ.miK||0)+(e.shiftKey?-1:1)+n)%n; pjInFind(true); } if(e.key==='Escape'){ PJ.mi=''; mi.value=''; pjInFind(false); } }); }
   if((PJ.mi||'').trim().length>=2) pjInFind(false);
-  const mf=$('#pjm-f'); if(mf) mf.addEventListener('input',e=>{ PJ.mf=e.target.value; clearTimeout(PJ.mft); PJ.mft=setTimeout(()=>{ pjMsgSearch(); pjMsgListRefresh(); },300); });
+  const mf=$('#pjm-f'); if(mf) mf.addEventListener('keydown',e=>{ if(e.key==='Enter'&&PJ.mfWantDeep&&(PJ.mf||'').trim().length>=3){ e.preventDefault(); clearTimeout(PJ.mft); pjDeepGo(); } });
+  if(mf) mf.addEventListener('input',e=>{ PJ.mf=e.target.value; clearTimeout(PJ.mft); PJ.mft=setTimeout(()=>{ pjMsgSearch(); pjMsgListRefresh(); },300); });
   const mq=$('#pjm-q'); if(mq) mq.addEventListener('input',e=>{ PJ.mq=e.target.value; clearTimeout(PJ.mqt); PJ.mqt=setTimeout(()=>{ const box=$('#pjm-list'); if(box){ const tmp=document.createElement('div'); tmp.innerHTML=pjMsgLib(); const nl=tmp.querySelector('#pjm-list'); if(nl) box.innerHTML=nl.innerHTML; } },120); });
 }
 (function(){ const _r=window.render; if(typeof _r!=='function') return;
