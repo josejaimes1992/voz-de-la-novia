@@ -668,9 +668,13 @@ setInterval(()=>{ if(PJ.open||PJ.pvf) pjPrevSync(); },600); addEventListener('re
 function pjBibleLib(){
   if(typeof BB==='undefined') return ''; if(!BB.data){ bbLoad(); clearTimeout(PJ.bbt); PJ.bbt=setTimeout(()=>{ if(PJ.open&&PJ.tab==='bible') pjRender(); },700); return '<p class="pj-sug-h">Abriendo la Biblia…</p>'; }
   const books=bbBooks(); const q=(PJ.bq||'').trim(); const pr=q?bbParse(q):null;
-  return `<div class="pjw-q"><input id="pjb-q" type="search" placeholder="Cita: jn 3 16 · gen 1 · sal 23" value="${esc(PJ.bq||'')}" autocomplete="off" aria-label="Cita bíblica"></div>
+  const deepOn=!pr&&q.length>=3&&BB.deep&&BB.deep.q===q; const words=!pr&&q.length>=3&&!deepOn?bbSearchWords(q):null;
+  const vrow=(x,m)=>`<button class="pjw-row pjm-hit" data-act="pjb-go" data-keep="1" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><span class="t" style="text-transform:none"><span class="pjm-ti">${esc(bbRef(x.b,x.c,x.v))}</span><span class="snip">${m}</span></span></button>`;
+  return `<div class="pjw-q"><input id="pjb-q" type="search" placeholder="Cita (jn 3 16) o lo que recuerdes del versículo" value="${esc(PJ.bq||'')}" autocomplete="off" aria-label="Cita bíblica o palabras del versículo"></div>
     ${pr?`<button class="pjw-row sel" data-act="pjb-go" data-b="${pr.b}" data-c="${pr.c}" data-v="${pr.v==null?'':pr.v}"><span class="t">${esc(bbRef(pr.b,pr.c,pr.v))}<small>Enter para ${pr.v!=null?'proyectar':'abrir'}</small></span></button>`:''}
-    <div class="pjw-scroll" id="pjb-books">${books.map((bk,i)=>`<button class="pjw-row${i===BB.b?' sel':''}" data-act="pjb-book" data-b="${i}"><span class="t">${esc(bk[1])}</span><small style="color:var(--muted);font-size:11px">${bk[3].length}</small></button>`).join('')}</div>`;
+    ${deepOn?`<div class="pjw-scroll pjm-hits" id="pjb-books">${bbDeepHtml(vrow,'pjb-deep-off',t=>`<p class="pj-sug-h">${t}</p>`)}</div>`
+    :words?`<div class="pjw-scroll pjm-hits" id="pjb-books"><p class="pj-sug-h pjm-hh"><span>${words.length?`${words.length}${words.length>=80?'+':''} versículo${words.length>1?'s':''} · clic para proyectar`:'No aparece con esas palabras exactas.'}</span></p>${bbDeepBtn('pjb-deep',!words.length).replace('bb-deepb','pjm-deepb')}${words.map(x=>vrow(x,pjMark(x.tx,q))).join('')}</div>`
+    :`<div class="pjw-scroll" id="pjb-books">${pr?'':bbDeepBtn('pjb-deep',1).replace('bb-deepb','pjm-deepb')}${books.map((bk,i)=>`<button class="pjw-row${i===BB.b?' sel':''}" data-act="pjb-book" data-b="${i}"><span class="t">${esc(bk[1])}</span><small style="color:var(--muted);font-size:11px">${bk[3].length}</small></button>`).join('')}</div>`}`;
 }
 function pjBibleCenter(r){
   if(typeof BB==='undefined'||!BB.data) return '<section class="pjw-sl"><div class="pjw-h">Biblia</div></section>';
@@ -894,6 +898,7 @@ function pjMsgSearch(){ const q=(PJ.mf||'').trim(); if(q.length<3){ PJ.mfRes=nul
   const my=PJ.mfSeq=(PJ.mfSeq||0)+1; PJ.mfRes={q,loading:true};
   api('/api/sermons/search?q='+encodeURIComponent(q)).then(d=>{ if(my!==PJ.mfSeq) return; PJ.mfRes={q,paras:d.paras||[],more:!!d.more}; pjMsgListRefresh(); })
     .catch(()=>{ if(my===PJ.mfSeq){ PJ.mfRes={q,paras:[],err:true}; pjMsgListRefresh(); } }); }
+function pjBDeep(){ PJ.bqDeep=0; bbDeepGo(PJ.bq,()=>{ if(PJ.open&&PJ.tab==='bible'){ pjRender(); } }); }
 /* Búsqueda profunda (con IA) desde el culto en vivo: encuentra el pasaje aunque no se recuerde exacto */
 function pjDeepBtn(q){ return (typeof MS!=='undefined'&&MS.en)?'':`<button class="btn sm pjm-deepb" data-act="pjm-deep" title="Encuentra el pasaje aunque solo recuerdes la idea, otras palabras o con faltas">🔎 Búsqueda profunda${q?'':' (aunque no sea exacto)'}</button>`; }
 function pjDeepGo(){ const q=(PJ.mf||'').trim(); if(q.length<3){ const f=$('#pjm-f'); if(f){ f.placeholder='🔎 Escribe lo que recuerdes del pasaje y presiona Enter'; f.focus(); } PJ.mfWantDeep=1; toast('Escribe lo que recuerdes del pasaje (aunque no sea exacto) y presiona Enter.'); return; } PJ.mfWantDeep=0; const my=PJ.mfSeq=(PJ.mfSeq||0)+1; PJ.mfDeep={q,loading:true}; pjMsgListRefresh();
@@ -1022,7 +1027,7 @@ function pjMsgCenter(r){
 }
 function pjBindTabs(){
   const bq=$('#pjb-q'); if(bq){ bq.addEventListener('input',e=>{ PJ.bq=e.target.value; clearTimeout(PJ.bqt); PJ.bqt=setTimeout(()=>{ pjRender(); const n=$('#pjb-q'); if(n){ n.focus(); const l=n.value.length; try{ n.setSelectionRange(l,l); }catch{} } },250); });
-    bq.addEventListener('keydown',e=>{ if(e.key!=='Enter') return; e.preventDefault(); const pr=bbParse(PJ.bq||''); if(!pr) return; BB.b=pr.b; BB.c=pr.c; PJ.bq=''; if(pr.v!=null){ BB.v=pr.v; BB.live=true; bbProject().then(()=>pjRender()); } pjRender(); }); }
+    bq.addEventListener('keydown',e=>{ if(e.key!=='Enter') return; e.preventDefault(); const pr=bbParse(PJ.bq||''); if(!pr){ if((PJ.bq||'').trim().length>=3&&PJ.bqDeep){ clearTimeout(PJ.bqt); pjBDeep(); } return; } BB.b=pr.b; BB.c=pr.c; PJ.bq=''; if(pr.v!=null){ BB.v=pr.v; BB.live=true; bbProject().then(()=>pjRender()); } pjRender(); }); }
   const cs=$('#pjb-chsel'); if(cs) cs.addEventListener('change',e=>{ BB.c=+e.target.value; BB.v=null; pjRender(true); });
   const mi=$('#pjm-in'); if(mi){ mi.addEventListener('input',e=>{ PJ.mi=e.target.value; PJ.miK=0; clearTimeout(PJ.mit); PJ.mit=setTimeout(()=>pjInFind(true),200); });
     mi.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const n=PJ.miHits||0; if(!n) return; PJ.miK=((PJ.miK||0)+(e.shiftKey?-1:1)+n)%n; pjInFind(true); } if(e.key==='Escape'){ PJ.mi=''; mi.value=''; pjInFind(false); } }); }
@@ -1126,7 +1131,9 @@ document.addEventListener('click',ev=>{
       PJ.tab=ds.t; if(ds.t==='bible'&&V.view==='bible'){ V.tab='songs'; V.view='list'; } pjRender(true); break;
     case 'pjb-book': BB.b=+ds.b; BB.c=0; BB.v=null; pjRender(true); break;
     case 'pjb-ch': { const bk=bbBooks()[BB.b]; BB.c=Math.max(0,Math.min(bk[3].length-1,BB.c+(+ds.d))); BB.v=null; pjRender(true); break; }
-    case 'pjb-go': BB.b=+ds.b; BB.c=+ds.c; PJ.bq=''; if(ds.v!==''){ BB.v=+ds.v; BB.live=true; bbProject().then(()=>pjRender()); } pjRender(true); break;
+    case 'pjb-deep': if((PJ.bq||'').trim().length<3){ PJ.bqDeep=1; const n=$('#pjb-q'); if(n){ n.placeholder='🔎 Escribe lo que recuerdes del versículo y presiona Enter'; n.focus(); } toast('Escribe lo que recuerdes del versículo (aunque tenga faltas) y presiona Enter.'); break; } pjBDeep(); break;
+    case 'pjb-deep-off': BB.deep=null; pjRender(); break;
+    case 'pjb-go': BB.b=+ds.b; BB.c=+ds.c; if(!ds.keep) PJ.bq=''; if(ds.v!==''){ BB.v=+ds.v; BB.live=true; bbProject().then(()=>pjRender()); } pjRender(true); break;
     case 'pjb-v': BB.v=+ds.v; BB.live=true; bbProject().then(()=>pjRender()); break;
     case 'pjm-deep': pjDeepGo(); break;
     case 'pjm-deep-off': PJ.mfDeep=null; pjMsgListRefresh(); break;

@@ -1,4 +1,7 @@
 [
+  { "v": "1.19.0", "fecha": "2026-12-29", "items": [
+    "Nuevo: 🔎 Búsqueda profunda en la Biblia (también en Culto en vivo → Biblia). Escribe lo que recuerdes de un versículo, aunque tenga faltas de ortografía o no lo digas igual (por ejemplo «jesus yoro» o «pedro camino sobre el mar»), toca «Búsqueda profunda» y te lleva a la cita más cercana (Juan 11:35, Mateo 14:29). Solo muestra versículos reales de tu Biblia. Además se corrigió un aviso «Escribe BORRAR para confirmar» que salía sin motivo al tocar un resultado de la Biblia, y el resaltado de palabras en la búsqueda profunda del Mensaje."
+  ]},
   { "v": "1.18.2", "fecha": "2026-12-29", "items": [
     "Culto en vivo → Mensaje: el botón 🔎 Búsqueda profunda ahora se ve siempre debajo del buscador de frases, sin tener que escribir antes."
   ]},

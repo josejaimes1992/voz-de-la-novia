@@ -279,7 +279,7 @@ function bulkDraw(){
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bb-i" ${BB.onlyImported?'checked':''}> Borrar solo las que se subieron desde archivos (PDF/Word) y conservar las que se crearon a mano <small style="color:var(--muted)">(${k.manual} a mano)</small></label></div>
     ${P.del.length?`<details class="au-it"><summary style="cursor:pointer">Ver las ${P.del.length} que se borran</summary><div style="max-height:220px;overflow:auto;font-size:13px;columns:2;column-gap:18px">${P.del.slice(0,800).map(s=>`<div>${esc(s.title||'Sin título')}${s.key?` <small style="color:var(--muted)">${esc(s.key)}</small>`:''}</div>`).join('')}${P.del.length>800?'<div>…</div>':''}</div></details>
     <div class="au-it" style="border-color:var(--danger)"><b style="color:var(--danger)">Confirmar</b><span style="font-size:13px;color:var(--muted)">Van a la <b>Papelera</b> y puedes rescatarlas durante 60 días. Escribe <b>BORRAR</b> para confirmar.</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bb-ok" class="input" placeholder="BORRAR" autocomplete="off" style="flex:1;min-width:140px"><button class="btn danger" data-act="bb-go" ${BB.busy?'disabled':''}>🗑 Borrar ${P.del.length}</button></div><span id="bb-prog" style="font-size:13px;color:var(--muted)"></span></div>`:'<p style="color:var(--muted)">No hay nada que borrar con estas opciones.</p>'}`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bb-ok" class="input" placeholder="BORRAR" autocomplete="off" style="flex:1;min-width:140px"><button class="btn danger" data-act="bulkdel-go" ${BB.busy?'disabled':''}>🗑 Borrar ${P.del.length}</button></div><span id="bb-prog" style="font-size:13px;color:var(--muted)"></span></div>`:'<p style="color:var(--muted)">No hay nada que borrar con estas opciones.</p>'}`;
   const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('change',fn); };
   on('bb-g',e=>{ BB.keepGroup=e.target.checked; bulkDraw(); }); on('bb-p',e=>{ BB.keepProg=e.target.checked; bulkDraw(); }); on('bb-i',e=>{ BB.onlyImported=e.target.checked; bulkDraw(); });
 }
@@ -291,7 +291,7 @@ window.openBulkDelete=function(){
     <div class="body" id="bb-body" style="display:grid;gap:12px"></div></div></div>`;
   bulkDraw();
 };
-document.addEventListener('click',async ev=>{ const el=ev.target.closest('[data-act="bb-go"],[data-act="open-bulkdel"]'); if(!el) return; ev.preventDefault();
+document.addEventListener('click',async ev=>{ const el=ev.target.closest('[data-act="bulkdel-go"],[data-act="open-bulkdel"]'); if(!el) return; ev.preventDefault();
   if(el.dataset.act==='open-bulkdel'){ const det=el.closest('details'); if(det) det.open=false; openBulkDelete(); return; }
   if(BB.busy) return; const inp=document.getElementById('bb-ok'); if(!inp||inp.value.trim().toUpperCase()!=='BORRAR'){ toast('Escribe BORRAR para confirmar.'); if(inp) inp.focus(); return; }
   const ids=bulkPlan().del.map(s=>s.id); BB.busy=true; el.disabled=true; const prog=document.getElementById('bb-prog'); let done=0, kept=0;

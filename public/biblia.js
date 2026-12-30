@@ -58,6 +58,7 @@ const BB_ALIAS={salmo:'Salmos',sl:'Salmos',ps:'Salmos',apoc:'Apocalipsis',rev:'A
 .bb-bar .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .bb-note{color:var(--muted);font-size:12px}
 .bb-ver{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:8px;padding:4px 6px;font:600 13px var(--f-ui)}
+.bb-deeprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 2px 8px}.bb-deeprow .bb-note{flex:1;min-width:180px;margin:0}.bb-deeph{display:flex;align-items:center;gap:8px;padding:4px 2px 6px;font-size:14.5px}.bb-sug small mark{background:color-mix(in srgb,var(--accent) 40%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .bb-pickbtn{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:10px;padding:6px 12px;font:600 14px var(--f-ui);cursor:pointer}
 @media (max-width:979px){.bb-h .bb-note{display:none}.bb-h b{white-space:nowrap}.bb-right{display:none;order:-1}.bb-right.open{display:block}.bb-vlist{max-height:62vh}.bb-books{grid-template-columns:repeat(6,minmax(0,1fr))}.bb-bk b{font-size:16px}}
 @media (min-width:980px){.bb-pickbtn{display:none}}
@@ -171,12 +172,28 @@ function bbQuickSug(Q){
   if(Q.stage==='chapter') return `<button data-act="bb-go" data-b="${Q.b}" data-c="${Q.c}" data-v=""><b>${esc(bk[1])} ${Q.c+1}</b> — Enter para elegir el versículo<small>Capítulos 1 a ${bk[3].length}</small></button>`;
   const v=Q.v; const tx=v!=null?bk[3][Q.c][v]:''; return `<button data-act="bb-go" data-b="${Q.b}" data-c="${Q.c}" data-v="${v==null?'':v}"><b>${esc(bbRef(Q.b,Q.c,v))}</b> — Enter${BB.live?' para proyectar':' para ir'}<small>${v!=null?esc(tx):`Versículos 1 a ${bk[3][Q.c].length}`}</small></button>`;
 }
+/* ---------- Búsqueda profunda: el versículo aunque tenga faltas o no diga lo mismo literalmente ---------- */
+function bbDeepBtn(act,full){ return `<button class="btn sm bb-deepb" data-act="${act}" title="Encuentra el versículo aunque tenga faltas de ortografía o lo digas con otras palabras">🔎 Búsqueda profunda${full?' (aunque no sea exacto)':''}</button>`; }
+function bbDeepGo(q,done){ q=String(q||'').trim(); if(q.length<3){ toast('Escribe un poco más de lo que recuerdas del versículo.'); return; }
+  const my=BB.dseq=(BB.dseq||0)+1; BB.deep={q,loading:true}; done();
+  api('/api/biblia/profunda?q='+encodeURIComponent(q)+'&ver='+encodeURIComponent(BB.ver||'')).then(r=>{ if(my!==BB.dseq) return; BB.deep={q,...r}; done(); }).catch(()=>{ if(my===BB.dseq){ BB.deep={q,err:true}; done(); } }); }
+function bbDeepMark(t,words){ return typeof msMarkDeep==='function'?msMarkDeep(t,words||[]):esc(t); }
+/* rows(x, marcado) arma cada resultado; off = acción para volver */
+function bbDeepHtml(row,off,wrapH){ const R=BB.deep; const H=wrapH||(t=>`<p class="bb-note">${t}</p>`);
+  const head=`<div class="bb-deeph"><b>🔎 Búsqueda profunda</b><span style="flex:1"></span><button class="btn sm ghost" data-act="${off}">✕ Volver</button></div>`;
+  if(R.loading) return head+H('🔎 Buscando a fondo… (unos segundos)'); if(R.err) return head+H('No se pudo buscar ahora. Inténtalo de nuevo.');
+  const books=bbBooks(); const ok=x=>books[x.b]&&books[x.b][3][x.c]&&books[x.b][3][x.c][x.v]!=null; const mk=x=>row(x,bbDeepMark(books[x.b][3][x.c][x.v],R.palabras));
+  const P=(R.picks||[]).filter(ok), O=(R.others||[]).filter(ok); let h='';
+  if(P.length) h+=H('✨ Los que mejor coinciden con lo que recuerdas')+P.map(mk).join('');
+  if(O.length) h+=H(P.length?'Otros parecidos':R.ia===false?'Ordenados por parecido (sin la ayuda de la IA: sin internet o se alcanzó el límite)':'Parecidos')+O.map(mk).join('');
+  return head+(h||H('No encontré nada parecido. Prueba con otras palabras que recuerdes (un nombre, un lugar, una palabra poco común).')); }
 function bbSugHtml(){
   const q=BB.q.trim(); if(!q||!BB.data) return '';
   const Q=bbQuick(BB.q); if(Q) return bbQuickSug(Q);
   const p=bbParse(q); let h='';
   if(p){ const bk=bbBooks()[p.b]; const t=p.v!=null?bk[3][p.c][p.v]:bk[3][p.c][0]; h+=`<button data-act="bb-go" data-b="${p.b}" data-c="${p.c}" data-v="${p.v==null?'':p.v}"><b>${esc(bbRef(p.b,p.c,p.v))}</b> — Enter para ir<small>${esc((t||'').slice(0,160))}</small></button>`; }
-  if(!p&&q.length>=3){ const hits=bbSearchWords(q); h+=hits.length?hits.map(x=>`<button data-act="bb-go" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><b>${esc(bbRef(x.b,x.c,x.v))}</b><small>${esc(x.tx)}</small></button>`).join('')+(hits.length>=80?'<p class="bb-note">Se muestran los primeros 80. Agrega otra palabra para afinar.</p>':''):'<p class="bb-note">Sin resultados.</p>'; }
+  if(!p&&q.length>=3&&BB.deep&&BB.deep.q===q) return bbDeepHtml((x,m)=>`<button data-act="bb-go" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><b>${esc(bbRef(x.b,x.c,x.v))}</b><small>${m}</small></button>`,'bb-deep-off');
+  if(!p&&q.length>=3){ const hits=bbSearchWords(q); h+=`<div class="bb-deeprow">${bbDeepBtn('bb-deep',!hits.length)}<span class="bb-note">${hits.length?'¿No es ninguno?':'No aparece con esas palabras exactas.'} La búsqueda profunda lo encuentra aunque tenga faltas o lo digas con otras palabras.</span></div>`; h+=hits.length?hits.map(x=>`<button data-act="bb-go" data-b="${x.b}" data-c="${x.c}" data-v="${x.v}"><b>${esc(bbRef(x.b,x.c,x.v))}</b><small>${esc(x.tx)}</small></button>`).join('')+(hits.length>=80?'<p class="bb-note">Se muestran los primeros 80. Agrega otra palabra para afinar.</p>':''):''; }
   return h;
 }
 function bbAfter(){
@@ -245,6 +262,8 @@ document.addEventListener('click',ev=>{
   else if(a==='qk-book'){ qkAccept(+d.b); qkDraw(); qkFocus(); }
   else if(a==='qk-close'){ qkClose(); }
   else if(a==='bb-pickbook'){ bbPickBook(+d.b); }
+  else if(a==='bb-deep'){ bbDeepGo(BB.q,()=>{ const x=$('#bb-sug'); if(x) x.innerHTML=bbSugHtml(); }); }
+  else if(a==='bb-deep-off'){ BB.deep=null; const x=$('#bb-sug'); if(x) x.innerHTML=bbSugHtml(); }
   else if(a==='bb-go'){ bbGo(+d.b,+d.c,d.v===''?null:+d.v); }
   else if(a==='bb-proj'){ if(BB.live&&BB.remote&&BB.remote.bible&&BB.v!=null&&BB.remote.bible.v===BB.v&&BB.remote.mode==='text'){ BB.live=false; render(); toast('Modo en vivo apagado: tocar un versículo ya no lo proyecta.'); } else if(BB.v==null) toast('Primero elige un versículo.'); else bbProject(); }
   else if(a==='bb-step') bbStep(+d.d);

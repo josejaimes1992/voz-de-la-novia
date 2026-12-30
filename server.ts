@@ -5,6 +5,7 @@ import { musicaiChords, musicaiOn } from "./musicai.ts";
 import { fadrChords, fadrOn, fadrStemUrl, fadrRescan } from "./fadr.ts";
 const chordsOn = () => fadrOn() || musicaiOn();
 import { fineChords } from "./acordes-finos.ts";
+import { bibleDeep } from "./biblia-deep.ts";
 import { easyWorshipSongs } from "./easyworship.ts";
 import { autoSync } from "./audiosync.ts";
 import { ayudaRoute, ortoRoute, geminiJSON } from "./ayuda.ts";
@@ -776,9 +777,16 @@ const SERVER = Bun.serve({
         return json({ refs });
       }
       if (p === "/api/ia/json" && req.method === "POST" && !Bun.env.DESKTOP) { const b: any = await req.json().catch(() => ({})); const sys = String(b.sys || "");
-        if (!/sermón|sermon/i.test(sys) || sys.length > 1500) return json({ error: "bad" }, 400);
+        if (!/sermón|sermon|Biblia|Bible/i.test(sys) || sys.length > 1500) return json({ error: "bad" }, 400);
         const ipk = "ia:" + CUENTAS.ip(req); const now = Date.now(); const arr = (IA_IP.get(ipk) || []).filter((t: number) => now - t < 3600_000); if (arr.length >= 60) return json({ error: "limite" }, 429); arr.push(now); IA_IP.set(ipk, arr);
         const r = await geminiJSON(sys, String(b.u || "").slice(0, 30000), Math.min(800, Number(b.max) || 400)); return r ? json(r) : json({ error: "falla" }, 502); }
+      /* Búsqueda profunda en la Biblia (versículo recordado a medias, con faltas o con otras palabras) */
+      if (p === "/api/biblia/profunda" && req.method === "GET") { const q = url.searchParams.get("q") ?? ""; const ver = url.searchParams.get("ver") || (RVR1960 ? "RVR1960" : "RV1909");
+        const ai = Bun.env.DESKTOP
+          ? async (sys: string, u: string, max?: number) => { try { const r = await fetch(CUENTAS.source + "/api/ia/json", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sys, u, max }), signal: AbortSignal.timeout(45000) }); return r.ok ? await r.json() : null; } catch { return null; } }
+          : geminiJSON;
+        const id = EN ? "KJV" : ver === "KJV" ? "KJV" : ver === "RVR1960" && RVR1960 ? "RVR1960" : "RV1909";
+        return json(await bibleDeep(id, bibleData(id), q, { ai, ip: CUENTAS.ip(req), en: EN || id === "KJV" })); }
       if (p.startsWith("/api/sermons")) {
         /* Leer y buscar mensajes es público; importar, editar y borrar requiere usuario */
         if (!user && req.method !== "GET") return json({ error: "unauthorized" }, 401);
