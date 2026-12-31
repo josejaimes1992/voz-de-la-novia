@@ -1,4 +1,7 @@
 [
+  { "v": "1.19.3", "fecha": "2026-12-30", "items": [
+    "Culto en vivo → Texto: volvió el modo lectura con la rueda del mouse para las citas cuyo título ocupa dos líneas (por ejemplo «ASÍ ALUMBRE VUESTRA LUZ / DELANTE DE LOS HOMBRES - 61-0903»). La versión anterior las proyectaba como texto normal."
+  ]},
   { "v": "1.19.2", "fecha": "2026-12-30", "items": [
     "Culto en vivo → Texto: cuando pegas una cita del Mensaje con su código (por ejemplo «65-1212 Comunión»), abajo sale ese Mensaje y ya no se cambia por otro parecido (antes podía salir «¿Qué es el Espíritu Santo?»). Si escribes un texto propio, abajo no sale ningún título. Y la referencia también se reconoce si la pones al final del texto."
   ]},

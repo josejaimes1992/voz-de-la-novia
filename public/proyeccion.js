@@ -687,18 +687,20 @@ const PJ_TXT_QUICK=[['Bienvenidos','Bienvenidos a la casa de Dios'],['Oremos','O
 function pjNotes(){ try{ return JSON.parse(localStorage.getItem('vdn-notes')||'[]')||[]; }catch{ return []; } }
 function pjNotesSave(L){ try{ localStorage.setItem('vdn-notes',JSON.stringify(L.slice(0,200))); }catch{} }
 function pjTxt(){ if(!PJ.note) PJ.note={id:'',title:'',text:''}; return PJ.note; }
-function pjTxtSlides(){ return String(pjTxt().text||'').split(/\n\s*\n/).map(x=>x.replace(/\s+$/,'').replace(/^\s*\n/,'')).filter(x=>x.trim()); }
+function pjTxtSlides(){ return String(pjTxt().text||'').replace(/\r\n?|[\u2028\u2029\u0085]/g,'\n').split(/\n\s*\n/).map(x=>x.replace(/\s+$/,'').replace(/^\s*\n/,'')).filter(x=>x.trim()); }
 /* Una cita pegada (código + título arriba, luego párrafos) se proyecta igual que el Mensaje:
    modo lectura, rueda del mouse, referencia abajo, y se ve en la escena Biblia/Mensaje de OBS. */
 /* Cita con la referencia ABAJO (texto… y al final «64-0719 La Fiesta De Las Trompetas»): se pasa la referencia arriba */
 const PJ_CODE_RX=/(?<!\d)(\d{2})\s?[-‐‑‒–—]\s?(\d{4})([A-Za-z]{0,2})(?!\d)/;
-function pjFooterFirst(text){ const T=String(text||'').replace(/\r/g,'').replace(/\s+$/,''); const L=T.split('\n'); let last=L.length-1; while(last>=0&&!L[last].trim()) last--;
+function pjFooterFirst(text){ const T=String(text||'').replace(/\r\n?|[\u2028\u2029\u0085]/g,'\n').replace(/\s+$/,''); const L=T.split('\n'); let last=L.length-1; while(last>=0&&!L[last].trim()) last--;
   for(let k=last;k>=Math.max(1,last-2);k--){ if(!PJ_CODE_RX.test(L[k])) continue; if(L[k].replace(PJ_CODE_RX,'').split(/\s+/).filter(w=>/\p{L}{2}/u.test(w)).length>9) return null;   // una línea larga con un código en medio no es una referencia
-    const head=L.slice(k,last+1).map(x=>x.trim()).filter(Boolean).join(' '); const body=L.slice(0,k).join('\n').trim(); if(!body||body.split(/\s+/).length<4) return null;
+    if(k<=1) return null;   // en las primeras líneas es un encabezado normal (el título puede ocupar 2 líneas)
+    const after=L.slice(k+1,last+1).map(x=>x.trim()).filter(Boolean); if(after.length>1||after.some(x=>x.split(/\s+/).length>12)) return null;   // después del código solo puede ir el título
+    const head=L.slice(k,last+1).map(x=>x.trim()).filter(Boolean).join(' '); const body=L.slice(0,k).join('\n').trim(); if(!body||body.split(/\s+/).length<12) return null;
     if(L.slice(0,Math.min(4,k)).some(x=>PJ_CODE_RX.test(x))) return null;   // ya tiene la referencia arriba
     return {text:head+'\n'+body, foot:true}; }
   return null; }
-function pjCitaParse(text){ const FF=pjFooterFirst(text); if(FF) text=FF.text; const T0=String(text||'').replace(/\r/g,'').trim(); if(!T0) return null; const L0=T0.split('\n');
+function pjCitaParse(text){ const FF=pjFooterFirst(text); if(FF) text=FF.text; const T0=String(text||'').replace(/\r\n?|[\u2028\u2029\u0085]/g,'\n').trim(); if(!T0) return null; const L0=T0.split('\n');
   /* el código puede venir en la 1.ª línea o después de un encabezado (ej. "CITA 1 …") */
   const RX=/(?<!\d)(\d{2})\s?[-‐‑‒–—]\s?(\d{4})([A-Za-z]{0,2})/; let hi=-1; for(let k=0;k<Math.min(4,L0.length);k++) if(RX.test(L0[k])){ hi=k; break; } if(hi<0) return null;
   const lines=L0.slice(hi); const h=lines[0]; const m=RX.exec(h);
@@ -709,7 +711,7 @@ function pjCitaParse(text){ const FF=pjFooterFirst(text); if(FF) text=FF.text; c
   if(!paras.length) return null; let hh=0; for(const c of code+title+body) hh=(hh*31+c.charCodeAt(0))|0;
   /* si el Mensaje está en la biblioteca, se usa su título correcto */ const x=(typeof MS!=='undefined'&&MS.list||[]).find(z=>(z.code||'').toUpperCase()===code||(z.code||'').toUpperCase().startsWith(code.slice(0,7)));
   return {id:'cita-'+(hh>>>0).toString(36),code:x?x.code:code,title:x?x.title:title,place:x?x.place||'':'',paras,foot:!!FF}; }
-function pjCitaBody(body){ const paras=[]; for(const blk of String(body||'').replace(/\r/g,'').split(/\n\s*\n/)){ let b=blk.trim(); if(!b) continue; let n=''; const nm=/^(?:E-)?(\d{1,4})[ \t]*[.)\-–]?[ \t]+(?=\S)/.exec(b); if(nm){ n=nm[1]; b=b.slice(nm[0].length); }
+function pjCitaBody(body){ const paras=[]; for(const blk of String(body||'').replace(/\r\n?|[\u2028\u2029\u0085]/g,'\n').split(/\n\s*\n/)){ let b=blk.trim(); if(!b) continue; let n=''; const nm=/^(?:E-)?(\d{1,4})[ \t]*[.)\-–]?[ \t]+(?=\S)/.exec(b); if(nm){ n=nm[1]; b=b.slice(nm[0].length); }
     const P=vdnParse(b.replace(/\s*\n\s*/g,' ')); paras.push({n,t:P.t,hl:P.R}); } return paras; }
 function pjCitaShow(C,i){ const P=C.paras[i]; if(!P) return; pjSend({mode:'text',read:true,title:C.title,text:P.t,num:P.n,label:C.code?'Mensaje':'Texto',ref:C.code?[C.code,C.title].filter(Boolean).join('\n'):(C.title||''),sc:0,auto:0,idx:i,total:C.paras.length,songId:null,programId:null,
   sermon:{id:C.id,p:i,part:0,title:C.title,code:C.code,date:'',place:C.place||'',hl:P.hl,paras:C.paras.map(x=>({n:x.n,t:x.t,hl:x.hl}))}}); }
@@ -839,7 +841,7 @@ async function pjLocate(s,txt,num,code,push){
     if(h&&!(s&&h.id!==s.id)){ const s2=s&&s.id===h.id?s:await pjSermon(h.id); const k=s2.paras.findIndex(p=>String(p.n)===String(h.n)); if(k>=0) return push(s2,k,txt,num,h.score); } }catch{}
   if(s&&num){ const i=s.paras.findIndex(p=>String(p.n)===String(num)); if(i>=0) return push(s,i,txt,num); } }
 async function pjDetect(text){
-  const out=[]; PJ.miss=[]; const FF=pjFooterFirst(text); const T=String(FF?FF.text:(text||'')).replace(/\r/g,''); if(T.trim().length<12) return out;
+  const out=[]; PJ.miss=[]; const FF=pjFooterFirst(text); const T=String(FF?FF.text:(text||'')).replace(/\r\n?|[\u2028\u2029\u0085]/g,'\n'); if(T.trim().length<12) return out;
   if(!MS.list||!MS.list.length) await msLoadList(true); const list=MS.list||[];
   /* código del Mensaje: 63-1216, 63-1216M, 63–1216 (cualquier guion) */
   const re=/(?<!\d)(\d{2})\s?[-‐‑‒–—]\s?(\d{4})([A-Za-z]{0,2})(?![\d])/g; const hits=[]; let m; while((m=re.exec(T))){ let sf=m[3].toUpperCase(); if(sf==='AM'||sf==='A'||sf==='MA') sf='M'; else if(sf==='PM'||sf==='P'||sf==='N') sf='E'; else if(!/^[ME]?$/.test(sf)) sf=''; hits.push({at:m.index,end:re.lastIndex,code:`${m[1]}-${m[2]}${sf}`}); }
