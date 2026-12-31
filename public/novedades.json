@@ -1,4 +1,7 @@
 [
+  { "v": "1.19.2", "fecha": "2026-12-30", "items": [
+    "Culto en vivo → Texto: cuando pegas una cita del Mensaje con su código (por ejemplo «65-1212 Comunión»), abajo sale ese Mensaje y ya no se cambia por otro parecido (antes podía salir «¿Qué es el Espíritu Santo?»). Si escribes un texto propio, abajo no sale ningún título. Y la referencia también se reconoce si la pones al final del texto."
+  ]},
   { "v": "1.19.1", "fecha": "2026-12-30", "items": [
     "Programa de PC: si creaste la iglesia «con Google», ahora el administrador queda con ese correo de Google. Antes, al «Entrar con Google» con la misma cuenta se creaba otra cuenta «esperando aprobación» y no se podía entrar como administrador. Al actualizar se corrige solo."
   ]},

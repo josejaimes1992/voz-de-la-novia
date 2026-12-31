@@ -690,7 +690,15 @@ function pjTxt(){ if(!PJ.note) PJ.note={id:'',title:'',text:''}; return PJ.note;
 function pjTxtSlides(){ return String(pjTxt().text||'').split(/\n\s*\n/).map(x=>x.replace(/\s+$/,'').replace(/^\s*\n/,'')).filter(x=>x.trim()); }
 /* Una cita pegada (código + título arriba, luego párrafos) se proyecta igual que el Mensaje:
    modo lectura, rueda del mouse, referencia abajo, y se ve en la escena Biblia/Mensaje de OBS. */
-function pjCitaParse(text){ const T0=String(text||'').replace(/\r/g,'').trim(); if(!T0) return null; const L0=T0.split('\n');
+/* Cita con la referencia ABAJO (texto… y al final «64-0719 La Fiesta De Las Trompetas»): se pasa la referencia arriba */
+const PJ_CODE_RX=/(?<!\d)(\d{2})\s?[-‐‑‒–—]\s?(\d{4})([A-Za-z]{0,2})(?!\d)/;
+function pjFooterFirst(text){ const T=String(text||'').replace(/\r/g,'').replace(/\s+$/,''); const L=T.split('\n'); let last=L.length-1; while(last>=0&&!L[last].trim()) last--;
+  for(let k=last;k>=Math.max(1,last-2);k--){ if(!PJ_CODE_RX.test(L[k])) continue; if(L[k].replace(PJ_CODE_RX,'').split(/\s+/).filter(w=>/\p{L}{2}/u.test(w)).length>9) return null;   // una línea larga con un código en medio no es una referencia
+    const head=L.slice(k,last+1).map(x=>x.trim()).filter(Boolean).join(' '); const body=L.slice(0,k).join('\n').trim(); if(!body||body.split(/\s+/).length<4) return null;
+    if(L.slice(0,Math.min(4,k)).some(x=>PJ_CODE_RX.test(x))) return null;   // ya tiene la referencia arriba
+    return {text:head+'\n'+body, foot:true}; }
+  return null; }
+function pjCitaParse(text){ const FF=pjFooterFirst(text); if(FF) text=FF.text; const T0=String(text||'').replace(/\r/g,'').trim(); if(!T0) return null; const L0=T0.split('\n');
   /* el código puede venir en la 1.ª línea o después de un encabezado (ej. "CITA 1 …") */
   const RX=/(?<!\d)(\d{2})\s?[-‐‑‒–—]\s?(\d{4})([A-Za-z]{0,2})/; let hi=-1; for(let k=0;k<Math.min(4,L0.length);k++) if(RX.test(L0[k])){ hi=k; break; } if(hi<0) return null;
   const lines=L0.slice(hi); const h=lines[0]; const m=RX.exec(h);
@@ -700,24 +708,25 @@ function pjCitaParse(text){ const T0=String(text||'').replace(/\r/g,'').trim(); 
     const P=vdnParse(b.replace(/\s*\n\s*/g,' ')); paras.push({n,t:P.t,hl:P.R}); }
   if(!paras.length) return null; let hh=0; for(const c of code+title+body) hh=(hh*31+c.charCodeAt(0))|0;
   /* si el Mensaje está en la biblioteca, se usa su título correcto */ const x=(typeof MS!=='undefined'&&MS.list||[]).find(z=>(z.code||'').toUpperCase()===code||(z.code||'').toUpperCase().startsWith(code.slice(0,7)));
-  return {id:'cita-'+(hh>>>0).toString(36),code:x?x.code:code,title:x?x.title:(title||'Mensaje'),place:x?x.place||'':'',paras}; }
+  return {id:'cita-'+(hh>>>0).toString(36),code:x?x.code:code,title:x?x.title:title,place:x?x.place||'':'',paras,foot:!!FF}; }
 function pjCitaBody(body){ const paras=[]; for(const blk of String(body||'').replace(/\r/g,'').split(/\n\s*\n/)){ let b=blk.trim(); if(!b) continue; let n=''; const nm=/^(?:E-)?(\d{1,4})[ \t]*[.)\-–]?[ \t]+(?=\S)/.exec(b); if(nm){ n=nm[1]; b=b.slice(nm[0].length); }
     const P=vdnParse(b.replace(/\s*\n\s*/g,' ')); paras.push({n,t:P.t,hl:P.R}); } return paras; }
-function pjCitaShow(C,i){ const P=C.paras[i]; if(!P) return; pjSend({mode:'text',read:true,title:C.title,text:P.t,num:P.n,label:C.code?'Mensaje':'Texto',ref:C.code?`${C.code}\n${C.title}`:C.title,sc:0,auto:0,idx:i,total:C.paras.length,songId:null,programId:null,
+function pjCitaShow(C,i){ const P=C.paras[i]; if(!P) return; pjSend({mode:'text',read:true,title:C.title,text:P.t,num:P.n,label:C.code?'Mensaje':'Texto',ref:C.code?[C.code,C.title].filter(Boolean).join('\n'):(C.title||''),sc:0,auto:0,idx:i,total:C.paras.length,songId:null,programId:null,
   sermon:{id:C.id,p:i,part:0,title:C.title,code:C.code,date:'',place:C.place||'',hl:P.hl,paras:C.paras.map(x=>({n:x.n,t:x.t,hl:x.hl}))}}); }
 function pjTxtShow(i){ const n=pjTxt(); const C=pjCitaParse(n.text);
   /* La cita se proyecta tal como la mandaste (con tus negritas), sin salir de Texto. Si el sistema la ubicó,
      se usan el título, lugar y número de párrafo correctos del Mensaje. */
-  const F=PJ.found||[]; if(C&&F.length){ const f0=F[0]; C.code=f0.code||C.code; C.title=f0.title||C.title; C.place=f0.place||C.place;
+  /* solo se usa lo que el sistema ubicó si de verdad coincide: si no, se inventaría el título de otro Mensaje */
+  const F=(PJ.found||[]).filter(f=>(f.sim||0)>=0.6); if(C&&F.length&&(!C.code||(F[0].code||'').slice(0,7)===C.code.slice(0,7))){ const f0=F[0]; C.code=f0.code||C.code; C.title=f0.title||C.title; C.place=f0.place||C.place;
     C.paras.forEach((p,k)=>{ const f=F[k]; if(f&&f.sid===f0.sid&&f.n) p.n=String(f.n); }); }
   /* Sin encabezado (solo el párrafo pegado): si el sistema lo ubicó en un Mensaje, o si es un texto largo,
      se proyecta igual en modo lectura para poder bajar con la rueda del mouse */
   if(!C){ const B=pjCitaBody(n.text); const big=B.length&&(F.length||(B.length===1&&B[0].t.length>260));
     if(big){ const f0=F[0]||{}; let hh=0; for(const c of n.text) hh=(hh*31+c.charCodeAt(0))|0;
       B.forEach((p,k)=>{ const f=F[k]; if(f&&f.sid===f0.sid&&f.n) p.n=String(f.n); });
-      const X={id:'cita-_'+(hh>>>0).toString(36),code:f0.code||'',title:f0.title||n.title||'Texto',place:f0.place||'',paras:B};
+      const X={id:'cita-_'+(hh>>>0).toString(36),code:f0.code||'',title:f0.title||'',place:f0.place||'',paras:B};   // texto propio: sin título abajo
       return pjCitaShow(X,Math.max(0,Math.min(B.length-1,i))); } }
-  if(C){ /* la cita entera: la diapositiva 0 es el título, así que se empieza en el primer párrafo */ return pjCitaShow(C,Math.max(0,Math.min(C.paras.length-1,i>0?i-1:0))); }
+  if(C){ /* la cita entera: la diapositiva 0 es el título (si va arriba), así que se empieza en el primer párrafo */ return pjCitaShow(C,Math.max(0,Math.min(C.paras.length-1,C.foot?i:(i>0?i-1:0)))); }
   const sl=pjTxtSlides(); if(!sl[i]) return toast('Escribe algo primero.'); pjSend({mode:'text',title:n.title||'Nota',text:sl[i],label:'Nota',idx:i,total:sl.length,songId:null,programId:null}); }
 function pjTxtLib(){ const L=pjNotes(); const n=pjTxt();
   return `<div style="padding:8px"><button class="btn pri" data-act="pjt-new" style="width:100%">＋ Nueva nota</button></div>
@@ -826,10 +835,11 @@ async function pjLocate(s,txt,num,code,push){
   if(s){ let i=num?s.paras.findIndex(p=>String(p.n)===String(num)):-1; if(i>=0&&pjSim(txt,s.paras[i].t)>=0.5) return push(s,i,txt,num);
     const j=pjBestPara(s,txt); if(j>=0) return push(s,j,txt,num); }
   try{ const r=await api('/api/sermons/match',{method:'POST',body:JSON.stringify({text:txt,code:code||(s&&s.code)||''})}); const h=(r.hits||[])[0];
-    if(h){ const s2=s&&s.id===h.id?s:await pjSermon(h.id); const k=s2.paras.findIndex(p=>String(p.n)===String(h.n)); if(k>=0) return push(s2,k,txt,num,h.score); } }catch{}
+    /* si la cita trae su código, no se cambia por otro Mensaje parecido (ej. «Comunión» 65-1212 no es 59-1216) */
+    if(h&&!(s&&h.id!==s.id)){ const s2=s&&s.id===h.id?s:await pjSermon(h.id); const k=s2.paras.findIndex(p=>String(p.n)===String(h.n)); if(k>=0) return push(s2,k,txt,num,h.score); } }catch{}
   if(s&&num){ const i=s.paras.findIndex(p=>String(p.n)===String(num)); if(i>=0) return push(s,i,txt,num); } }
 async function pjDetect(text){
-  const out=[]; PJ.miss=[]; const T=String(text||'').replace(/\r/g,''); if(T.trim().length<12) return out;
+  const out=[]; PJ.miss=[]; const FF=pjFooterFirst(text); const T=String(FF?FF.text:(text||'')).replace(/\r/g,''); if(T.trim().length<12) return out;
   if(!MS.list||!MS.list.length) await msLoadList(true); const list=MS.list||[];
   /* código del Mensaje: 63-1216, 63-1216M, 63–1216 (cualquier guion) */
   const re=/(?<!\d)(\d{2})\s?[-‐‑‒–—]\s?(\d{4})([A-Za-z]{0,2})(?![\d])/g; const hits=[]; let m; while((m=re.exec(T))){ let sf=m[3].toUpperCase(); if(sf==='AM'||sf==='A'||sf==='MA') sf='M'; else if(sf==='PM'||sf==='P'||sf==='N') sf='E'; else if(!/^[ME]?$/.test(sf)) sf=''; hits.push({at:m.index,end:re.lastIndex,code:`${m[1]}-${m[2]}${sf}`}); }
